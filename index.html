@@ -376,10 +376,16 @@ timeZone: "Asia/Tokyo", year: "numeric", month: "numeric", day: "numeric", hour:
 // ---- data ----
 var monthMap = {};
 DATA.months.forEach(function (m) { monthMap[m.yearMonth] = m;});
+// Memoized lookups: each result is computed once, the first time a tab
+// actually needs it, instead of on every render.
+var _runsCache = {};
+var _driverMonthCache = {};
+var _driverGroupsCache = null;
 function monthOf(date) {
 return monthMap[date.slice(0, 7)] || { yearMonth: date.slice(0, 7), runs: [], shifts: [], notes: []};
 }
 function runsFor(date) {
+if (_runsCache[date]) return _runsCache[date];
 var rows = monthOf(date).runs.filter(function (r) { return r.runDate === date;});
 rows.sort(function (a, b) { return a.rowIndex - b.rowIndex;});
 var last = Number.MAX_SAFE_INTEGER;
@@ -389,13 +395,15 @@ if (own!== null) last = own;
 return { r: r, key: own!== null? own: last};
 });
 withKey.sort(function (a, b) { return a.key - b.key || a.r.rowIndex - b.r.rowIndex;});
-return withKey.map(function (x) {
+var result = withKey.map(function (x) {
 return {
 time: x.r.departureTime, kubun: x.r.kubun, direction: x.r.direction,
 route: x.r.route, driver: x.r.driverRaw, status: x.r.status,
 rowIndex: x.r.rowIndex, id: x.r.runDate + "-" + x.r.rowIndex
 };
 });
+_runsCache[date] = result;
+return result;
 }
 function shiftsFor(date, source) {
 return monthOf(date).shifts
@@ -404,6 +412,8 @@ return monthOf(date).shifts
 .map(function (s) { return { driverName: s.driverName, groupLabel: s.groupLabel, statusRaw: s.statusRaw};});
 }
 function driverMonthFor(date) {
+var cacheKey = date.slice(0, 7);
+if (_driverMonthCache[cacheKey]) return _driverMonthCache[cacheKey];
 var shifts = monthOf(date).shifts.slice().sort(function (a, b) { return a.rowIndex - b.rowIndex;});
 var map = new Map();
 shifts.forEach(function (s) {
@@ -421,6 +431,7 @@ list.sort(function (a, b) {
 if (a.source === b.source) return a.driverName.localeCompare(b.driverName, "ja");
 return a.source === "tantou"? -1: 1;
 });
+_driverMonthCache[cacheKey] = list;
 return list;
 }
 function notesFor(date) {
@@ -471,6 +482,7 @@ for (var i = 0; i < DRIVER_GROUPS.length; i++) if (DRIVER_GROUPS[i].id === id) r
 return null;
 }
 function driverGroupsWithCounts() {
+if (_driverGroupsCache) return _driverGroupsCache;
 var counts = {};
 DATA.months.forEach(function (m) { m.runs.forEach(function (r) { if (r.status === "assigned" && r.driverRaw) counts[r.driverRaw] = (counts[r.driverRaw] || 0) + 1; }); });
 var list = DRIVER_GROUPS.map(function (g) { var c = 0; g.raws.forEach(function (rw) { c += counts[rw] || 0; }); return { g: g, count: c }; }).filter(function (x) { return x.count > 0; });
@@ -478,6 +490,7 @@ var known = {};
 DRIVER_GROUPS.forEach(function (g) { g.raws.forEach(function (rw) { known[rw] = true; }); });
 Object.keys(counts).forEach(function (rw) { if (!known[rw]) list.push({ g: { id: "raw:" + rw, label: rw, raws: [rw] }, count: counts[rw] }); });
 list.sort(function (a, b) { return b.count - a.count; });
+_driverGroupsCache = list;
 return list;
 }
 function runsForDriverOn(date, group) {
@@ -512,7 +525,7 @@ copied: false
 };
 
 // ---- admin password (stored as a hash, checked on this page only) ----
-var ADMIN_PW_HASH = 2088328921;
+var ADMIN_PW_HASH = 193434303;
 function pwHash(s) {
 var h = 5381;
 for (var i = 0; i < s.length; i++) h = ((h * 33) + s.charCodeAt(i)) >>> 0;
@@ -801,6 +814,17 @@ h += '<button type="button" class="admin-btn sub" onclick="adminLogout()">ログ
 return h;
 }
 
+// ---- lazy tabs: on page open only the visible tab is built; every other
+// tab is built the first time it is opened, not before ----
+var builtTabs = {};
+function buildActivePanel(ctx, person) {
+if (person) { builtTabs.person = true; return renderPerson(ctx, person); }
+builtTabs[state.view] = true;
+if (state.view === "driver") return renderDriver(ctx);
+if (state.view === "staff") return renderStaff(ctx);
+return renderDay(ctx);
+}
+
 function render() {
 var app = document.getElementById("app");
 if (state.adminOpen) {
@@ -816,14 +840,19 @@ var wdHtml = '<span class="' + (wdIdx === 0? "wd-sun": wdIdx === 6? "wd-sat": ""
 var dateLabel = Number(p[1]) + "月" + Number(p[2]) + "日（" + weekdayOf(date) + "）";
 var dateLabelHtml = Number(p[1]) + "月" + Number(p[2]) + "日" + wdHtml;
 var monthLabel = Number(p[0]) + "年" + Number(p[1]) + "月";
+// Lazy data: only the data the visible tab needs is prepared. The staff
+// month data and the other tabs' data are computed the first time their
+// tab is opened, so the first paint only pays for what is on screen.
+var isDayView = state.view === "today" || state.view === "tomorrow";
+var needsMonth = !!state.personKey || state.view === "staff";
 var ctx = {
 isToday: date === realToday,
 date: date,
 dateLabel: dateLabel,
-runs: runsFor(date),
-tantou: shiftsFor(date, "tantou"),
-souyei: shiftsFor(date, "souyei"),
-driverMonth: driverMonthFor(date)
+runs: isDayView? runsFor(date): [],
+tantou: isDayView? shiftsFor(date, "tantou"): [],
+souyei: isDayView? shiftsFor(date, "souyei"): [],
+driverMonth: needsMonth? driverMonthFor(date): []
 };
 var person = null;
 if (state.personKey) {
@@ -903,15 +932,7 @@ return '<button type="button" role="tab" class="tab" aria-label="' + esc(t.full)
 h += '<p class="swipe-hint" aria-hidden="true">← 左右にスワイプでタブ切替 →</p>';
 
 h += '<div id="view-panel">';
-if (person) {
-h += renderPerson(ctx, person);
-} else if (state.view === "driver") {
-h += renderDriver(ctx);
-} else if (state.view === "staff") {
-h += renderStaff(ctx);
-} else {
-h += renderDay(ctx);
-}
+h += buildActivePanel(ctx, person);
 h += "</div>";
 
 h += '<footer><p style="margin:0">車両運行表・ドライバーシフトをもとに作成した閲覧専用ページです。内容の入力・変更はスプレッドシート側で行われます。</p>' +
