@@ -221,7 +221,91 @@
       .notes-list li { font-size: 14px; margin-top: 4px; }
       .notes-list li:first-child { margin-top: 0; }
 
-      .top-driver { margin-top: 10px; }
+      /* Top meta row: last-updated (small) + font-size toggle */
+      .top-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; }
+      .top-updated { font-size: 12px; color: var(--dim); white-space: nowrap; }
+      .fs-toggle { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+      .fs-toggle .fs-lbl { font-size: 12px; font-weight: 700; color: var(--dim); margin-right: 2px; }
+      .fs-toggle button { border: 1px solid var(--border); background: var(--surface); color: var(--dim); border-radius: 999px; padding: 4px 14px; font-size: 13px; font-weight: 700; min-height: 34px; }
+      .fs-toggle button[aria-pressed="true"] { background: var(--navy); color: var(--navy-text); border-color: var(--navy); }
+
+      /* Font size: large (html.fs-large) - main text ~1.25x, rows taller */
+      html.fs-large .date-head .big { font-size: 34px; }
+      html.fs-large .date-head .sub { font-size: 13px; }
+      html.fs-large .date-head .today-btn { font-size: 16px; min-height: 40px; }
+      html.fs-large .date-head input[type="date"] { font-size: 16px; min-height: 40px; }
+      html.fs-large .top-driver .lbl { font-size: 15px; }
+      html.fs-large .driver-select { font-size: 18px; min-height: 54px; }
+      html.fs-large .install-tt .t1 { font-size: 15px; }
+      html.fs-large .install-head { min-height: 42px; }
+      html.fs-large .update-btn { font-size: 17px; min-height: 52px; }
+      html.fs-large .updated-toast { font-size: 16px; }
+      html.fs-large .tab { font-size: 15px; min-height: 52px; }
+      html.fs-large .tab .tab-date { font-size: 12px; }
+      html.fs-large .tab .badge { font-size: 12px; }
+      html.fs-large .sticky-date .sd-date { font-size: 20px; }
+      html.fs-large .sticky-date .sd-view { font-size: 14px; }
+      html.fs-large .swipe-hint { font-size: 12px; }
+      html.fs-large .section-head h2, html.fs-large .section-head h3 { font-size: 22px; }
+      html.fs-large .section-head .meta { font-size: 14px; }
+      html.fs-large .empty-note { font-size: 17px; }
+      html.fs-large .foot-note { font-size: 14px; }
+      html.fs-large .run-card { padding: 16px; }
+      html.fs-large .run-card.next-run { padding: 15px; }
+      html.fs-large .run-top { flex-wrap: wrap; row-gap: 6px; }
+      html.fs-large .run-time { font-size: 37px; }
+      html.fs-large .next-tag { font-size: 14px; }
+      html.fs-large .dir-chip { font-size: 17px; padding: 5px 10px; }
+      html.fs-large .run-kubun { font-size: 18px; }
+      html.fs-large .run-driver { font-size: 14px; }
+      html.fs-large .run-driver .nm { font-size: 24px; }
+      html.fs-large .driver-link .go { font-size: 19px; }
+      html.fs-large .run-route { font-size: 21px; margin-top: 10px; }
+      html.fs-large .badge-chip { font-size: 17px; }
+      html.fs-large .badge-chip.undecided { font-size: 20px; }
+      html.fs-large .alerts h2 { font-size: 19px; }
+      html.fs-large .alerts li { font-size: 18px; }
+      html.fs-large .all-ok { font-size: 16px; }
+      html.fs-large .cancelled-box summary { font-size: 16px; }
+      html.fs-large .sum-card .lbl { font-size: 15px; }
+      html.fs-large .sum-card .num { font-size: 32px; }
+      html.fs-large .sum-card .off-line { font-size: 15px; }
+      html.fs-large .sum-card .num .of { font-size: 16px; }
+      html.fs-large .wide-btn { font-size: 16px; min-height: 50px; }
+      html.fs-large .person-btn { min-height: 58px; }
+      html.fs-large .person-name { font-size: 21px; }
+      html.fs-large .person-group { font-size: 14px; }
+      html.fs-large .work-dim { font-size: 15px; }
+      html.fs-large .back-btn { font-size: 16px; min-height: 44px; }
+      html.fs-large .person-head .name { font-size: 25px; }
+      html.fs-large .person-head .src { font-size: 14px; }
+      html.fs-large .person-head .today-line .lbl { font-size: 16px; }
+      html.fs-large .person-head .stats { font-size: 14px; }
+      html.fs-large .cal-week { font-size: 14px; }
+      html.fs-large .cal-day { min-height: 62px; }
+      html.fs-large .cal-day .d { font-size: 19px; }
+      html.fs-large .cal-day .s { font-size: 11px; }
+      html.fs-large .cal-note { font-size: 14px; }
+      html.fs-large .off-list .ttl { font-size: 16px; }
+      html.fs-large .off-chip { font-size: 16px; min-height: 42px; }
+      html.fs-large .notes-list li { font-size: 16px; }
+      html.fs-large .seg button { font-size: 17px; min-height: 48px; }
+      html.fs-large .day-group-head h3 { font-size: 20px; }
+      html.fs-large .day-group-head .meta { font-size: 14px; }
+      html.fs-large .compact-row { padding: 12px; }
+      html.fs-large .compact-row .tm { font-size: 21px; }
+      html.fs-large .compact-row .rt { font-size: 16px; }
+      html.fs-large .compact-row .dir-chip { font-size: 14px; }
+      html.fs-large .today-dot { font-size: 14px; }
+      html.fs-large .admin-box h2 { font-size: 20px; }
+      html.fs-large .admin-box p { font-size: 16px; }
+      html.fs-large .admin-btn { font-size: 17px; min-height: 54px; }
+      html.fs-large .install-plat h3 { font-size: 16px; }
+      html.fs-large .install-plat li { font-size: 16px; }
+      html.fs-large .install-note { font-size: 14px; }
+      html.fs-large footer { font-size: 14px; }
+
+      .top-driver { margin-top: 8px; }
       .top-driver .lbl { display: block; font-size: 13px; font-weight: 900; margin-bottom: 6px; }
       /* Driver view */
       .driver-controls { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
@@ -515,6 +599,13 @@ return x.g.raws.indexOf(surname) >= 0 || x.g.label === surname || x.g.label.inde
 });
 }).map(function (name) { return { id: "tantou:" + name, label: name }; });
 }
+function topMetaHtml() {
+var large = state.fontSize === "large";
+return '<div class="top-meta"><span class="top-updated">最終更新 <span class="font-board">' + esc(updatedLabel()) + '</span></span>' +
+'<span class="fs-toggle" role="group" aria-label="文字サイズ"><span class="fs-lbl">文字</span>' +
+'<button type="button" aria-pressed="' + (!large) + '" onclick="setFontSize(\'normal\')">通常</button>' +
+'<button type="button" aria-pressed="' + large + '" onclick="setFontSize(\'large\')">大</button></span></div>';
+}
 function personSelectHtml() {
 var drivers = driverGroupsWithCounts();
 var tantou = tantouOptions();
@@ -571,6 +662,21 @@ for (var d = 1; d <= last; d++) days.push(ym + "-" + String(d).padStart(2, "0"))
 return days;
 }
 
+// ---- font size (normal / large), remembered on this device ----
+var FONT_SIZE_KEY = "viewerFontSize";
+function loadFontSize() {
+try {
+var v = window.localStorage.getItem(FONT_SIZE_KEY);
+return v === "large"? "large": "normal";
+} catch (e) { return "normal"; }
+}
+function applyFontSize(v) {
+var el = document.documentElement;
+if (!el || !el.classList) return;
+if (v === "large") el.classList.add("fs-large");
+else el.classList.remove("fs-large");
+}
+
 // ---- state ----
 var state = {
 date: todayInTokyo(),
@@ -578,6 +684,7 @@ view: "today",
 personKey: null,
 driverId: "",
 driverMode: "week",
+fontSize: loadFontSize(),
 adminOpen: false,
 adminUnlocked: false,
 adminError: "",
@@ -953,12 +1060,12 @@ h += '<div class="date-head"><div class="row">' +
 '<label for="date-jump" style="position:absolute;left:-9999px">日付を指定</label>' +
 '<input id="date-jump" class="font-board" type="date" value="' + date + '" onchange="setDate(this.value)"></div></div>';
 
-h += '<div class="info-bar"><span class="when">最終更新：' + esc(updatedLabel()) + '</span><span class="ro">公開用・閲覧のみ</span></div>';
 h += '<div class="update-row"><button type="button" class="update-btn" onclick="reloadLatest()" aria-label="データ更新：ページを再読み込みして最新版を表示">↻ データ更新（最新版を表示）</button></div>';
 if (PAGE_JUST_UPDATED) {
 h += '<p class="updated-toast" role="status">✓ 更新しました。公開されている最新版を表示しています。</p>';
 }
 var topH = "";
+topH += topMetaHtml();
 topH += personSelectHtml();
 if (!isStandaloneApp() && !appInstalled) {
 var shareSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M7.5 8L12 3.5L16.5 8"/><path d="M5 12v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7"/></svg>';
@@ -1038,6 +1145,14 @@ state.personKey = null;
 render(); window.scrollTo(0, 0);
 }
 function pickDriverFromTop(v) { pickPersonFromTop(v); }
+function setFontSize(v) {
+state.fontSize = v === "large"? "large": "normal";
+try { window.localStorage.setItem(FONT_SIZE_KEY, state.fontSize); } catch (e) {}
+applyFontSize(state.fontSize);
+var y = window.scrollY || document.documentElement.scrollTop || 0;
+render();
+window.scrollTo(0, y);
+}
 function setDriverMode(m) { state.driverMode = m; state.view = m === "month"? "month": m === "week"? "week": "today"; render(); }
 function gotoDriver(raw) {
 var g = driverGroupForRaw(raw);
@@ -1215,6 +1330,7 @@ function switchTabBySwipe(dir) {
   }, { passive: true });
   document.addEventListener("touchcancel", function () { startX = null; }, { passive: true });
 })();
+applyFontSize(state.fontSize);
 render();
 </script>
 </body>
