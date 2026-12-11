@@ -83,7 +83,8 @@
       button, select, input { font: inherit; }
       button { cursor: pointer; border: none; background: none; color: inherit; }
       .font-board { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
-      main { max-width: 42rem; margin: 0 auto; padding: 12px 16px calc(40px + env(safe-area-inset-bottom, 0px)); }
+      main { max-width: 42rem; margin: 0 auto; padding: 12px 16px calc(104px + env(safe-area-inset-bottom, 0px)); }
+      html.fs-large main { padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
       html { -webkit-tap-highlight-color: transparent; }
       @media (min-width: 900px) {
         main { max-width: 68rem; }
@@ -108,9 +109,11 @@
       .info-bar .when { font-size: 12px; color: var(--dim); }
       .info-bar .ro { font-size: 11px; font-weight: 700; color: var(--dim); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
 
-      /* Tabs (4) */
-      .tabs-wrap { position: sticky; top: 0; z-index: 20; margin: 12px -16px 0; background: var(--bg); padding: 6px 16px; }
-      .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; border-radius: var(--radius); background: var(--chip); padding: 4px; }
+      /* Sticky date bar (top) */
+      .sticky-date-wrap { position: sticky; top: 0; z-index: 20; margin: 12px -16px 0; background: var(--bg); padding: 6px 16px 0; }
+      /* Tabs (5): fixed bottom navigation */
+      .tabs-wrap { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; margin: 0; background: var(--bg); border-top: 1px solid var(--border); box-shadow: 0 -2px 10px rgba(0,0,0,.08); padding: 6px 16px calc(6px + env(safe-area-inset-bottom, 0px)); }
+      .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; border-radius: var(--radius); background: var(--chip); padding: 4px; max-width: calc(42rem - 32px); margin: 0 auto; }
       .tab { border-radius: 6px; padding: 10px 1px; font-size: 13px; font-weight: 700; white-space: nowrap; color: var(--dim); min-height: 46px; min-width: 0; text-align: center; }
       .sticky-date { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 4px 6px; }
       .sticky-date .sd-date { font-size: 17px; font-weight: 900; white-space: nowrap; }
@@ -1109,8 +1112,8 @@ var wStart = shiftDate(date, -weekdayIndex(date));
 stickyDateHtml = esc(shortDate(wStart)) + "〜" + esc(shortDate(shiftDate(wStart, 6)));
 }
 }
-h += '<div class="tabs-wrap"><div class="sticky-date" aria-hidden="true"><span class="sd-date font-board">' +
-stickyDateHtml + '</span><span class="sd-view">' + stickyView + '</span></div><div class="tabs" role="tablist" aria-label="表示切替">' +
+h += '<div class="sticky-date-wrap"><div class="sticky-date" aria-hidden="true"><span class="sd-date font-board">' +
+stickyDateHtml + '</span><span class="sd-view">' + stickyView + '</span></div></div><div class="tabs-wrap"><div class="tabs" role="tablist" aria-label="表示切替">' +
 tabsDef.map(function (t) {
 return '<button type="button" role="tab" class="tab" aria-label="' + esc(t.full) + '" aria-selected="' + (state.view === t.key) +
 '" onclick="setView(\'' + t.key + "')\">" + t.label + t.badge + (t.sub? '<span class="tab-date">' + esc(t.sub) + "</span>": "") + "</button>";
