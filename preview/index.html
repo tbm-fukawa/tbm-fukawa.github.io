@@ -110,8 +110,8 @@
 
       /* Tabs (4) */
       .tabs-wrap { position: sticky; top: 0; z-index: 20; margin: 12px -16px 0; background: var(--bg); padding: 6px 16px; }
-      .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; border-radius: var(--radius); background: var(--chip); padding: 4px; }
-      .tab { border-radius: 6px; padding: 10px 2px; font-size: 14px; font-weight: 700; white-space: nowrap; color: var(--dim); min-height: 46px; min-width: 0; text-align: center; }
+      .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; border-radius: var(--radius); background: var(--chip); padding: 4px; }
+      .tab { border-radius: 6px; padding: 10px 1px; font-size: 13px; font-weight: 700; white-space: nowrap; color: var(--dim); min-height: 46px; min-width: 0; text-align: center; }
       .sticky-date { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 4px 6px; }
       .sticky-date .sd-date { font-size: 17px; font-weight: 900; white-space: nowrap; }
       .sticky-date .sd-view { font-size: 12px; font-weight: 700; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -479,6 +479,7 @@ var DRIVER_GROUPS = [
 { id: "izuhakone", label: "伊豆箱根バス", raws: ["伊豆箱根バス", "伊豆"] }
 ];
 function driverGroupById(id) {
+if (id && id.indexOf("tantou:") === 0) { var tn = id.slice(7); return { id: id, label: tn, raws: [tn.split(/[\s\u3000]+/)[0]] }; }
 if (id && id.indexOf("raw:") === 0) { var rw = id.slice(4); return { id: id, label: rw, raws: [rw] }; }
 for (var i = 0; i < DRIVER_GROUPS.length; i++) if (DRIVER_GROUPS[i].id === id) return DRIVER_GROUPS[i];
 return null;
@@ -497,6 +498,64 @@ return list;
 }
 function runsForDriverOn(date, group) {
 return runsFor(date).filter(function (r) { return r.status === "assigned" && group.raws.indexOf(r.driver) >= 0; });
+}
+// 担当者シフトの人のうち、便を持っていない人（便がある人はドライバー側に出る）
+function tantouOptions() {
+var seen = {}, names = [];
+DATA.months.forEach(function (m) {
+m.shifts.filter(function (sh) { return sh.source === "tantou"; })
+.sort(function (a, b) { return a.rowIndex - b.rowIndex; })
+.forEach(function (sh) { if (!seen[sh.driverName]) { seen[sh.driverName] = true; names.push(sh.driverName); } });
+});
+var drivers = driverGroupsWithCounts();
+return names.filter(function (name) {
+var surname = name.split(/[\s\u3000]+/)[0];
+return !drivers.some(function (x) {
+return x.g.raws.indexOf(surname) >= 0 || x.g.label === surname || x.g.label.indexOf(surname + "（") === 0;
+});
+}).map(function (name) { return { id: "tantou:" + name, label: name }; });
+}
+function personSelectHtml() {
+var drivers = driverGroupsWithCounts();
+var tantou = tantouOptions();
+var h = '<div class="top-driver"><label class="lbl" for="driver-sel-top">表示する人を選ぶ</label>' +
+'<select id="driver-sel-top" class="driver-select" onchange="pickPersonFromTop(this.value)">' +
+'<option value=""' + (!state.driverId? " selected": "") + '>全体</option>' +
+'<optgroup label="ドライバー">' +
+drivers.map(function (x) { return '<option value="' + esc(x.g.id) + '"' + (state.driverId === x.g.id? " selected": "") + ">" + esc(x.g.label) + "（全" + x.count + "便）</option>"; }).join("") +
+"</optgroup>";
+if (tantou.length > 0) {
+h += '<optgroup label="担当者">' +
+tantou.map(function (t) { return '<option value="' + esc(t.id) + '"' + (state.driverId === t.id? " selected": "") + ">" + esc(t.label) + "</option>"; }).join("") +
+"</optgroup>";
+}
+return h + "</select></div>";
+}
+function selectedGroup() {
+if (!state.driverId) return null;
+var found = null;
+driverGroupsWithCounts().forEach(function (x) { if (x.g.id === state.driverId) found = x.g; });
+return found || driverGroupById(state.driverId);
+}
+function shiftEntryForSelection(v, date) {
+var entries = driverMonthFor(date || state.date);
+var found = null;
+if (v.indexOf("tantou:") === 0) {
+var name = v.slice(7);
+entries.forEach(function (e) { if (!found && e.source === "tantou" && e.driverName === name) found = e; });
+} else {
+var g = driverGroupById(v);
+if (g) {
+["souyei", "tantou"].forEach(function (src) {
+entries.forEach(function (e) {
+if (found || e.source !== src) return;
+var surname = e.driverName.split(/[\s\u3000]+/)[0];
+if (e.driverName === g.label || g.raws.indexOf(e.driverName) >= 0 || g.raws.indexOf(surname) >= 0) found = e;
+});
+});
+}
+}
+return found;
 }
 function driverGroupForRaw(raw) {
 for (var i = 0; i < DRIVER_GROUPS.length; i++) {
@@ -518,7 +577,7 @@ date: todayInTokyo(),
 view: "today",
 personKey: null,
 driverId: "",
-driverMode: "day",
+driverMode: "week",
 adminOpen: false,
 adminUnlocked: false,
 adminError: "",
@@ -581,17 +640,21 @@ return shiftChip(raw, kind);
 // ---- views ----
 function renderDay(ctx) {
 var h = "";
+var group = selectedGroup();
+var dayRuns = group? ctx.runs.filter(function (r) { return r.status === "assigned" && group.raws.indexOf(r.driver) >= 0; }): ctx.runs;
 var alerts = ctx.runs.filter(function (r) { return r.status === "blank";});
-if (alerts.length > 0) {
+if (group && alerts.length > 0) {
+h += '<p class="foot-note" style="margin-top:12px">※担当未定の便が' + alerts.length + '件あります（「全体」にすると見られます）</p>';
+} else if (!group && alerts.length > 0) {
 h += '<section class="alerts" aria-label="要注意"><h2>要注意：担当が未定の便が' + alerts.length + "件あります</h2><ul>" +
 alerts.map(function (r) {
 return '<li><span class="font-board" style="font-weight:700">' + esc(r.time || "—") + "</span> " + esc(r.route) + "</li>";
 }).join("") + "</ul></section>";
-} else if (ctx.runs.length > 0) {
+} else if (!group && ctx.runs.length > 0) {
 h += '<p class="all-ok">✓ 未定の便はありません</p>';
 }
 
-var activeRuns = ctx.runs.filter(function (r) { return r.status!== "nashi" && r.status!== "haishi";});
+var activeRuns = dayRuns.filter(function (r) { return r.status!== "nashi" && r.status!== "haishi";});
 var nextRunId = null;
 if (ctx.isToday) {
 var nowMin = nowMinutesInTokyo();
@@ -600,11 +663,11 @@ var nm2 = timeToMinutes(activeRuns[ni].time);
 if (nm2!== null && nm2 >= nowMin) { nextRunId = activeRuns[ni].id; break;}
 }
 }
-var cancelledRuns = ctx.runs.filter(function (r) { return r.status === "nashi" || r.status === "haishi";});
-h += '<section class="section" aria-label="運行一覧"><div class="section-head"><h2>' + esc(ctx.dateLabel) + 'の運行</h2>' +
-(ctx.runs.length > 0? '<span class="meta">' + activeRuns.length + "便" + (cancelledRuns.length > 0? "（運休・廃止 " + cancelledRuns.length + "件）": "") + "</span>": "") + "</div>";
-if (ctx.runs.length === 0) {
-h += '<p class="empty-note">この日の運行データはありません</p>';
+var cancelledRuns = dayRuns.filter(function (r) { return r.status === "nashi" || r.status === "haishi";});
+h += '<section class="section" aria-label="運行一覧"><div class="section-head"><h2>' + esc(ctx.dateLabel) + 'の運行' + (group? "（" + esc(group.label) + "さん）": "") + '</h2>' +
+(dayRuns.length > 0? '<span class="meta">' + activeRuns.length + "便" + (cancelledRuns.length > 0? "（運休・廃止 " + cancelledRuns.length + "件）": "") + "</span>": "") + "</div>";
+if (dayRuns.length === 0) {
+h += '<p class="empty-note">' + (group? "この日の担当便はありません": "この日の運行データはありません") + '</p>';
 } else if (activeRuns.length === 0) {
 h += '<p class="empty-note">この日の運行はすべて運休・廃止です</p>';
 } else {
@@ -622,6 +685,16 @@ h += '<section class="section" aria-label="備考"><div class="section-head"><h2
 '<ul class="notes-list">' + notes.map(function (n) { return "<li>" + esc(n) + "</li>";}).join("") + "</ul></section>";
 }
 
+if (group) {
+var entry = shiftEntryForSelection(state.driverId, ctx.date);
+var todayEntry = null;
+if (entry) entry.days.forEach(function (d) { if (d.date === ctx.date) todayEntry = d; });
+h += '<section class="section" aria-label="シフト"><div class="section-head"><h2>シフト（' + esc(group.label) + 'さん）</h2></div>' +
+(entry? '<p style="margin:8px 4px 0;font-size:15px">' + esc(ctx.dateLabel) + 'は ' + (todayEntry? shiftChip(todayEntry.statusRaw, entry.source): "データなし") + '</p>'
+: '<p class="empty-note">この人のシフトデータはありません</p>') +
+'<button type="button" class="wide-btn" onclick="setView(\'staff\')">シフトの詳細を見る →</button></section>';
+return h;
+}
 var tantou = ctx.tantou, souyei = ctx.souyei;
 var tWork = tantou.filter(function (s) { return s.statusRaw!== "休";}).length;
 var sWork = souyei.filter(function (s) { return s.statusRaw!== "休";}).length;
@@ -637,6 +710,15 @@ return h;
 }
 
 function renderStaff(ctx) {
+var group = selectedGroup();
+if (group) {
+var entry = shiftEntryForSelection(state.driverId, ctx.date);
+if (!entry) {
+return '<section style="margin-top:16px" aria-label="シフト"><div class="section-head"><h2>シフト（' + esc(group.label) + 'さん）</h2></div>' +
+'<p class="empty-note">この人のシフトデータはありません。「全体」にすると全員のシフトが見られます。</p></section>';
+}
+return renderPerson(ctx, entry, { hideBack: true });
+}
 var h = '<section style="margin-top:16px" aria-label="シフト・メンバー">';
 ["tantou", "souyei"].forEach(function (kind) {
 var group = ctx.driverMonth.filter(function (p) { return p.source === kind;});
@@ -666,7 +748,8 @@ h += '<p class="foot-note">名前をタップすると、その人の1ヶ月の�
 return h + "</section>";
 }
 
-function renderPerson(ctx, entry) {
+function renderPerson(ctx, entry, opts) {
+opts = opts || {};
 var date = ctx.date;
 var todayEntry = null;
 entry.days.forEach(function (d) { if (d.date === date) todayEntry = d;});
@@ -676,7 +759,7 @@ var firstDay = entry.days[0];
 var firstWeekday = firstDay? weekdayIndex(firstDay.date): 0;
 var realToday = todayInTokyo();
 var h = '<section style="margin-top:16px" aria-label="' + esc(entry.driverName) + 'のスケジュール">' +
-'<button type="button" class="back-btn" onclick="closePerson()">‹ 一覧に戻る</button>' +
+(opts.hideBack? "": '<button type="button" class="back-btn" onclick="closePerson()">‹ 一覧に戻る</button>') +
 '<div class="person-head"><div class="name">' + esc(entry.driverName) + "</div>" +
 '<div class="src">' + (entry.source === "tantou"? "担当者シフト": "送迎シフト") +
 (entry.groupLabel? " ・ " + esc(entry.groupLabel): "") + "</div>" +
@@ -710,7 +793,8 @@ return h + "</section>";
 }
 
 
-function compactRunRow(run) {
+function compactRunRow(run, opts) {
+opts = opts || {};
 var dir = "";
 if (run.direction) {
 var up = run.direction === "➚";
@@ -718,15 +802,17 @@ dir = '<span class="dir-chip ' + (up? "up": "down") + '">' + esc(run.direction) 
 }
 return '<div class="compact-row"><span class="font-board tm">' + esc(run.time || "—") + "</span>" + dir +
 (run.kubun? '<span class="run-kubun">' + esc(run.kubun) + "</span>": "") +
-'<span class="rt">' + esc(run.route) + "</span></div>";
+'<span class="rt">' + esc(run.route) + "</span>" +
+(opts.showDriver? '<span class="run-driver"><span class="nm" style="font-size:15px">' + esc(run.status === "blank"? "未定": run.driver || "") + "</span></span>": "") +
+"</div>";
 }
-function dayGroupHtml(date, runs) {
+function dayGroupHtml(date, runs, opts) {
 var label = esc(shortDate(date)) + (date === todayInTokyo()? ' <span class="today-dot">●今日</span>': "");
 var h = '<div class="day-group"><div class="day-group-head"><h3>' + label + '</h3><span class="meta">' + runs.length + '便</span></div>';
 if (runs.length === 0) {
-h += '<p class="empty-note" style="margin-top:6px;padding:10px 12px">担当便はありません</p>';
+h += '<p class="empty-note" style="margin-top:6px;padding:10px 12px">' + (opts && opts.showDriver? "便はありません": "担当便はありません") + '</p>';
 } else {
-h += '<div class="compact-list">' + runs.map(compactRunRow).join("") + "</div>";
+h += '<div class="compact-list">' + runs.map(function (r) { return compactRunRow(r, opts); }).join("") + "</div>";
 }
 return h + "</div>";
 }
@@ -737,36 +823,27 @@ if (state.driverId) {
 groups.forEach(function (x) { if (x.g.id === state.driverId) group = x.g; });
 if (!group) group = driverGroupById(state.driverId);
 }
-var h = '<section style="margin-top:16px" aria-label="運転手別運行表">';
-h += '<div class="section-head"><h2>運転手別運行表' + (group? "（" + esc(group.label) + "さん）": "") + '</h2></div>';
-h += '<div class="driver-controls">' +
-'<div class="seg" role="tablist" aria-label="期間切替">' +
-[["day", "日別"], ["week", "週別"], ["month", "月別"]].map(function (m) {
-return '<button type=\"button\" role=\"tab\" aria-selected=\"' + (state.driverMode === m[0]) + '\" onclick=\"setDriverMode(\'' + m[0] + '\')\">' + m[1] + "</button>";
-}).join("") + "</div></div>";
-if (!group) {
-h += '<p class="empty-note">「今日の予定」タブの一番上、または便一覧の運転手名をタップして運転手を選ぶと、その人の担当便だけを表示します。「月別」では、その月の担当便をすべて日ごとに表示します。</p>';
-return h + "</section>";
-}
+var mode = state.view === "month"? "month": "week";
+var modeLabel = mode === "month"? "1ヶ月": "一週間";
+var h = '<section style="margin-top:16px" aria-label="' + modeLabel + 'の運行表">';
+h += '<div class="section-head"><h2>' + modeLabel + (group? "（" + esc(group.label) + "さん）": "（全体）") + '</h2></div>';
+if (group) {
 h += '<p class="foot-note" style="margin-top:10px">' + esc(group.label) + 'さんの担当便のみ表示しています（運行表の表記：' + group.raws.map(esc).join("・") + "）。</p>";
-if (state.driverMode === "day") {
-var runs = runsForDriverOn(ctx.date, group);
-h += '<div class="day-group"><div class="day-group-head"><h3>' + esc(ctx.dateLabel) + '</h3><span class="meta">' + runs.length + '便</span></div>';
-if (runs.length === 0) {
-h += '<p class="empty-note" style="margin-top:6px">この日の担当便はありません</p>';
-} else {
-h += '<div class="card-stack">' + runs.map(function (r) { return runCard(r); }).join("") + "</div>";
 }
-h += "</div>";
-} else if (state.driverMode === "week") {
+var runsOn = function (d) {
+if (group) return runsForDriverOn(d, group);
+return runsFor(d).filter(function (r) { return r.status === "assigned" || r.status === "blank"; });
+};
+var rowOpts = group? null: { showDriver: true };
+if (mode === "week") {
 var start = shiftDate(ctx.date, -weekdayIndex(ctx.date));
 var total = 0;
 var body = "";
 for (var i = 0; i < 7; i++) {
 var d = shiftDate(start, i);
-var rs = runsForDriverOn(d, group);
+var rs = runsOn(d);
 total += rs.length;
-body += dayGroupHtml(d, rs);
+body += dayGroupHtml(d, rs, rowOpts);
 }
 h += '<p class="foot-note" style="margin-top:10px">' + esc(shortDate(start)) + "〜" + esc(shortDate(shiftDate(start, 6))) + "の1週間 ・ 合計" + total + "便</p>" + body;
 } else {
@@ -774,13 +851,13 @@ var ym = ctx.date.slice(0, 7);
 var days = datesInMonth(ym);
 var total2 = 0, workDays = 0, body2 = "";
 days.forEach(function (d) {
-var rs = runsForDriverOn(d, group);
-if (rs.length > 0) { total2 += rs.length; workDays++; body2 += dayGroupHtml(d, rs); }
+var rs = runsOn(d);
+if (rs.length > 0) { total2 += rs.length; workDays++; body2 += dayGroupHtml(d, rs, rowOpts); }
 });
 h += '<div class="sum-grid">' +
-'<div class="sum-card"><div class="lbl">' + Number(ym.slice(5, 7)) + '月の担当便</div><div class="font-board num">' + total2 + '<span class="of"> 便</span></div></div>' +
-'<div class="sum-card"><div class="lbl">担当した日</div><div class="font-board num">' + workDays + '<span class="of"> 日</span></div></div></div>';
-h += body2 === ""? '<p class="empty-note">この月の担当便はありません</p>': body2;
+'<div class="sum-card"><div class="lbl">' + Number(ym.slice(5, 7)) + '月の' + (group? "担当便": "便") + '</div><div class="font-board num">' + total2 + '<span class="of"> 便</span></div></div>' +
+'<div class="sum-card"><div class="lbl">' + (group? "担当した日": "運行日") + '</div><div class="font-board num">' + workDays + '<span class="of"> 日</span></div></div></div>';
+h += body2 === ""? '<p class="empty-note">この月の' + (group? "担当便": "便") + 'はありません</p>': body2;
 }
 return h + "</section>";
 }
@@ -817,7 +894,7 @@ var builtTabs = {};
 function buildActivePanel(ctx, person) {
 if (person) { builtTabs.person = true; return renderPerson(ctx, person); }
 builtTabs[state.view] = true;
-if (state.view === "driver") return renderDriver(ctx);
+if (state.view === "week" || state.view === "month") return renderDriver(ctx);
 if (state.view === "staff") return renderStaff(ctx);
 return renderDay(ctx);
 }
@@ -841,7 +918,7 @@ var monthLabel = Number(p[0]) + "年" + Number(p[1]) + "月";
 // month data and the other tabs' data are computed the first time their
 // tab is opened, so the first paint only pays for what is on screen.
 var isDayView = state.view === "today" || state.view === "tomorrow";
-var needsMonth = !!state.personKey || state.view === "staff";
+var needsMonth = !!state.personKey || state.view === "staff" || !!state.driverId;
 var ctx = {
 isToday: date === realToday,
 date: date,
@@ -862,7 +939,8 @@ var tomorrowAlerts = runsFor(tomorrowDate).filter(function (r) { return r.status
 var tabsDef = [
 { key: "today", label: "今日", sub: shortDate(realToday), full: "今日の予定", badge: todayAlerts > 0? '<span class="badge">' + todayAlerts + "</span>": ""},
 { key: "tomorrow", label: "明日", sub: shortDate(tomorrowDate), full: "明日の予定", badge: tomorrowAlerts > 0? '<span class="badge">' + tomorrowAlerts + "</span>": ""},
-{ key: "driver", label: "運転手別", sub: "日・週・月", full: "運転手別運行表", badge: ""},
+{ key: "week", label: "一週間", full: "一週間の運行表", badge: ""},
+{ key: "month", label: "1ヶ月", full: "1ヶ月の運行表", badge: ""},
 { key: "staff", label: "シフト", full: "シフト・メンバー", badge: ""}
 ];
 
@@ -880,14 +958,8 @@ h += '<div class="update-row"><button type="button" class="update-btn" onclick="
 if (PAGE_JUST_UPDATED) {
 h += '<p class="updated-toast" role="status">✓ 更新しました。公開されている最新版を表示しています。</p>';
 }
-if (state.view === "today" && !person) {
-var topGroups = driverGroupsWithCounts();
-h += '<div class="top-driver"><label class="lbl" for="driver-sel-top">運転手を選ぶ（選ぶと運転手別運行表へ）</label>' +
-'<select id="driver-sel-top" class="driver-select" onchange="pickDriverFromTop(this.value)">' +
-'<option value="">運転手を選んでください</option>' +
-topGroups.map(function (x) { return '<option value="' + esc(x.g.id) + '"' + (state.driverId === x.g.id? " selected": "") + ">" + esc(x.g.label) + "（全" + x.count + "便）</option>"; }).join("") +
-"</select></div>";
-}
+var topH = "";
+topH += personSelectHtml();
 if (!isStandaloneApp() && !appInstalled) {
 var shareSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M7.5 8L12 3.5L16.5 8"/><path d="M5 12v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7"/></svg>';
 var iosSteps = '<div class="install-plat"><h3>iPhone（Safari）</h3><ol>' +
@@ -898,32 +970,34 @@ var andSteps = '<div class="install-plat"><h3>Android（Chrome）</h3><ol>' +
 '<li>右上の<b>⋮メニュー</b>をタップ</li>' +
 '<li><b>「ホーム画面に追加」</b>または<b>「アプリをインストール」</b>をタップ</li>' +
 '<li><b>「追加／インストール」</b>をタップ</li></ol></div>';
-h += '<div class="install-card"><button type="button" class="install-head" onclick="installHeadAction()" aria-expanded="' + installGuideOpen + '">' +
+topH += '<div class="install-card"><button type="button" class="install-head" onclick="installHeadAction()" aria-expanded="' + installGuideOpen + '">' +
 '<span class="install-ic">' + shareSvg + '</span>' +
 '<span class="install-tt"><span class="t1">' + (deferredInstallPrompt ? 'ホーム画面に追加する' : 'ホーム画面に追加するとアプリのように開けます') + '</span>' +
 '<span class="t2">アイコンから一発で開けて、画面いっぱいに表示されます</span></span>' +
 '<span class="install-chev">' + (installGuideOpen ? '▲' : '▼') + '</span></button>';
 if (installGuideOpen) {
-h += '<div class="install-body">';
+topH += '<div class="install-body">';
 if (deferredInstallPrompt) {
-h += '<button type="button" class="install-do" onclick="doInstall()">ホーム画面に追加する</button>';
+topH += '<button type="button" class="install-do" onclick="doInstall()">ホーム画面に追加する</button>';
 }
-h += (isIOSDevice() ? iosSteps + andSteps : andSteps + iosSteps);
-h += '<p class="install-note">追加すると、ホーム画面にバスのアイコン「運行表」ができます。次からはそのアイコンをタップするだけで開けます。うまくいかないときは、Safari（iPhone）／Chrome（Android）で開き直してから追加してください。</p>';
-h += '</div>';
+topH += (isIOSDevice() ? iosSteps + andSteps : andSteps + iosSteps);
+topH += '<p class="install-note">追加すると、ホーム画面にバスのアイコン「運行表」ができます。次からはそのアイコンをタップするだけで開けます。うまくいかないときは、Safari（iPhone）／Chrome（Android）で開き直してから追加してください。</p>';
+topH += '</div>';
 }
-h += '</div>';
+topH += '</div>';
 }
 
+h = topH + h;
 var stickyDateHtml = dateLabelHtml;
 var stickyView = person? esc(person.driverName) + "さんのシフト":
 state.view === "today"? "今日の予定":
 state.view === "tomorrow"? "明日の予定":
-state.view === "driver"? "運転手別運行表": "シフト・メンバー";
-if (!person && state.view === "driver") {
-if (state.driverMode === "month") {
+state.view === "week"? "一週間":
+state.view === "month"? "1ヶ月": "シフト・メンバー";
+if (!person && (state.view === "week" || state.view === "month")) {
+if (state.view === "month") {
 stickyDateHtml = esc(monthLabel);
-} else if (state.driverMode === "week") {
+} else if (state.view === "week") {
 var wStart = shiftDate(date, -weekdayIndex(date));
 stickyDateHtml = esc(shortDate(wStart)) + "〜" + esc(shortDate(shiftDate(wStart, 6)));
 }
@@ -958,15 +1032,17 @@ function goToday() { state.date = todayInTokyo(); if (state.view === "tomorrow")
 function setDate(v) { if (v) { state.date = v; if (state.view === "tomorrow") state.view = "today"; state.personKey = null; render();}}
 function setView(v) { state.view = v; state.personKey = null; render(); window.scrollTo(0, 0);}
 function setDriver(v) { state.driverId = v; render(); }
-function pickDriverFromTop(v) { if (!v) return; state.driverId = v; state.personKey = null; state.view = "driver"; render(); window.scrollTo(0, 0); }
-function setDriverMode(m) { state.driverMode = m; render(); }
+function pickPersonFromTop(v) {
+state.driverId = v || "";
+state.personKey = null;
+render(); window.scrollTo(0, 0);
+}
+function pickDriverFromTop(v) { pickPersonFromTop(v); }
+function setDriverMode(m) { state.driverMode = m; state.view = m === "month"? "month": m === "week"? "week": "today"; render(); }
 function gotoDriver(raw) {
 var g = driverGroupForRaw(raw);
-if (state.view === "tomorrow") state.date = shiftDate(todayInTokyo(), 1);
 state.driverId = g.id;
-state.driverMode = "day";
 state.personKey = null;
-state.view = "driver";
 render();
 window.scrollTo(0, 0);
 }
@@ -1072,7 +1148,7 @@ function doInstall() {
 
 // ---- swipe to switch tabs: detect the gesture, switch at once, and let
 // the new tab's content slide in smoothly (no finger-follow dragging) ----
-var TAB_ORDER = ["today", "tomorrow", "driver", "staff"];
+var TAB_ORDER = ["today", "tomorrow", "week", "month", "staff"];
 var suppressClickUntil = 0;
 document.addEventListener("click", function (e) {
   if (Date.now() < suppressClickUntil) { e.stopPropagation(); e.preventDefault(); }
