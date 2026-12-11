@@ -221,6 +221,8 @@
       .notes-list li { font-size: 14px; margin-top: 4px; }
       .notes-list li:first-child { margin-top: 0; }
 
+      .top-driver { margin-top: 10px; }
+      .top-driver .lbl { display: block; font-size: 13px; font-weight: 900; margin-bottom: 6px; }
       /* Driver view */
       .driver-controls { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
       .driver-select { width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); padding: 12px; font-size: 16px; font-weight: 700; min-height: 48px; }
@@ -276,14 +278,14 @@
       footer { margin-top: 32px; border-top: 1px solid var(--border); padding-top: 12px; font-size: 12px; color: var(--dim); }
 
       /* Add-to-home-screen (app-like) guide */
-      .install-card { margin-top: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
-      .install-head { display: flex; width: 100%; align-items: center; gap: 10px; padding: 12px 14px; text-align: left; min-height: 52px; }
+      .install-card { margin-top: 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+      .install-head { display: flex; width: 100%; align-items: center; gap: 8px; padding: 6px 10px; text-align: left; min-height: 36px; }
       .install-head:active { opacity: .7; }
-      .install-ic { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 9px; background: var(--navy); color: var(--navy-text); }
-      .install-ic svg { display: block; }
+      .install-ic { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; background: var(--navy); color: var(--navy-text); }
+      .install-ic svg { display: block; width: 14px; height: 14px; }
       .install-tt { flex: 1; min-width: 0; }
-      .install-tt .t1 { display: block; font-size: 15px; font-weight: 900; line-height: 1.35; }
-      .install-tt .t2 { display: block; font-size: 12px; font-weight: 500; color: var(--dim); margin-top: 1px; line-height: 1.4; }
+      .install-tt .t1 { display: block; font-size: 13px; font-weight: 900; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .install-tt .t2 { display: none; }
       .install-chev { flex-shrink: 0; font-size: 14px; font-weight: 900; color: var(--accent); }
       .install-body { border-top: 1px solid var(--border); padding: 12px 14px 14px; }
       .install-do { width: 100%; border-radius: 8px; background: var(--accent); color: #fff; padding: 12px; font-size: 15px; font-weight: 900; min-height: 48px; margin-bottom: 12px; }
@@ -736,19 +738,14 @@ groups.forEach(function (x) { if (x.g.id === state.driverId) group = x.g; });
 if (!group) group = driverGroupById(state.driverId);
 }
 var h = '<section style="margin-top:16px" aria-label="運転手別運行表">';
-h += '<div class="section-head"><h2>運転手別運行表</h2></div>';
+h += '<div class="section-head"><h2>運転手別運行表' + (group? "（" + esc(group.label) + "さん）": "") + '</h2></div>';
 h += '<div class="driver-controls">' +
-'<label for="driver-sel" style="position:absolute;left:-9999px">運転手を選択</label>' +
-'<select id="driver-sel" class="driver-select" onchange="setDriver(this.value)">' +
-'<option value="">運転手を選んでください</option>' +
-groups.map(function (x) { return '<option value="' + esc(x.g.id) + '"' + (state.driverId === x.g.id? " selected": "") + ">" + esc(x.g.label) + "（全" + x.count + "便）</option>"; }).join("") +
-"</select>" +
 '<div class="seg" role="tablist" aria-label="期間切替">' +
 [["day", "日別"], ["week", "週別"], ["month", "月別"]].map(function (m) {
 return '<button type=\"button\" role=\"tab\" aria-selected=\"' + (state.driverMode === m[0]) + '\" onclick=\"setDriverMode(\'' + m[0] + '\')\">' + m[1] + "</button>";
 }).join("") + "</div></div>";
 if (!group) {
-h += '<p class="empty-note">運転手を選ぶと、その人の担当便だけを表示します。「月別」では、その月の担当便をすべて日ごとに表示します。</p>';
+h += '<p class="empty-note">「今日の予定」タブの一番上、または便一覧の運転手名をタップして運転手を選ぶと、その人の担当便だけを表示します。「月別」では、その月の担当便をすべて日ごとに表示します。</p>';
 return h + "</section>";
 }
 h += '<p class="foot-note" style="margin-top:10px">' + esc(group.label) + 'さんの担当便のみ表示しています（運行表の表記：' + group.raws.map(esc).join("・") + "）。</p>";
@@ -883,6 +880,14 @@ h += '<div class="update-row"><button type="button" class="update-btn" onclick="
 if (PAGE_JUST_UPDATED) {
 h += '<p class="updated-toast" role="status">✓ 更新しました。公開されている最新版を表示しています。</p>';
 }
+if (state.view === "today" && !person) {
+var topGroups = driverGroupsWithCounts();
+h += '<div class="top-driver"><label class="lbl" for="driver-sel-top">運転手を選ぶ（選ぶと運転手別運行表へ）</label>' +
+'<select id="driver-sel-top" class="driver-select" onchange="pickDriverFromTop(this.value)">' +
+'<option value="">運転手を選んでください</option>' +
+topGroups.map(function (x) { return '<option value="' + esc(x.g.id) + '"' + (state.driverId === x.g.id? " selected": "") + ">" + esc(x.g.label) + "（全" + x.count + "便）</option>"; }).join("") +
+"</select></div>";
+}
 if (!isStandaloneApp() && !appInstalled) {
 var shareSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M7.5 8L12 3.5L16.5 8"/><path d="M5 12v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7"/></svg>';
 var iosSteps = '<div class="install-plat"><h3>iPhone（Safari）</h3><ol>' +
@@ -953,6 +958,7 @@ function goToday() { state.date = todayInTokyo(); if (state.view === "tomorrow")
 function setDate(v) { if (v) { state.date = v; if (state.view === "tomorrow") state.view = "today"; state.personKey = null; render();}}
 function setView(v) { state.view = v; state.personKey = null; render(); window.scrollTo(0, 0);}
 function setDriver(v) { state.driverId = v; render(); }
+function pickDriverFromTop(v) { if (!v) return; state.driverId = v; state.personKey = null; state.view = "driver"; render(); window.scrollTo(0, 0); }
 function setDriverMode(m) { state.driverMode = m; render(); }
 function gotoDriver(raw) {
 var g = driverGroupForRaw(raw);
