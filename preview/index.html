@@ -9,7 +9,6 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html{font-size:18px}
   html[data-fs="large"]{font-size:20.5px}
-  html[data-fs="xlarge"]{font-size:23px}
   body{margin:0;background:#f5f5f7;color:#111;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.5}
   .wrap{max-width:760px;margin:0 auto;padding:0 14px 120px}
   header{padding:18px 4px 4px}
@@ -25,23 +24,34 @@
   .reload{min-height:48px;padding:8px 18px;font-size:1rem;font-weight:700;border-radius:12px;border:2px solid #c7c7cc;background:#fff;color:#111;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:7px}
   .reload svg{width:20px;height:20px}
   /* 未定バナー */
-  .banner{display:block;width:100%;text-align:left;border:3px solid #d70015;background:#fff1f0;color:#8f000e;border-radius:16px;padding:16px 18px;margin:14px 0 4px;cursor:pointer;font:inherit}
-  .banner .big{font-size:1.35rem;font-weight:800}
-  .banner .sub{font-size:.92rem;font-weight:600;margin-top:2px}
-  .banner-list{background:#fff;border:2px solid #f3c2c6;border-top:none;border-radius:0 0 16px 16px;margin:-6px 0 4px;padding:8px 18px 14px;list-style:none}
+  .banner{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:none;background:#d70015;color:#fff;border-radius:12px;padding:10px 16px;margin:12px 0 2px;cursor:pointer;font:inherit;min-height:52px;box-shadow:0 2px 8px rgba(215,0,21,.35)}
+  .banner svg{width:24px;height:24px;flex:0 0 auto}
+  .banner .big{font-size:1.12rem;font-weight:800;white-space:nowrap}
+  .banner .sub{font-size:.85rem;font-weight:600;opacity:.92}
+  .banner .chev{margin-left:auto;font-size:.85rem;font-weight:700;white-space:nowrap}
+  .banner-list{background:#fff;border:2px solid #f3c2c6;border-top:none;border-radius:0 0 12px 12px;margin:0 0 2px;padding:6px 16px 10px;list-style:none}
   .banner-list li{font-size:1rem;margin:10px 0}
   .banner-list .t{font-weight:800;font-variant-numeric:tabular-nums}
   /* 名前バー（スティッキー） */
-  .namebar-wrap{position:sticky;top:0;z-index:30;background:#f5f5f7;margin:0 -14px;padding:10px 14px 8px;border-bottom:1px solid #e0e0e4}
-  .who-line{display:flex;align-items:center;gap:12px;margin:0 2px 8px;min-height:40px}
-  .who-line .who{font-size:1.15rem;font-weight:800;color:#00458f}
-  .who-line .who .sub{font-size:.85rem;font-weight:600;color:#555}
-  .who-line .clear{margin-left:auto;min-height:44px;padding:6px 16px;font-size:.95rem;font-weight:700;border-radius:999px;border:2px solid #0066cc;background:#fff;color:#0066cc;cursor:pointer;font-family:inherit}
-  .namebar{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-  .namebar::-webkit-scrollbar{display:none}
-  .chip{flex:0 0 auto;min-height:54px;padding:10px 22px;font-size:1.05rem;font-weight:700;border-radius:999px;border:2px solid #c7c7cc;background:#fff;color:#111;cursor:pointer;font-family:inherit}
-  .chip.sel{background:#0066cc;border-color:#0066cc;color:#fff}
-  .chip:active{transform:scale(.97)}
+  .namebar-wrap{position:sticky;top:0;z-index:30;background:#f5f5f7;margin:0 -14px;padding:10px 14px;border-bottom:1px solid #e0e0e4}
+  .person-btn{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;background:#fff;border:2px solid #0066cc;border-radius:16px;padding:8px 16px;cursor:pointer;font:inherit;text-align:left}
+  .person-btn:active{transform:scale(.99)}
+  .person-btn svg{width:28px;height:28px;color:#0066cc;flex:0 0 auto}
+  .person-btn .who{font-size:1.25rem;font-weight:800;color:#00458f;line-height:1.25}
+  .person-btn .who .sub{font-size:.85rem;font-weight:600;color:#555}
+  .person-btn .change{margin-left:auto;flex:0 0 auto;background:#0066cc;color:#fff;font-size:.95rem;font-weight:800;border-radius:999px;padding:8px 18px}
+  /* 運転手選択（全画面） */
+  .picker{position:fixed;inset:0;z-index:60;background:#f5f5f7;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .picker[hidden]{display:none}
+  .picker-head{position:sticky;top:0;background:#fff;border-bottom:1px solid #e0e0e4;display:flex;align-items:center;gap:12px;padding:14px 16px}
+  .picker-head h2{font-size:1.3rem;margin:0;font-weight:800}
+  .picker-close{margin-left:auto;min-height:52px;padding:8px 22px;font-size:1.05rem;font-weight:800;border-radius:999px;border:2px solid #c7c7cc;background:#fff;color:#111;cursor:pointer;font-family:inherit}
+  .picker-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 14px 40px;max-width:760px;margin:0 auto}
+  .pick-btn{position:relative;min-height:68px;background:#fff;border:2px solid #d9d9de;border-radius:16px;padding:12px 14px;font-size:1.2rem;font-weight:800;color:#111;cursor:pointer;font-family:inherit;text-align:center;word-break:break-all}
+  .pick-btn:active{transform:scale(.98)}
+  .pick-btn.all{grid-column:1/-1;background:#eef2f7;border-color:#b9c9dc}
+  .pick-btn.sel{background:#0066cc;border-color:#0066cc;color:#fff}
+  .pick-btn .now{display:block;font-size:.8rem;font-weight:700;opacity:.85;margin-top:2px}
   /* 次の便カード */
   .nextcard{background:#fff;border:3px solid #e86a00;border-radius:20px;padding:18px 20px;margin:16px 0 6px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
   .nextcard .cap{display:flex;align-items:center;gap:10px;font-size:1rem;font-weight:800;color:#b25000}
@@ -60,15 +70,21 @@
   .day-head h2{font-size:1.4rem;margin:0;font-weight:800}
   .day-head .cnt{font-size:.95rem;color:#555;font-weight:600}
   /* 便カード */
-  .run{display:grid;grid-template-columns:6.2rem 1fr;gap:6px 14px;background:#fff;border:2px solid #e3e3e6;border-radius:16px;padding:16px 18px;margin:0 0 12px;align-items:start}
-  .run .time{font-size:1.8rem;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-  .run .kubun{font-size:.82rem;color:#777;font-weight:600;margin-top:4px}
-  .route{font-size:1.12rem;font-weight:600;line-height:1.45;word-break:break-word}
-  .route .dest{font-weight:800;font-size:1.25rem;color:#00458f}
-  .arr{color:#999;margin:0 4px;font-weight:400}
-  .driver{margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .dname{display:inline-block;background:#eef2f7;color:#123;font-size:.95rem;font-weight:700;border-radius:8px;padding:3px 12px}
-  .badge{display:inline-block;font-size:.88rem;font-weight:800;border-radius:8px;padding:3px 12px}
+  .run{display:grid;grid-template-columns:5.7rem 1fr;gap:4px 12px;background:#fff;border:2px solid #e3e3e6;border-radius:14px;padding:9px 14px;margin:0 0 7px;align-items:start}
+  .run .time{font-size:1.5rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .run .kubun{font-size:.78rem;color:#999;font-weight:600;margin-left:8px;white-space:nowrap}
+  .route{font-size:1.05rem;font-weight:600;line-height:1.4;word-break:break-word}
+  .route .dest{font-weight:800;font-size:1.18rem;color:#00458f}
+  .arr{width:.95em;height:.95em;color:#a8a8ae;margin:0 3px;vertical-align:-.12em}
+  .dname{display:inline-flex;align-items:center;gap:3px;margin-top:4px;background:#eef2f7;color:#123;font-size:.92rem;font-weight:800;border:none;border-radius:999px;padding:4px 12px;min-height:34px;font-family:inherit}
+  button.dname{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  button.dname svg{width:14px;height:14px;color:#0066cc}
+  .dname.undecided{background:#d70015;color:#fff}
+  .dname.muted{background:#ececf0;color:#555}
+  .badge{display:inline-block;font-size:.85rem;font-weight:800;border-radius:8px;padding:2px 10px;margin-left:8px;vertical-align:.08em;white-space:nowrap}
+  .badge.dir-up{background:#0066cc;color:#fff}
+  .badge.dir-down{background:#1a7f37;color:#fff}
+  .badge svg{width:.8em;height:.8em;vertical-align:-.05em;margin-right:2px}
   .badge.undecided{background:#d70015;color:#fff}
   .badge.muted{background:#ececf0;color:#555}
   .badge.nexttag{background:#e86a00;color:#fff}
@@ -115,7 +131,6 @@
       <div class="seg" id="fsSeg" role="group" aria-label="文字の大きさ">
         <button type="button" data-fs="std">標準</button>
         <button type="button" data-fs="large">大</button>
-        <button type="button" data-fs="xlarge">特大</button>
       </div>
       <button type="button" class="reload" id="reloadBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
@@ -125,12 +140,12 @@
   </header>
   <div id="bannerArea"></div>
   <div class="namebar-wrap" id="namebarWrap">
-    <div class="who-line" id="whoLine"></div>
-    <div class="namebar" id="namebar" aria-label="名前を選ぶ"></div>
+    <button type="button" class="person-btn" id="personBtn" aria-haspopup="dialog"></button>
   </div>
   <main id="main"></main>
   <footer>試作版のため、表示は2026年12月11日時点のデータです</footer>
 </div>
+<div class="picker" id="picker" role="dialog" aria-modal="true" aria-label="運転手を選ぶ" hidden></div>
 <nav class="tabbar" id="tabbar" aria-label="画面切替">
   <button type="button" data-tab="today">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
@@ -180,13 +195,23 @@ function filterPerson(list){
   var p=person();if(!p)return list;
   return list.filter(function(r){return p.raws.indexOf(r[3])>=0;});
 }
+var ARR='<svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15"/><path d="M13.5 5.5 20 12l-6.5 6.5"/></svg>';
 function routeHtml(route){
   var parts=String(route).replace(/\n/g,"").split("➡");
   return parts.map(function(s,i){
-    var h=esc(s);
+    var h=esc(s.trim());
     if(i===parts.length-1&&parts.length>1)h='<span class="dest">'+h+"</span>";
     return h;
-  }).join('<span class="arr">➡</span>');
+  }).join(ARR);
+}
+/* 上り＝ミナカ発（山側へ）、下り＝ミナカ着（小田原方面へ）。山側同士の横移動は判定なし */
+function directionBadge(route){
+  var parts=String(route).replace(/\n/g,"").split("➡").map(function(s){return s.trim();});
+  if(parts[0]==="ミナカ")
+    return '<span class="badge dir-up"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4l8 14H4z"/></svg>上り</span>';
+  if(parts[parts.length-1].indexOf("ミナカ")>=0)
+    return '<span class="badge dir-down"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20 4 6h16z"/></svg>下り</span>';
+  return "";
 }
 function statusBadge(r){
   if(r[4]==="blank")return '<span class="badge undecided">未定</span>';
@@ -195,17 +220,27 @@ function statusBadge(r){
   if(r[4]==="not_started")return '<span class="badge muted">開始前</span>';
   return "";
 }
+var personByRaw={};
+DATA.persons.forEach(function(p){p.raws.forEach(function(raw){personByRaw[raw]=p;});});
+function driverPill(r){
+  if(r[4]==="blank")return '<span class="dname undecided">未定</span>';
+  var raw=r[3];
+  if(!raw)return "";
+  var p=personByRaw[raw];
+  if(p)return '<button type="button" class="dname" data-goto="'+esc(p.id)+'" aria-label="'+esc(p.label)+'さんの運行表を見る">'
+    +esc(p.label)+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>';
+  return '<span class="dname muted">'+esc(raw)+"</span>";
+}
 function runCard(r,opts){
   opts=opts||{};
   var cls="run"+(opts.next?" next":"")+(opts.past?" past":"")+(r[4]==="blank"?" alert":"")+(!isActive(r)?" cancelled":"");
   var h='<div class="'+cls+'"'+(opts.id?' id="'+opts.id+'"':"")+">";
-  h+='<div><div class="time">'+esc(r[1])+'</div><div class="kubun">'+esc(r[5])+"</div></div>";
-  h+='<div><div class="route">'+routeHtml(r[2])+"</div>";
-  h+='<div class="driver">';
+  h+='<div><div class="time">'+esc(r[1])+"</div>"+driverPill(r)+"</div>";
+  h+='<div class="route">'+routeHtml(r[2])+directionBadge(r[2]);
   if(opts.next)h+='<span class="badge nexttag">次の便</span>';
-  if(!person()&&r[3])h+='<span class="dname">'+esc(r[3])+"</span>";
-  h+=statusBadge(r);
-  h+="</div></div></div>";
+  if(r[4]!=="blank")h+=statusBadge(r);
+  h+='<span class="kubun">'+esc(r[5])+"</span>";
+  h+="</div></div>";
   return h;
 }
 /* シフト：その日の区分を返す {kind:'off'|'paid'|'half'|'work'|null, label} */
@@ -240,8 +275,10 @@ function renderBanner(){
   var un=undecidedList(),area=document.getElementById("bannerArea");
   if(!un.length){area.innerHTML="";return;}
   var h='<button type="button" class="banner" id="bannerBtn" aria-expanded="'+state.bannerOpen+'">'
-    +'<span class="big">未定便あり　'+un.length+'件</span>'
-    +'<div class="sub">今日・明日で運転手が決まっていない便があります（タップで一覧）</div></button>';
+    +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 22 20H2z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".4" fill="currentColor"/></svg>'
+    +'<span class="big">未定便あり '+un.length+'件</span>'
+    +'<span class="sub">今日・明日</span>'
+    +'<span class="chev">'+(state.bannerOpen?"閉じる ▲":"一覧 ▼")+'</span></button>';
   if(state.bannerOpen){
     h+='<ul class="banner-list">';
     un.forEach(function(r){
@@ -254,27 +291,49 @@ function renderBanner(){
     state.bannerOpen=!state.bannerOpen;renderBanner();
   });
 }
-/* ---------- 名前バー ---------- */
+/* ---------- 名前バー＋運転手選択（全画面） ---------- */
 function renderNamebar(){
-  var p=person(),who=document.getElementById("whoLine"),bar=document.getElementById("namebar");
-  if(p){
-    who.innerHTML='<span class="who">'+esc(p.label)+'さん<span class="sub"> の運行表</span></span>'
-      +'<button type="button" class="clear" id="clearPerson">全員に戻す</button>';
-    document.getElementById("clearPerson").addEventListener("click",function(){selectPerson("all");});
-  }else{
-    who.innerHTML='<span class="who">全員<span class="sub"> の運行表（名前を選ぶと自分の便だけ表示）</span></span>';
-  }
-  var h='<button type="button" class="chip'+(state.personId==="all"?" sel":"")+'" data-person="all">全員</button>';
-  DATA.persons.forEach(function(pp){
-    h+='<button type="button" class="chip'+(state.personId===pp.id?" sel":"")+'" data-person="'+esc(pp.id)+'">'+esc(pp.label)+"</button>";
-  });
-  bar.innerHTML=h;
-  Array.prototype.forEach.call(bar.querySelectorAll(".chip"),function(btn){
-    btn.addEventListener("click",function(){selectPerson(btn.getAttribute("data-person"));});
-  });
-  var sel=bar.querySelector(".chip.sel");
-  if(sel&&state.personId!=="all")sel.scrollIntoView({inline:"center",block:"nearest"});
+  var p=person(),btn=document.getElementById("personBtn");
+  var who=p?esc(p.label)+'さん<span class="sub"> の運行表</span>':'全員<span class="sub"> の運行表</span>';
+  btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5"/></svg>'
+    +'<span class="who">'+who+'</span>'
+    +'<span class="change">運転手を選ぶ</span>';
   measureBar();
+}
+function openPicker(){
+  var picker=document.getElementById("picker");
+  var h='<div class="picker-head"><h2>運転手を選ぶ</h2>'
+    +'<button type="button" class="picker-close" id="pickerClose">閉じる</button></div>'
+    +'<div class="picker-grid">';
+  h+='<button type="button" class="pick-btn all'+(state.personId==="all"?" sel":"")+'" data-person="all">全員'
+    +(state.personId==="all"?'<span class="now">いま表示中</span>':"")+"</button>";
+  var cur=person();
+  var ordered=DATA.persons.slice();
+  if(cur){
+    ordered=[cur].concat(ordered.filter(function(pp){return pp.id!==cur.id;}));
+  }
+  ordered.forEach(function(pp){
+    var sel=state.personId===pp.id;
+    h+='<button type="button" class="pick-btn'+(sel?" sel":"")+'" data-person="'+esc(pp.id)+'">'
+      +esc(pp.label)+(sel?'<span class="now">いま表示中</span>':"")+"</button>";
+  });
+  h+="</div>";
+  picker.innerHTML=h;
+  picker.hidden=false;
+  document.body.style.overflow="hidden";
+  document.getElementById("pickerClose").addEventListener("click",closePicker);
+  Array.prototype.forEach.call(picker.querySelectorAll(".pick-btn"),function(b){
+    b.addEventListener("click",function(){
+      closePicker();
+      selectPerson(b.getAttribute("data-person"));
+    });
+  });
+}
+function closePicker(){
+  var picker=document.getElementById("picker");
+  picker.hidden=true;
+  picker.innerHTML="";
+  document.body.style.overflow="";
 }
 function measureBar(){
   var w=document.getElementById("namebarWrap");
@@ -304,7 +363,7 @@ function nextCardHtml(n){
     return '<section class="nextcard" id="nextCard"><div class="cap"><span class="tag">次の便</span>'
       +esc(p.label)+'さん<span class="remain" id="remainText">'+remainText(diff)+"</span></div>"
       +'<div class="ntime">'+esc(next[1])+"</div>"
-      +'<div class="nroute">'+routeHtml(next[2])+"</div></section>";
+      +'<div class="nroute">'+routeHtml(next[2])+directionBadge(next[2])+"</div></section>";
   }
   var tom=filterPerson(runsOn(n.tomorrow,true));
   var h='<section class="nextcard done"><div class="cap">'+esc(p.label)+"さん</div>";
@@ -366,7 +425,7 @@ function renderDay(isToday){
 function renderMonth(){
   var n=nowInfo(),p=person(),main=document.getElementById("main");
   if(!p){
-    main.innerHTML='<div class="empty">上の名前を選ぶと、<br>その人の1か月分の運行表と休みが表示されます</div>';
+    main.innerHTML='<div class="empty">「運転手を選ぶ」から名前を選ぶと、<br>その人の1か月分の運行表と休みが表示されます</div>';
     return;
   }
   var total=0;
@@ -428,7 +487,8 @@ function setTab(tab,scroll){
 }
 /* 文字サイズ */
 function setFs(fs){
-  if(["std","large","xlarge"].indexOf(fs)<0)fs="std";
+  if(fs==="xlarge")fs="large"; /* 旧「特大」設定は「大」に丸める */
+  if(["std","large"].indexOf(fs)<0)fs="std";
   document.documentElement.setAttribute("data-fs",fs);
   lsSet(LS_FS,fs);
   Array.prototype.forEach.call(document.querySelectorAll("#fsSeg button"),function(b){
@@ -455,6 +515,22 @@ setInterval(function(){
   if(next&&el){el.textContent=remainText(tmin(next[1])-n.minutes);}
   else if(!next&&el){renderMain(true);}
 },30000);
+document.getElementById("personBtn").addEventListener("click",openPicker);
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"&&!document.getElementById("picker").hidden)closePicker();
+});
+/* 一覧の運転手名タップ → その人の今日表示へ */
+document.getElementById("main").addEventListener("click",function(e){
+  var t=e.target;
+  while(t&&t!==this&&!(t.getAttribute&&t.getAttribute("data-goto")))t=t.parentNode;
+  if(t&&t.getAttribute&&t.getAttribute("data-goto")){
+    var id=t.getAttribute("data-goto");
+    state.personId=id;state.showPast=false;
+    lsSet(LS_PERSON,id);
+    renderNamebar();
+    setTab("today");
+  }
+});
 /* 初期表示 */
 setFs(lsGet(LS_FS)||"std");
 renderBanner();
