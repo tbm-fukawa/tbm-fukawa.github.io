@@ -336,9 +336,6 @@
       html.fs-large .compact-row .rt { font-size: 16px; }
       html.fs-large .compact-row .dir-chip { font-size: 14px; }
       html.fs-large .today-dot { font-size: 14px; }
-      html.fs-large .admin-box h2 { font-size: 20px; }
-      html.fs-large .admin-box p { font-size: 16px; }
-      html.fs-large .admin-btn { font-size: 17px; min-height: 54px; }
       html.fs-large .install-plat h3 { font-size: 16px; }
       html.fs-large .install-plat li { font-size: 16px; }
       html.fs-large .install-note { font-size: 14px; }
@@ -363,20 +360,6 @@
       .compact-row .rt { font-size: 13px; line-height: 1.45; font-weight: 700; min-width: 0; }
       .compact-row .dir-chip { padding: 2px 7px; font-size: 12px; }
       .today-dot { color: var(--accent); font-weight: 900; font-size: 12px; }
-
-      /* Admin */
-      .admin-box { margin-top: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 16px; }
-      .admin-box h2 { margin: 0; font-size: 17px; font-weight: 900; }
-      .admin-box p { font-size: 14px; line-height: 1.6; }
-      .admin-box .dim { color: var(--dim); font-size: 13px; }
-      .admin-input { width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); padding: 12px; font-size: 16px; min-height: 48px; margin-top: 10px; }
-      .admin-btn { width: 100%; border-radius: 8px; background: var(--navy); color: var(--navy-text); padding: 12px; font-size: 15px; font-weight: 700; min-height: 48px; margin-top: 10px; }
-      .admin-btn.sub { background: var(--chip); color: var(--text); }
-      .admin-err { margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--alert); }
-      .admin-ok { margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--ok); }
-      .req-text { width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-alt); color: var(--text); padding: 12px; font-size: 14px; line-height: 1.6; margin-top: 10px; min-height: 110px; }
-      .admin-entry { margin-top: 20px; text-align: center; }
-      .admin-entry button { font-size: 13px; font-weight: 700; color: var(--dim); padding: 10px 16px; min-height: 40px; }
 
       /* Swipe tab switching */
       main { touch-action: pan-y; }
@@ -448,12 +431,6 @@ return "";
 }
 return get("year") + "-" + get("month") + "-" + get("day");
 }
-function nowLabelInTokyo() {
-return new Intl.DateTimeFormat("ja-JP", {
-timeZone: "Asia/Tokyo", year: "numeric", month: "numeric", day: "numeric",
-hour: "2-digit", minute: "2-digit"
-}).format(new Date());
-}
 function shiftDate(date, delta) {
 var p = date.split("-").map(Number);
 var dt = new Date(p[0], p[1] - 1, p[2] + delta);
@@ -484,12 +461,6 @@ if (pt.type === "hour") hh = Number(pt.value);
 if (pt.type === "minute") mm = Number(pt.value);
 });
 return hh * 60 + mm;
-}
-function generatedLabel() {
-var d = new Date(DATA.generatedAt);
-return new Intl.DateTimeFormat("ja-JP", {
-timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"
-}).format(d);
 }
 function updatedLabel() {
 var d = new Date(DATA.generatedAt);
@@ -590,18 +561,19 @@ var DRIVER_GROUPS = [
 { id: "duc", label: "ドゥック", raws: ["ドゥック", "ド"] },
 { id: "jarwin", label: "ジャ（ジャーウィン）", raws: ["ジャ"] },
 { id: "kei", label: "慶", raws: ["慶"] },
-{ id: "iwa", label: "岩（岩井・岩田）", raws: ["岩"] },
+{ id: "iwa", label: "岩井", raws: ["岩井", "岩"] },
 { id: "taka", label: "高（高橋）", raws: ["高"] },
 { id: "izuhakone", label: "伊豆箱根バス", raws: ["伊豆箱根バス", "伊豆"] }
 ];
 // 担当者（2026-12-12 ユーザー指定の10名、この順で表示。便を持っていても担当者側）
-// 「小」は小西さん。志子田さんは支店長だが担当者の中に入れる
+// 「小」は小西 洋さん。「玲央」は小西 玲央さん（別項目）。志子田さんは支店長だが担当者の中に入れる
 var TANTOU_GROUPS = [
 { id: "iwata", label: "岩田 武史", raws: ["岩田"] },
 { id: "tsurui", label: "鶴井 輝", raws: ["鶴井"] },
 { id: "aoyagi", label: "青柳 瞭汰", raws: ["青柳"] },
 { id: "sakamoto", label: "坂本 祐規", raws: ["坂本"] },
-{ id: "konishi", label: "小西", raws: ["小西", "玲央", "小"] },
+{ id: "konishi", label: "小西 洋", raws: ["小西", "小"], shift: { source: "souyei", name: "小西" } },
+{ id: "konishi-reo", label: "小西 玲央", raws: ["玲央"], shift: { source: "tantou", name: "小西 玲央" } },
 { id: "furuse", label: "古瀬 梨歩", raws: ["古瀬"] },
 { id: "serizawa", label: "芹澤 なぎさ", raws: ["芹澤"] },
 { id: "fukawa", label: "府川 陽平", raws: ["府川", "府"] },
@@ -648,8 +620,8 @@ function topMetaHtml() {
 var large = state.fontSize === "large";
 return '<div class="top-meta"><span class="top-updated">最終更新 <span class="font-board">' + esc(updatedLabel()) + '</span></span>' +
 '<span class="fs-toggle" role="group" aria-label="文字サイズ"><span class="fs-lbl">文字</span>' +
-'<button type="button" aria-pressed="' + (!large) + '" onclick="setFontSize(\'normal\')">通常</button>' +
-'<button type="button" aria-pressed="' + large + '" onclick="setFontSize(\'large\')">大</button></span></div>';
+'<button type="button" data-font-size="normal" aria-pressed="' + (!large) + '" onclick="setFontSize(\'normal\')">通常</button>' +
+'<button type="button" data-font-size="large" aria-pressed="' + large + '" onclick="setFontSize(\'large\')">大</button></span></div>';
 }
 function personSelectHtml() {
 var drivers = driverGroupsWithCounts();
@@ -681,7 +653,11 @@ var name = v.slice(7);
 entries.forEach(function (e) { if (!found && e.source === "tantou" && e.driverName === name) found = e; });
 } else {
 var g = driverGroupById(v);
-if (g) {
+if (g && g.shift) {
+entries.forEach(function (e) {
+if (!found && e.source === g.shift.source && e.driverName === g.shift.name) found = e;
+});
+} else if (g) {
 ["souyei", "tantou"].forEach(function (src) {
 entries.forEach(function (e) {
 if (found || e.source !== src) return;
@@ -719,8 +695,12 @@ return v === "large"? "large": "normal";
 function applyFontSize(v) {
 var el = document.documentElement;
 if (!el || !el.classList) return;
-if (v === "large") el.classList.add("fs-large");
-else el.classList.remove("fs-large");
+el.classList.toggle("fs-large", v === "large");
+if (document.querySelectorAll) {
+document.querySelectorAll("[data-font-size]").forEach(function (btn) {
+btn.setAttribute("aria-pressed", btn.getAttribute("data-font-size") === v? "true": "false");
+});
+}
 }
 
 // ---- state ----
@@ -730,21 +710,8 @@ view: "today",
 personKey: null,
 driverId: "",
 driverMode: "week",
-fontSize: loadFontSize(),
-adminOpen: false,
-adminUnlocked: false,
-adminError: "",
-reqText: "",
-copied: false
+fontSize: loadFontSize()
 };
-
-// ---- admin password (stored as a hash, checked on this page only) ----
-var ADMIN_PW_HASH = 193434303;
-function pwHash(s) {
-var h = 5381;
-for (var i = 0; i < s.length; i++) h = ((h * 33) + s.charCodeAt(i)) >>> 0;
-return h;
-}
 
 // ---- render helpers ----
 function runDriverHtml(run) {
@@ -1036,7 +1003,7 @@ h += '<p class="mtx-legend">左が便、上に日付と曜日、真ん中が運�
 return h;
 }
 function scrollMonthToToday() {
-if (state.view !== "month" || state.adminOpen) return;
+if (state.view !== "month") return;
 var wrap = document.getElementById("mtx-wrap");
 if (!wrap || !wrap.querySelector) return;
 var th = wrap.querySelector("thead th.today");
@@ -1080,32 +1047,6 @@ h += renderMonthMatrix(ctx, group);
 return h + "</section>";
 }
 
-function renderAdmin() {
-var h = '<button type="button" class="back-btn" style="margin-top:4px" onclick="closeAdmin()">‹ ビューアに戻る</button>';
-if (!state.adminUnlocked) {
-h += '<div class="admin-box"><h2>管理者ログイン</h2>' +
-'<p class="dim">管理者の方だけが使う画面です。パスワードを入力してください。</p>' +
-'<label for="admin-pw" style="position:absolute;left:-9999px">管理者パスワード</label>' +
-'<input id="admin-pw" class="admin-input" type="password" inputmode="numeric" autocomplete="off" placeholder="パスワード">' +
-(state.adminError? '<p class="admin-err">' + esc(state.adminError) + "</p>": "") +
-'<button type="button" class="admin-btn" onclick="tryAdmin()">ログイン</button></div>';
-return h;
-}
-h += '<div class="admin-box"><h2>管理者画面</h2>' +
-'<p class="dim">データ時点：' + esc(generatedLabel()) + "</p>" +
-'<h3 style="margin:18px 0 0;font-size:15px;font-weight:900">公開リンクの更新</h3>' +
-'<p>下のボタンを押すと、リンク更新のリクエスト文が作られます。コピーして、Museへのチャットで送ってください。受け取り次第、新しいリンクを発行します。</p>' +
-'<button type="button" class="admin-btn" onclick="makeLinkRequest()">リンク更新リクエストを作成</button>';
-if (state.reqText) {
-h += '<label for="req-text" style="position:absolute;left:-9999px">リクエスト文</label>' +
-'<textarea id="req-text" class="req-text" readonly>' + esc(state.reqText) + "</textarea>" +
-'<button type="button" class="admin-btn sub" onclick="copyRequest()">リクエスト文をコピー</button>' +
-(state.copied? '<p class="admin-ok">コピーしました。Museへのチャットに貼り付けて送ってください。</p>': "");
-}
-h += '<button type="button" class="admin-btn sub" onclick="adminLogout()">ログアウト</button></div>';
-return h;
-}
-
 // ---- lazy tabs: on page open only the visible tab is built; every other
 // tab is built the first time it is opened, not before ----
 var builtTabs = {};
@@ -1119,10 +1060,6 @@ return renderDay(ctx);
 
 function render() {
 var app = document.getElementById("app");
-if (state.adminOpen) {
-app.innerHTML = renderAdmin();
-return;
-}
 var realToday = todayInTokyo();
 var tomorrowDate = shiftDate(realToday, 1);
 var date = state.view === "tomorrow"? tomorrowDate: state.date;
@@ -1232,8 +1169,7 @@ h += '<div id="view-panel">';
 h += buildActivePanel(ctx, person);
 h += "</div>";
 
-h += '<footer><p style="margin:0">車両運行表・ドライバーシフトをもとに作成した閲覧専用ページです。内容の入力・変更はスプレッドシート側で行われます。</p>' +
-'<div class="admin-entry"><button type="button" onclick="openAdmin()">管理者画面</button></div></footer>';
+h += '<footer><p style="margin:0">車両運行表・ドライバーシフトをもとに作成した閲覧専用ページです。内容の入力・変更はスプレッドシート側で行われます。</p></footer>';
 
 app.innerHTML = h;
 scrollMonthToToday();
@@ -1276,47 +1212,6 @@ window.scrollTo(0, 0);
 function openPerson(key) { state.personKey = key; render(); window.scrollTo(0, 0);}
 function closePerson() { state.personKey = null; render();}
 function pickDay(d) { state.date = d; state.personKey = null; state.view = "today"; render(); window.scrollTo(0, 0);}
-function openAdmin() { state.adminOpen = true; state.adminError = ""; render(); window.scrollTo(0, 0);}
-function closeAdmin() { state.adminOpen = false; render(); window.scrollTo(0, 0);}
-function tryAdmin() {
-var el = document.getElementById("admin-pw");
-var v = el? el.value: "";
-if (pwHash(v) === ADMIN_PW_HASH) {
-state.adminUnlocked = true;
-state.adminError = "";
-} else {
-state.adminError = "パスワードが違います。もう一度入力してください。";
-}
-render();
-}
-function adminLogout() {
-state.adminUnlocked = false;
-state.reqText = "";
-state.copied = false;
-state.adminError = "";
-render();
-}
-function makeLinkRequest() {
-state.reqText = "リンク更新リクエスト\n運行表・シフトビューア（公開用）の公開リンクを、新しいリンクに更新してください。\nリクエスト日時：" + nowLabelInTokyo();
-state.copied = false;
-render();
-}
-function copyRequest() {
-var ta = document.getElementById("req-text");
-if (!ta) return;
-ta.focus();
-ta.select();
-var done = false;
-try { done = document.execCommand("copy");} catch (e) { done = false;}
-if (navigator.clipboard && navigator.clipboard.writeText) {
-navigator.clipboard.writeText(ta.value).then(function () {}, function () {});
-done = true;
-}
-state.copied = done;
-if (!done) state.copied = true; // text stays selected so it can be copied manually
-render();
-}
-
 // ---- data update: reload the page so the latest published version is shown ----
 var PAGE_JUST_UPDATED = false;
 if (window.location.hash === "#updated") {
@@ -1380,7 +1275,7 @@ var suppressClickUntil = 0;
 document.addEventListener("click", function (e) {
   if (Date.now() < suppressClickUntil) { e.stopPropagation(); e.preventDefault(); }
 }, true);
-function swipeEnabled() { return !state.adminOpen && !state.personKey; }
+function swipeEnabled() { return !state.personKey; }
 function switchTabBySwipe(dir) {
   if (!swipeEnabled()) return false;
   var idx = TAB_ORDER.indexOf(state.view);
@@ -1411,7 +1306,7 @@ function switchTabBySwipe(dir) {
   function isFormControl(el) {
     while (el && el !== document.body) {
       var tag = el.tagName;
-      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return true;
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || tag === "BUTTON" || tag === "A") return true;
       el = el.parentElement;
     }
     return false;
