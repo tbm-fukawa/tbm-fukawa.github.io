@@ -586,25 +586,37 @@ var DRIVER_GROUPS = [
 { id: "yamaguchi", label: "山口", raws: ["山口", "山"] },
 { id: "matsuno", label: "松野", raws: ["松野", "松"] },
 { id: "aoki", label: "青木", raws: ["青木", "青"] },
-{ id: "fukawa", label: "府川", raws: ["府川", "府"] },
-{ id: "tsurui", label: "鶴井", raws: ["鶴井"] },
-{ id: "furuse", label: "古瀬", raws: ["古瀬"] },
-{ id: "aoyagi", label: "青柳", raws: ["青柳"] },
-{ id: "konishi", label: "小西（玲央）", raws: ["小西", "玲央"] },
-{ id: "sakamoto", label: "坂本", raws: ["坂本"] },
 { id: "takahashi-s", label: "高橋正次", raws: ["高橋正次", "正次"] },
 { id: "duc", label: "ドゥック", raws: ["ドゥック", "ド"] },
 { id: "jarwin", label: "ジャ（ジャーウィン）", raws: ["ジャ"] },
 { id: "kei", label: "慶", raws: ["慶"] },
 { id: "iwa", label: "岩（岩井・岩田）", raws: ["岩"] },
 { id: "taka", label: "高（高橋）", raws: ["高"] },
-{ id: "ko", label: "小（小島・小西・小山内）", raws: ["小"] },
 { id: "izuhakone", label: "伊豆箱根バス", raws: ["伊豆箱根バス", "伊豆"] }
 ];
+// 担当者（2026-12-12 ユーザー指定の10名、この順で表示。便を持っていても担当者側）
+// 「小」は小西さん。志子田さんは支店長だが担当者の中に入れる
+var TANTOU_GROUPS = [
+{ id: "iwata", label: "岩田 武史", raws: ["岩田"] },
+{ id: "tsurui", label: "鶴井 輝", raws: ["鶴井"] },
+{ id: "aoyagi", label: "青柳 瞭汰", raws: ["青柳"] },
+{ id: "sakamoto", label: "坂本 祐規", raws: ["坂本"] },
+{ id: "konishi", label: "小西", raws: ["小西", "玲央", "小"] },
+{ id: "furuse", label: "古瀬 梨歩", raws: ["古瀬"] },
+{ id: "serizawa", label: "芹澤 なぎさ", raws: ["芹澤"] },
+{ id: "fukawa", label: "府川 陽平", raws: ["府川", "府"] },
+{ id: "satendra", label: "ラムテル サテンドラ", raws: ["ラムテル", "サテンドラ"] },
+{ id: "shikoda", label: "志子田支店長", raws: ["志子田支店長", "志子田"] }
+];
+// 人の名前ではない表記（数字・休館）はセレクトに出さない
+function isNonPersonRaw(raw) {
+return /^[0-9\uFF10-\uFF19]+$/.test(raw) || raw === "休館";
+}
 function driverGroupById(id) {
 if (id && id.indexOf("tantou:") === 0) { var tn = id.slice(7); return { id: id, label: tn, raws: [tn.split(/[\s\u3000]+/)[0]] }; }
 if (id && id.indexOf("raw:") === 0) { var rw = id.slice(4); return { id: id, label: rw, raws: [rw] }; }
-for (var i = 0; i < DRIVER_GROUPS.length; i++) if (DRIVER_GROUPS[i].id === id) return DRIVER_GROUPS[i];
+var all = DRIVER_GROUPS.concat(TANTOU_GROUPS);
+for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
 return null;
 }
 function driverGroupsWithCounts() {
@@ -613,8 +625,8 @@ var counts = {};
 DATA.months.forEach(function (m) { m.runs.forEach(function (r) { if (r.status === "assigned" && r.driverRaw) counts[r.driverRaw] = (counts[r.driverRaw] || 0) + 1; }); });
 var list = DRIVER_GROUPS.map(function (g) { var c = 0; g.raws.forEach(function (rw) { c += counts[rw] || 0; }); return { g: g, count: c }; }).filter(function (x) { return x.count > 0; });
 var known = {};
-DRIVER_GROUPS.forEach(function (g) { g.raws.forEach(function (rw) { known[rw] = true; }); });
-Object.keys(counts).forEach(function (rw) { if (!known[rw]) list.push({ g: { id: "raw:" + rw, label: rw, raws: [rw] }, count: counts[rw] }); });
+DRIVER_GROUPS.concat(TANTOU_GROUPS).forEach(function (g) { g.raws.forEach(function (rw) { known[rw] = true; }); });
+Object.keys(counts).forEach(function (rw) { if (!known[rw] && !isNonPersonRaw(rw)) list.push({ g: { id: "raw:" + rw, label: rw, raws: [rw] }, count: counts[rw] }); });
 list.sort(function (a, b) { return b.count - a.count; });
 _driverGroupsCache = list;
 return list;
@@ -622,21 +634,15 @@ return list;
 function runsForDriverOn(date, group) {
 return runsFor(date).filter(function (r) { return r.status === "assigned" && group.raws.indexOf(r.driver) >= 0; });
 }
-// 担当者シフトの人のうち、便を持っていない人（便がある人はドライバー側に出る）
+// 担当者はユーザー指定の10名を指定順で出す（便の有無にかかわらず全員）
 function tantouOptions() {
-var seen = {}, names = [];
-DATA.months.forEach(function (m) {
-m.shifts.filter(function (sh) { return sh.source === "tantou"; })
-.sort(function (a, b) { return a.rowIndex - b.rowIndex; })
-.forEach(function (sh) { if (!seen[sh.driverName]) { seen[sh.driverName] = true; names.push(sh.driverName); } });
+var counts = {};
+DATA.months.forEach(function (m) { m.runs.forEach(function (r) { if (r.status === "assigned" && r.driverRaw) counts[r.driverRaw] = (counts[r.driverRaw] || 0) + 1; }); });
+return TANTOU_GROUPS.map(function (g) {
+var c = 0;
+g.raws.forEach(function (rw) { c += counts[rw] || 0; });
+return { id: g.id, label: g.label, count: c };
 });
-var drivers = driverGroupsWithCounts();
-return names.filter(function (name) {
-var surname = name.split(/[\s\u3000]+/)[0];
-return !drivers.some(function (x) {
-return x.g.raws.indexOf(surname) >= 0 || x.g.label === surname || x.g.label.indexOf(surname + "（") === 0;
-});
-}).map(function (name) { return { id: "tantou:" + name, label: name }; });
 }
 function topMetaHtml() {
 var large = state.fontSize === "large";
@@ -656,7 +662,7 @@ drivers.map(function (x) { return '<option value="' + esc(x.g.id) + '"' + (state
 "</optgroup>";
 if (tantou.length > 0) {
 h += '<optgroup label="担当者">' +
-tantou.map(function (t) { return '<option value="' + esc(t.id) + '"' + (state.driverId === t.id? " selected": "") + ">" + esc(t.label) + "</option>"; }).join("") +
+tantou.map(function (t) { return '<option value="' + esc(t.id) + '"' + (state.driverId === t.id? " selected": "") + ">" + esc(t.label) + (t.count > 0? "（全" + t.count + "便）": "") + "</option>"; }).join("") +
 "</optgroup>";
 }
 return h + "</select></div>";
@@ -688,8 +694,9 @@ if (e.driverName === g.label || g.raws.indexOf(e.driverName) >= 0 || g.raws.inde
 return found;
 }
 function driverGroupForRaw(raw) {
-for (var i = 0; i < DRIVER_GROUPS.length; i++) {
-if (DRIVER_GROUPS[i].raws.indexOf(raw) >= 0) return DRIVER_GROUPS[i];
+var all = DRIVER_GROUPS.concat(TANTOU_GROUPS);
+for (var i = 0; i < all.length; i++) {
+if (all[i].raws.indexOf(raw) >= 0) return all[i];
 }
 return { id: "raw:" + raw, label: raw, raws: [raw] };
 }
@@ -742,6 +749,7 @@ return h;
 // ---- render helpers ----
 function runDriverHtml(run) {
 if (run.status === "assigned") {
+if (isNonPersonRaw(run.driver)) return '<span class="run-driver">運転手 <span class="nm">' + esc(run.driver) + "</span></span>";
 return '<span class="run-driver">運転手 <button type="button" class="driver-link" aria-label="' +
 esc(run.driver) + 'の運行表を見る" onclick="gotoDriver(\'' + esc(run.driver).replace(/'/g, "\\'") +
 '\')"><span class="nm">' + esc(run.driver) + '</span><span class="go" aria-hidden="true">›</span></button></span>';
