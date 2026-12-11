@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta http-equiv="Cache-Control" content="no-cache" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#16283f" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0b1522" media="(prefers-color-scheme: dark)" />
@@ -225,14 +226,33 @@
       .notes-list li:first-child { margin-top: 0; }
 
       /* Top meta row: last-updated (small) + font-size toggle */
-      .top-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; }
-      .top-updated { font-size: 12px; line-height: 1.45; color: var(--dim); white-space: nowrap; }
+      .top-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; padding: 0 2px; }
+      .top-updated { font-size: 12px; line-height: 1.45; color: var(--dim); white-space: nowrap; min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
       .top-auto-update { display: block; font-size: 11px; color: var(--dim); }
-      .fs-toggle { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+      .fs-toggle { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; margin-left: auto; position: relative; z-index: 30; }
       .fs-toggle .fs-lbl { font-size: 12px; font-weight: 700; color: var(--dim); margin-right: 2px; }
-      .fs-toggle button { border: 1px solid var(--border); background: var(--surface); color: var(--dim); border-radius: 999px; padding: 4px 14px; font-size: 13px; font-weight: 700; min-height: 34px; }
+      .fs-toggle button { border: 1px solid var(--border); background: var(--surface); color: var(--dim); border-radius: 999px; padding: 4px 16px; font-size: 14px; font-weight: 700; min-height: 40px; min-width: 58px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
       .fs-toggle button[aria-pressed="true"] { background: var(--navy); color: var(--navy-text); border-color: var(--navy); }
 
+
+      /* Admin (restored, same as production) */
+      .admin-box { margin-top: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 16px; }
+      .admin-box h2 { margin: 0; font-size: 17px; font-weight: 900; }
+      .admin-box p { font-size: 14px; line-height: 1.6; }
+      .admin-box .dim { color: var(--dim); font-size: 13px; }
+      .admin-input { width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); padding: 12px; font-size: 16px; min-height: 48px; margin-top: 10px; }
+      .admin-btn { width: 100%; border-radius: 8px; background: var(--navy); color: var(--navy-text); padding: 12px; font-size: 15px; font-weight: 700; min-height: 48px; margin-top: 10px; touch-action: manipulation; }
+      .admin-btn.sub { background: var(--chip); color: var(--text); }
+      .admin-err { margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--alert); }
+      .admin-ok { margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--ok); }
+      .req-text { width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-alt); color: var(--text); padding: 12px; font-size: 14px; line-height: 1.6; margin-top: 10px; min-height: 110px; }
+      .admin-entry { margin-top: 20px; text-align: center; }
+      .admin-entry button { font-size: 13px; font-weight: 700; color: var(--dim); padding: 10px 16px; min-height: 44px; touch-action: manipulation; }
+      html.fs-large .admin-box h2 { font-size: 21px; }
+      html.fs-large .admin-box p { font-size: 17px; }
+      html.fs-large .admin-btn { font-size: 18px; min-height: 54px; }
+      html.fs-large .req-text { font-size: 16px; }
+      html.fs-large .admin-entry button { font-size: 15px; }
 
       /* Month matrix (1ヶ月タブ：スプレッドシート形式) */
       .mtx-wrap { overflow: auto; max-height: 72dvh; margin: 10px -16px 0; background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); -webkit-overflow-scrolling: touch; }
@@ -456,6 +476,18 @@ if (pt.type === "minute") mm = Number(pt.value);
 });
 return hh * 60 + mm;
 }
+function nowLabelInTokyo() {
+return new Intl.DateTimeFormat("ja-JP", {
+timeZone: "Asia/Tokyo", year: "numeric", month: "numeric", day: "numeric",
+hour: "2-digit", minute: "2-digit"
+}).format(new Date());
+}
+function generatedLabel() {
+var d = new Date(DATA.generatedAt);
+return new Intl.DateTimeFormat("ja-JP", {
+timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"
+}).format(d);
+}
 function updatedLabel() {
 var d = new Date(DATA.generatedAt);
 return new Intl.DateTimeFormat("ja-JP", {
@@ -614,7 +646,7 @@ function topMetaHtml() {
 var large = state.fontSize === "large";
 return '<div class="top-meta"><span class="top-updated">最終更新 <span class="font-board">' + esc(updatedLabel()) + '</span><span class="top-auto-update">自動更新時間は0時と12時</span></span>' +
 '<span class="fs-toggle" role="group" aria-label="文字サイズ"><span class="fs-lbl">文字</span>' +
-'<button type="button" data-font-size="normal" aria-pressed="' + (!large) + '" onclick="setFontSize(\'normal\')">通常</button>' +
+'<button type="button" data-font-size="normal" aria-pressed="' + (!large) + '" onclick="setFontSize(\'normal\')">標準</button>' +
 '<button type="button" data-font-size="large" aria-pressed="' + large + '" onclick="setFontSize(\'large\')">大</button></span></div>';
 }
 function personSelectHtml() {
@@ -689,7 +721,7 @@ return v === "large"? "large": "normal";
 function applyFontSize(v) {
 var el = document.documentElement;
 if (!el || !el.classList) return;
-el.classList.toggle("fs-large", v === "large");
+if (v === "large") el.classList.add("fs-large"); else el.classList.remove("fs-large");
 if (document.querySelectorAll) {
 document.querySelectorAll("[data-font-size]").forEach(function (btn) {
 btn.setAttribute("aria-pressed", btn.getAttribute("data-font-size") === v? "true": "false");
@@ -704,8 +736,21 @@ view: "today",
 personKey: null,
 driverId: "",
 driverMode: "week",
-fontSize: loadFontSize()
+fontSize: loadFontSize(),
+adminOpen: false,
+adminUnlocked: false,
+adminError: "",
+reqText: "",
+copied: false
 };
+
+// ---- admin password (stored as a hash, checked on this page only) ----
+var ADMIN_PW_HASH = 193434303;
+function pwHash(s) {
+var h = 5381;
+for (var i = 0; i < s.length; i++) h = ((h * 33) + s.charCodeAt(i)) >>> 0;
+return h;
+}
 
 // ---- render helpers ----
 function runDriverHtml(run) {
@@ -1052,8 +1097,38 @@ if (state.view === "staff") return renderStaff(ctx);
 return renderDay(ctx);
 }
 
+function renderAdmin() {
+var h = '<button type="button" class="back-btn" style="margin-top:4px" onclick="closeAdmin()">‹ ビューアに戻る</button>';
+if (!state.adminUnlocked) {
+h += '<div class="admin-box"><h2>管理者ログイン</h2>' +
+'<p class="dim">管理者の方だけが使う画面です。パスワードを入力してください。</p>' +
+'<label for="admin-pw" style="position:absolute;left:-9999px">管理者パスワード</label>' +
+'<input id="admin-pw" class="admin-input" type="password" inputmode="numeric" autocomplete="off" placeholder="パスワード">' +
+(state.adminError? '<p class="admin-err">' + esc(state.adminError) + "</p>": "") +
+'<button type="button" class="admin-btn" onclick="tryAdmin()">ログイン</button></div>';
+return h;
+}
+h += '<div class="admin-box"><h2>管理者画面</h2>' +
+'<p class="dim">データ時点：' + esc(generatedLabel()) + "</p>" +
+'<h3 style="margin:18px 0 0;font-size:15px;font-weight:900">公開リンクの更新</h3>' +
+'<p>下のボタンを押すと、リンク更新のリクエスト文が作られます。コピーして、Museへのチャットで送ってください。受け取り次第、新しいリンクを発行します。</p>' +
+'<button type="button" class="admin-btn" onclick="makeLinkRequest()">リンク更新リクエストを作成</button>';
+if (state.reqText) {
+h += '<label for="req-text" style="position:absolute;left:-9999px">リクエスト文</label>' +
+'<textarea id="req-text" class="req-text" readonly>' + esc(state.reqText) + "</textarea>" +
+'<button type="button" class="admin-btn sub" onclick="copyRequest()">リクエスト文をコピー</button>' +
+(state.copied? '<p class="admin-ok">コピーしました。Museへのチャットに貼り付けて送ってください。</p>': "");
+}
+h += '<button type="button" class="admin-btn sub" onclick="adminLogout()">ログアウト</button></div>';
+return h;
+}
+
 function render() {
 var app = document.getElementById("app");
+if (state.adminOpen) {
+app.innerHTML = renderAdmin();
+return;
+}
 var realToday = todayInTokyo();
 var tomorrowDate = shiftDate(realToday, 1);
 var date = state.view === "tomorrow"? tomorrowDate: state.date;
@@ -1159,7 +1234,8 @@ h += '<div id="view-panel">';
 h += buildActivePanel(ctx, person);
 h += "</div>";
 
-h += '<footer><p style="margin:0">車両運行表・ドライバーシフトをもとに作成した閲覧専用ページです。内容の入力・変更はスプレッドシート側で行われます。</p></footer>';
+h += '<footer><p style="margin:0">車両運行表・ドライバーシフトをもとに作成した閲覧専用ページです。内容の入力・変更はスプレッドシート側で行われます。</p>' +
+'<div class="admin-entry"><button type="button" onclick="openAdmin()">管理者画面</button></div></footer>';
 
 app.innerHTML = h;
 scrollMonthToToday();
@@ -1188,6 +1264,7 @@ try { window.localStorage.setItem(FONT_SIZE_KEY, state.fontSize); } catch (e) {}
 applyFontSize(state.fontSize);
 var y = window.scrollY || document.documentElement.scrollTop || 0;
 render();
+applyFontSize(state.fontSize);
 window.scrollTo(0, y);
 }
 function setDriverMode(m) { state.driverMode = m; state.view = m === "month"? "month": m === "week"? "week": "today"; render(); }
@@ -1201,6 +1278,46 @@ window.scrollTo(0, 0);
 function openPerson(key) { state.personKey = key; render(); window.scrollTo(0, 0);}
 function closePerson() { state.personKey = null; render();}
 function pickDay(d) { state.date = d; state.personKey = null; state.view = "today"; render(); window.scrollTo(0, 0);}
+function openAdmin() { state.adminOpen = true; state.adminError = ""; render(); window.scrollTo(0, 0);}
+function closeAdmin() { state.adminOpen = false; render(); window.scrollTo(0, 0);}
+function tryAdmin() {
+var el = document.getElementById("admin-pw");
+var v = el? el.value: "";
+if (pwHash(v) === ADMIN_PW_HASH) {
+state.adminUnlocked = true;
+state.adminError = "";
+} else {
+state.adminError = "パスワードが違います。もう一度入力してください。";
+}
+render();
+}
+function adminLogout() {
+state.adminUnlocked = false;
+state.reqText = "";
+state.copied = false;
+state.adminError = "";
+render();
+}
+function makeLinkRequest() {
+state.reqText = "リンク更新リクエスト\n運行表・シフトビューア（公開用）の公開リンクを、新しいリンクに更新してください。\nリクエスト日時：" + nowLabelInTokyo();
+state.copied = false;
+render();
+}
+function copyRequest() {
+var ta = document.getElementById("req-text");
+if (!ta) return;
+ta.focus();
+ta.select();
+var done = false;
+try { done = document.execCommand("copy");} catch (e) { done = false;}
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(ta.value).then(function () {}, function () {});
+done = true;
+}
+state.copied = done;
+if (!done) state.copied = true; // text stays selected so it can be copied manually
+render();
+}
 // ---- add to home screen: open full-screen from a home-screen icon ----
 var deferredInstallPrompt = null;
 var installGuideOpen = false;
@@ -1251,9 +1368,12 @@ function doInstall() {
 var TAB_ORDER = ["today", "tomorrow", "week", "month", "staff"];
 var suppressClickUntil = 0;
 document.addEventListener("click", function (e) {
+  var t = e.target;
+  var fsBtn = t && t.closest? t.closest("[data-font-size]"): null;
+  if (fsBtn) { e.stopPropagation(); e.preventDefault(); setFontSize(fsBtn.getAttribute("data-font-size")); return; }
   if (Date.now() < suppressClickUntil) { e.stopPropagation(); e.preventDefault(); }
 }, true);
-function swipeEnabled() { return !state.personKey; }
+function swipeEnabled() { return !state.adminOpen && !state.personKey; }
 function switchTabBySwipe(dir) {
   if (!swipeEnabled()) return false;
   var idx = TAB_ORDER.indexOf(state.view);
