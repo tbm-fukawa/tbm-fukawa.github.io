@@ -226,7 +226,8 @@
 
       /* Top meta row: last-updated (small) + font-size toggle */
       .top-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; }
-      .top-updated { font-size: 12px; color: var(--dim); white-space: nowrap; }
+      .top-updated { font-size: 12px; line-height: 1.45; color: var(--dim); white-space: nowrap; }
+      .top-auto-update { display: block; font-size: 11px; color: var(--dim); }
       .fs-toggle { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
       .fs-toggle .fs-lbl { font-size: 12px; font-weight: 700; color: var(--dim); margin-right: 2px; }
       .fs-toggle button { border: 1px solid var(--border); background: var(--surface); color: var(--dim); border-radius: 999px; padding: 4px 14px; font-size: 13px; font-weight: 700; min-height: 34px; }
@@ -277,8 +278,8 @@
       html.fs-large .driver-select { font-size: 18px; min-height: 54px; }
       html.fs-large .install-tt .t1 { font-size: 15px; }
       html.fs-large .install-head { min-height: 42px; }
-      html.fs-large .update-btn { font-size: 17px; min-height: 52px; }
-      html.fs-large .updated-toast { font-size: 16px; }
+      html.fs-large .top-updated { font-size: 14px; }
+      html.fs-large .top-auto-update { font-size: 13px; }
       html.fs-large .tab { font-size: 15px; min-height: 52px; }
       html.fs-large .tab .tab-date { font-size: 12px; }
       html.fs-large .tab .badge { font-size: 12px; }
@@ -365,13 +366,6 @@
       main { touch-action: pan-y; }
       .swipe-hint { margin: 6px 0 0; text-align: center; font-size: 11px; color: var(--dim); letter-spacing: .02em; }
 
-      /* Data update */
-      .update-row { margin-top: 10px; display: flex; align-items: center; gap: 10px; }
-      .update-btn { flex: 1; border-radius: 8px; background: var(--navy); color: var(--navy-text); padding: 11px 12px; font-size: 15px; font-weight: 900; min-height: 46px; }
-      .update-btn:active { opacity: .85; }
-      .update-at { font-size: 12px; line-height: 1.5; color: var(--dim); white-space: nowrap; }
-      .update-at .t { display: block; font-size: 13px; font-weight: 700; color: var(--text); }
-      .updated-toast { margin-top: 10px; border-radius: var(--radius); background: var(--ok-bg); color: var(--ok); padding: 10px 12px; font-size: 14px; font-weight: 700; }
       #view-panel { will-change: transform, opacity; }
       @keyframes slideFromRight { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: translateX(0); } }
       @keyframes slideFromLeft { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: translateX(0); } }
@@ -618,7 +612,7 @@ return { id: g.id, label: g.label, count: c };
 }
 function topMetaHtml() {
 var large = state.fontSize === "large";
-return '<div class="top-meta"><span class="top-updated">最終更新 <span class="font-board">' + esc(updatedLabel()) + '</span></span>' +
+return '<div class="top-meta"><span class="top-updated">最終更新 <span class="font-board">' + esc(updatedLabel()) + '</span><span class="top-auto-update">自動更新時間は0時と12時</span></span>' +
 '<span class="fs-toggle" role="group" aria-label="文字サイズ"><span class="fs-lbl">文字</span>' +
 '<button type="button" data-font-size="normal" aria-pressed="' + (!large) + '" onclick="setFontSize(\'normal\')">通常</button>' +
 '<button type="button" data-font-size="large" aria-pressed="' + large + '" onclick="setFontSize(\'large\')">大</button></span></div>';
@@ -1108,10 +1102,6 @@ h += '<div class="date-head"><div class="row">' +
 '<label for="date-jump" style="position:absolute;left:-9999px">日付を指定</label>' +
 '<input id="date-jump" class="font-board" type="date" value="' + date + '" onchange="setDate(this.value)"></div></div>';
 
-h += '<div class="update-row"><button type="button" class="update-btn" onclick="reloadLatest()" aria-label="データ更新：ページを再読み込みして最新版を表示">↻ データ更新（最新版を表示）</button></div>';
-if (PAGE_JUST_UPDATED) {
-h += '<p class="updated-toast" role="status">✓ 更新しました。公開されている最新版を表示しています。</p>';
-}
 var topH = "";
 topH += topMetaHtml();
 topH += personSelectHtml();
@@ -1173,7 +1163,6 @@ h += '<footer><p style="margin:0">車両運行表・ドライバーシフトを�
 
 app.innerHTML = h;
 scrollMonthToToday();
-PAGE_JUST_UPDATED = false;
 }
 
 // ---- actions (global for inline handlers) ----
@@ -1212,17 +1201,6 @@ window.scrollTo(0, 0);
 function openPerson(key) { state.personKey = key; render(); window.scrollTo(0, 0);}
 function closePerson() { state.personKey = null; render();}
 function pickDay(d) { state.date = d; state.personKey = null; state.view = "today"; render(); window.scrollTo(0, 0);}
-// ---- data update: reload the page so the latest published version is shown ----
-var PAGE_JUST_UPDATED = false;
-if (window.location.hash === "#updated") {
-  PAGE_JUST_UPDATED = true;
-  try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
-}
-function reloadLatest() {
-  try { window.location.hash = "updated"; } catch (e) {}
-  window.location.reload();
-}
-
 // ---- add to home screen: open full-screen from a home-screen icon ----
 var deferredInstallPrompt = null;
 var installGuideOpen = false;
