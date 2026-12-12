@@ -113,14 +113,14 @@
       .info-bar .ro { font-size: 11px; font-weight: 700; color: var(--dim); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
 
       /* Sticky date bar (top) */
-      .sticky-date-wrap { position: sticky; top: 0; z-index: 20; margin: 12px -16px 0; background: var(--bg); padding: 6px 16px 0; }
+      .sticky-date-wrap { position: -webkit-sticky; position: sticky; top: 0; z-index: 40; margin: 12px -16px 0; background: var(--navy); padding: 8px 16px; border-radius: 0 0 var(--radius) var(--radius); box-shadow: 0 2px 8px rgba(0,0,0,.18); }
       /* Tabs (5): fixed bottom navigation */
       .tabs-wrap { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; margin: 0; background: var(--bg); border-top: 1px solid var(--border); box-shadow: 0 -2px 10px rgba(0,0,0,.08); padding: 6px 16px calc(6px + env(safe-area-inset-bottom, 0px)); }
       .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; border-radius: var(--radius); background: var(--chip); padding: 4px; max-width: calc(42rem - 32px); margin: 0 auto; }
       .tab { border-radius: 6px; padding: 10px 1px; font-size: 13px; font-weight: 700; white-space: nowrap; color: var(--dim); min-height: 46px; min-width: 0; text-align: center; }
       .sticky-date { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 4px 6px; }
-      .sticky-date .sd-date { font-size: 17px; font-weight: 900; white-space: nowrap; }
-      .sticky-date .sd-view { font-size: 12px; font-weight: 700; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .sticky-date .sd-date { font-size: 17px; font-weight: 900; white-space: nowrap; color: var(--navy-text); }
+      .sticky-date .sd-view { font-size: 12px; font-weight: 700; color: var(--navy-text); opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .tab .tab-date { display: block; font-size: 11px; font-weight: 500; opacity: .75; margin-top: 1px; }
       .tab[aria-selected="true"] { background: var(--navy); color: var(--navy-text); }
       .tab .badge { margin-left: 4px; border-radius: 999px; padding: 0 6px; font-size: 11px; color: #fff; background: var(--alert); }
@@ -232,15 +232,16 @@
       .top-updated { font-size: 12px; line-height: 1.45; color: var(--dim); white-space: nowrap; min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
       .top-auto-update { display: block; font-size: 11px; color: var(--dim); }
       .top-ver { font-size: 10px; color: var(--dim); margin-left: 4px; }
-      .fs-slider { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; margin-left: auto; position: relative; z-index: 30; }
-      .fs-slider .fs-lbl { font-size: 12px; font-weight: 700; color: var(--dim); white-space: nowrap; }
-      .fs-slider .fs-end { font-size: 11px; color: var(--dim); white-space: nowrap; }
-      .fs-slider .fs-val { font-size: 11px; font-weight: 700; color: var(--dim); min-width: 52px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-      .fs-slider input[type="range"] { -webkit-appearance: none; appearance: none; width: 100px; height: 20px; background: transparent; margin: 0; padding: 0; touch-action: pan-x; }
-      .fs-slider input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--border); }
-      .fs-slider input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: var(--navy); border: 2px solid var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
-      .fs-slider input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--border); }
-      .fs-slider input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--navy); border: 2px solid var(--surface); }
+      .fs-slider { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; margin-left: auto; position: relative; z-index: 30; }
+      .fs-slider .fs-lbl { font-size: 11px; font-weight: 700; color: var(--dim); white-space: nowrap; }
+      .fs-slider .fs-end { font-size: 10px; color: var(--dim); white-space: nowrap; }
+      .fs-slider .fs-val { font-size: 10px; font-weight: 700; color: var(--dim); min-width: 44px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .fs-slider input[type="range"] { -webkit-appearance: none; appearance: none; width: 80px; height: 28px; background: transparent; margin: 0; padding: 6px 0; touch-action: pan-x; cursor: grab; }
+      .fs-slider input[type="range"]::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: var(--border); }
+      .fs-slider input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--navy); border: 2px solid var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .1s ease; }
+      .fs-slider input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.2); }
+      .fs-slider input[type="range"]::-moz-range-track { height: 3px; border-radius: 2px; background: var(--border); }
+      .fs-slider input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--navy); border: 2px solid var(--surface); }
 
 
       /* Admin (restored, same as production) */
@@ -734,7 +735,7 @@ return days;
 }
 
 // ---- font size (normal / large), remembered on this device ----
-var VIEWER_VERSION = "v16";
+var VIEWER_VERSION = "v17";
 var FONT_SIZE_KEY = "viewerFontSize";
 function clampFontScale(v) {
 v = Math.round(Number(v) / 10) * 10;
@@ -1211,12 +1212,10 @@ if (e.source + ":" + e.driverName === state.personKey) person = e;
 }
 var todayAlerts = runsFor(realToday).filter(function (r) { return r.status === "blank";}).length;
 var tomorrowAlerts = runsFor(tomorrowDate).filter(function (r) { return r.status === "blank";}).length;
-var weekAlerts = 0;
-for (var wi = 0; wi < 7; wi++) { weekAlerts += runsFor(shiftDate(realToday, wi)).filter(function (r) { return r.status === "blank";}).length; }
 var tabsDef = [
 { key: "today", label: "今日", sub: shortDate(realToday), full: "今日の予定", badge: todayAlerts > 0? '<span class="badge">' + todayAlerts + "</span>": ""},
 { key: "tomorrow", label: "明日", sub: shortDate(tomorrowDate), full: "明日の予定", badge: tomorrowAlerts > 0? '<span class="badge">' + tomorrowAlerts + "</span>": ""},
-{ key: "week", label: "一週間", full: "一週間の運行表", badge: weekAlerts > 0? '<span class="badge">' + weekAlerts + "</span>": ""},
+{ key: "week", label: "一週間", full: "一週間の運行表", badge: ""},
 { key: "month", label: "1ヶ月", full: "1ヶ月の運行表", badge: ""},
 { key: "staff", label: "シフト", full: "シフト・メンバー", badge: ""}
 ];
