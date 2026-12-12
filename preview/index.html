@@ -87,8 +87,8 @@
       button { cursor: pointer; border: none; background: none; color: inherit; }
       .font-board { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
       main { max-width: 42rem; margin: 0 auto; padding: 12px 16px calc(104px + env(safe-area-inset-bottom, 0px)); }
-      html.fs-large main {padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px));}
-      html { -webkit-tap-highlight-color: transparent; }
+      html.fs-big main {padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px));}
+      html { -webkit-tap-highlight-color: transparent; --fs: 1; }
       @media (min-width: 900px) {
         main { max-width: 68rem; }
         main .card-stack { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
@@ -232,14 +232,15 @@
       .top-updated { font-size: 12px; line-height: 1.45; color: var(--dim); white-space: nowrap; min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
       .top-auto-update { display: block; font-size: 11px; color: var(--dim); }
       .top-ver { font-size: 10px; color: var(--dim); margin-left: 4px; }
-      .fs-toggle { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; margin-left: auto; position: relative; z-index: 30; }
-      .fs-toggle .fs-lbl { font-size: 12px; font-weight: 700; color: var(--dim); margin-right: 1px; }
-      .fs-toggle button { display: inline-flex; align-items: baseline; justify-content: center; gap: 3px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 700; line-height: 1.2; min-height: 30px; min-width: 64px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-      .fs-toggle button .fs-sample { font-weight: 900; line-height: 1; }
-      .fs-toggle button[data-font-size="normal"] .fs-sample { font-size: 13px; }
-      .fs-toggle button[data-font-size="large"] .fs-sample { font-size: 18px; }
-      .fs-toggle button[aria-pressed="true"] { background: var(--navy); color: var(--navy-text); border-color: var(--navy); }
-      .fs-toggle button[aria-pressed="false"] { color: var(--dim); }
+      .fs-slider { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; margin-left: auto; position: relative; z-index: 30; }
+      .fs-slider .fs-lbl { font-size: 12px; font-weight: 700; color: var(--dim); white-space: nowrap; }
+      .fs-slider .fs-end { font-size: 11px; color: var(--dim); white-space: nowrap; }
+      .fs-slider .fs-val { font-size: 11px; font-weight: 700; color: var(--dim); min-width: 52px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .fs-slider input[type="range"] { -webkit-appearance: none; appearance: none; width: 100px; height: 20px; background: transparent; margin: 0; padding: 0; touch-action: pan-x; }
+      .fs-slider input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--border); }
+      .fs-slider input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: var(--navy); border: 2px solid var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+      .fs-slider input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--border); }
+      .fs-slider input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--navy); border: 2px solid var(--surface); }
 
 
       /* Admin (restored, same as production) */
@@ -255,11 +256,12 @@
       .req-text { width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-alt); color: var(--text); padding: 12px; font-size: 14px; line-height: 1.6; margin-top: 10px; min-height: 110px; }
       .admin-entry { margin-top: 20px; text-align: center; }
       .admin-entry button { font-size: 13px; font-weight: 700; color: var(--dim); padding: 10px 16px; min-height: 44px; touch-action: manipulation; }
-      html.fs-large .admin-box h2 {font-size: 24px;}
-      html.fs-large .admin-box p {font-size: 20px;}
-      html.fs-large .admin-btn {font-size: 21px; min-height: 60px;}
-      html.fs-large .req-text {font-size: 20px;}
-      html.fs-large .admin-entry button {font-size: 18px;}
+      html .admin-box h2 {font-size: calc(17px + (var(--fs) - 1) * 17.5px);}
+      html .admin-box p {font-size: calc(14px + (var(--fs) - 1) * 15px);}
+      html .admin-btn {font-size: calc(15px + (var(--fs) - 1) * 15px);}
+      html.fs-big .admin-btn {min-height: 60px;}
+      html .req-text {font-size: calc(14px + (var(--fs) - 1) * 15px);}
+      html .admin-entry button {font-size: calc(13px + (var(--fs) - 1) * 12.5px);}
 
       /* Month matrix (1ヶ月タブ：スプレッドシート形式) */
       .mtx-wrap { overflow: auto; max-height: 72dvh; margin: 10px -16px 0; background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); -webkit-overflow-scrolling: touch; }
@@ -285,90 +287,102 @@
       .mtx td.mine { background: rgba(232,147,12,.35); font-weight: 900; }
       .mtx td.dim { opacity: .32; font-weight: 500; }
       .mtx-legend { margin-top: 8px; padding: 0 4px; font-size: 12px; color: var(--dim); line-height: 1.6; }
-      html.fs-large .mtx-wrap {max-height: 74dvh;}
-      html.fs-large .mtx thead th {font-size: 15px; min-width: 47px;}
-      html.fs-large .mtx thead th .d {font-size: 18px;}
-      html.fs-large .mtx tbody th, html.fs-large .mtx thead th.corner {width: 175px; min-width: 175px; max-width: 175px;}
-      html.fs-large .mtx .mtx-time {font-size: 18px;}
-      html.fs-large .mtx .mtx-kubun {font-size: 15px;}
-      html.fs-large .mtx .mtx-route {font-size: 14px;}
-      html.fs-large .mtx td {font-size: 15px; min-width: 47px; padding: 6px 2px;}
-      html.fs-large .mtx td.off {font-size: 14px;}
-      html.fs-large .mtx-legend {font-size: 17px;}
+      html.fs-big .mtx-wrap {max-height: 74dvh;}
+      html .mtx thead th {font-size: calc(11px + (var(--fs) - 1) * 10px);}
+      html.fs-big .mtx thead th {min-width: 47px;}
+      html .mtx thead th .d {font-size: calc(13px + (var(--fs) - 1) * 12.5px);}
+      html.fs-big .mtx tbody th, html.fs-big .mtx thead th.corner {width: 175px; min-width: 175px; max-width: 175px;}
+      html .mtx .mtx-time {font-size: calc(13px + (var(--fs) - 1) * 12.5px);}
+      html .mtx .mtx-kubun {font-size: calc(11px + (var(--fs) - 1) * 10px);}
+      html .mtx .mtx-route {font-size: calc(10px + (var(--fs) - 1) * 10px);}
+      html .mtx td {font-size: calc(11px + (var(--fs) - 1) * 10px);}
+      html.fs-big .mtx td {min-width: 47px; padding: 6px 2px;}
+      html .mtx td.off {font-size: calc(10px + (var(--fs) - 1) * 10px);}
+      html .mtx-legend {font-size: calc(12px + (var(--fs) - 1) * 12.5px);}
 
-      /* Font size: large (html.fs-large) - main text ~1.4x, rows taller */
-      html.fs-large .date-head .big {font-size: 42px;}
-      html.fs-large .date-head .sub {font-size: 17px;}
-      html.fs-large .date-head .today-btn {font-size: 20px; min-height: 45px;}
-      html.fs-large .date-head input[type="date"] {font-size: 20px; min-height: 45px;}
-      html.fs-large .top-driver .lbl {font-size: 18px;}
-      html.fs-large .driver-select {font-size: 22px; min-height: 60px;}
-      html.fs-large .install-tt .t1 {font-size: 18px;}
-      html.fs-large .install-head {min-height: 47px;}
-      html.fs-large .top-updated {font-size: 17px;}
-      html.fs-large .top-auto-update {font-size: 15px;}
-      html.fs-large .top-ver {font-size: 12px;}
-      html.fs-large .tab {font-size: 18px; min-height: 58px;}
-      html.fs-large .tab .tab-date {font-size: 15px;}
-      html.fs-large .tab .badge {font-size: 15px;}
-      html.fs-large .sticky-date .sd-date {font-size: 24px;}
-      html.fs-large .sticky-date .sd-view {font-size: 17px;}
-      html.fs-large .swipe-hint {font-size: 15px;}
-      html.fs-large .section-head h2, html.fs-large .section-head h3 {font-size: 25px;}
-      html.fs-large .section-head .meta {font-size: 17px;}
-      html.fs-large .empty-note {font-size: 20px;}
-      html.fs-large .foot-note {font-size: 17px;}
-      html.fs-large .run-card {padding: 18px;}
-      html.fs-large .run-card.next-run {padding: 17px;}
-      html.fs-large .run-top {flex-wrap: wrap; row-gap: 7px;}
-      html.fs-large .run-time {font-size: 42px;}
-      html.fs-large .next-tag {font-size: 17px;}
-      html.fs-large .dir-chip {font-size: 20px; padding: 6px 11px;}
-      html.fs-large .run-kubun {font-size: 21px;}
-      html.fs-large .run-driver {font-size: 17px;}
-      html.fs-large .run-driver .nm {font-size: 27px;}
-      html.fs-large .driver-link .go {font-size: 22px;}
-      html.fs-large .run-route {font-size: 24px; margin-top: 11px;}
-      html.fs-large .badge-chip {font-size: 20px;}
-      html.fs-large .badge-chip.undecided {font-size: 22px;}
-      html.fs-large .alerts h2 {font-size: 22px;}
-      html.fs-large .alerts li {font-size: 21px;}
-      html.fs-large .all-ok {font-size: 20px;}
-      html.fs-large .cancelled-box summary {font-size: 20px;}
-      html.fs-large .sum-card .lbl {font-size: 18px;}
-      html.fs-large .sum-card .num {font-size: 36px;}
-      html.fs-large .sum-card .off-line {font-size: 18px;}
-      html.fs-large .sum-card .num .of {font-size: 20px;}
-      html.fs-large .wide-btn {font-size: 20px; min-height: 56px;}
-      html.fs-large .person-btn {min-height: 65px;}
-      html.fs-large .person-name {font-size: 24px;}
-      html.fs-large .person-group {font-size: 17px;}
-      html.fs-large .work-dim {font-size: 18px;}
-      html.fs-large .back-btn {font-size: 18px; min-height: 49px;}
-      html.fs-large .person-head .name {font-size: 28px;}
-      html.fs-large .person-head .src {font-size: 17px;}
-      html.fs-large .person-head .today-line .lbl {font-size: 20px;}
-      html.fs-large .person-head .stats {font-size: 17px;}
-      html.fs-large .cal-week {font-size: 17px;}
-      html.fs-large .cal-day {min-height: 69px;}
-      html.fs-large .cal-day .d {font-size: 22px;}
-      html.fs-large .cal-day .s {font-size: 13px;}
-      html.fs-large .cal-note {font-size: 17px;}
-      html.fs-large .off-list .ttl {font-size: 20px;}
-      html.fs-large .off-chip {font-size: 20px; min-height: 47px;}
-      html.fs-large .notes-list li {font-size: 20px;}
-      html.fs-large .seg button {font-size: 21px; min-height: 54px;}
-      html.fs-large .day-group-head h3 {font-size: 22px;}
-      html.fs-large .day-group-head .meta {font-size: 17px;}
-      html.fs-large .compact-row {padding: 13px;}
-      html.fs-large .compact-row .tm {font-size: 24px;}
-      html.fs-large .compact-row .rt {font-size: 18px;}
-      html.fs-large .compact-row .dir-chip {font-size: 17px;}
-      html.fs-large .today-dot {font-size: 17px;}
-      html.fs-large .install-plat h3 {font-size: 20px;}
-      html.fs-large .install-plat li {font-size: 20px;}
-      html.fs-large .install-note {font-size: 17px;}
-      html.fs-large footer {font-size: 17px;}
+      /* Font size scale: rules below scale with --fs (100%-140%); layout extras under html.fs-big (120%+) */
+      html .date-head .big {font-size: calc(30px + (var(--fs) - 1) * 30px);}
+      html .date-head .sub {font-size: calc(12px + (var(--fs) - 1) * 12.5px);}
+      html .date-head .today-btn {font-size: calc(14px + (var(--fs) - 1) * 15px);}
+      html.fs-big .date-head .today-btn {min-height: 45px;}
+      html .date-head input[type="date"] {font-size: calc(14px + (var(--fs) - 1) * 15px);}
+      html.fs-big .date-head input[type="date"] {min-height: 45px;}
+      html .top-driver .lbl {font-size: calc(13px + (var(--fs) - 1) * 12.5px);}
+      html .driver-select {font-size: calc(16px + (var(--fs) - 1) * 15px);}
+      html.fs-big .driver-select {min-height: 60px;}
+      html .install-tt .t1 {font-size: calc(13px + (var(--fs) - 1) * 12.5px);}
+      html.fs-big .install-head {min-height: 47px;}
+      html .top-updated {font-size: calc(12px + (var(--fs) - 1) * 12.5px);}
+      html .top-auto-update {font-size: calc(11px + (var(--fs) - 1) * 10px);}
+      html .top-ver {font-size: calc(10px + (var(--fs) - 1) * 5px);}
+      html .tab {font-size: calc(13px + (var(--fs) - 1) * 12.5px);}
+      html.fs-big .tab {min-height: 58px;}
+      html .tab .tab-date {font-size: calc(11px + (var(--fs) - 1) * 10px);}
+      html .tab .badge {font-size: calc(11px + (var(--fs) - 1) * 10px);}
+      html .sticky-date .sd-date {font-size: calc(17px + (var(--fs) - 1) * 17.5px);}
+      html .sticky-date .sd-view {font-size: calc(12px + (var(--fs) - 1) * 12.5px);}
+      html .swipe-hint {font-size: calc(11px + (var(--fs) - 1) * 10px);}
+      html .section-head h2, html .section-head h3 {font-size: calc(18px + (var(--fs) - 1) * 17.5px);}
+      html .section-head .meta {font-size: calc(12px + (var(--fs) - 1) * 12.5px);}
+      html .empty-note {font-size: calc(14px + (var(--fs) - 1) * 15px);}
+      html .foot-note {font-size: calc(12px + (var(--fs) - 1) * 12.5px);}
+      html.fs-big .run-card {padding: 18px;}
+      html.fs-big .run-card.next-run {padding: 17px;}
+      html.fs-big .run-top {flex-wrap: wrap; row-gap: 7px;}
+      html .run-time {font-size: calc(30px + (var(--fs) - 1) * 30px);}
+      html .next-tag {font-size: calc(12px + (var(--fs) - 1) * 12.5px);}
+      html .dir-chip {font-size: calc(14px + (var(--fs) - 1) * 15px);}
+      html.fs-big .dir-chip {padding: 6px 11px;}
+      html .run-kubun {font-size: calc(15px + (var(--fs) - 1) * 15px);}
+      html .run-driver {font-size: calc(12px + (var(--fs) - 1) * 12.5px);}
+      html .run-driver .nm {font-size: calc(19px + (var(--fs) - 1) * 20px);}
+      html .driver-link .go {font-size: calc(16px + (var(--fs) - 1) * 15px);}
+      html .run-route {font-size: calc(17px + (var(--fs) - 1) * 17.5px);}
+      html.fs-big .run-route {margin-top: 11px;}
+      html .badge-chip {font-size: calc(14px + (var(--fs) - 1) * 15px);}
+      html .badge-chip.undecided {font-size: calc(16px + (var(--fs) - 1) * 15px);}
+      html .alerts h2 {font-size: calc(16px + (var(--fs) - 1) * 15px);}
+      html .alerts li {font-size: calc(15px + (var(--fs) - 1) * 15px);}
+      html .all-ok {font-size: calc(14px + (var(--fs) - 1) * 15px);}
+      html .cancelled-box summary {font-size: calc(14px + (var(--fs) - 1) * 15px);}
+      html .sum-card .lbl {font-size: calc(13px + (var(--fs) - 1) * 12.5px);}
+      html .sum-card .num {font-size: calc(26px + (var(--fs) - 1) * 25px);}
+      html .sum-card .off-line {font-size: calc(13px + (var(--fs) - 1) * 12.5px);}
+      html .sum-card .num .of {font-size: calc(14px + (var(--fs) - 1) * 15px);}
+      html .wide-btn {font-size: calc(14px + (var(--fs) - 1) * 15px);}
+      html.fs-big .wide-btn {min-height: 56px;}
+      html.fs-big .person-btn {min-height: 65px;}
+      html .person-name {font-size: calc(17px + (var(--fs) - 1) * 17.5px);}
+      html .person-group {font-size: calc(12px + (var(--fs) - 1) * 12.5px);}
+      html .work-dim {font-size: calc(13px + (var(--fs) - 1) * 12.5px);}
+      html .back-btn {font-size: calc(14px + (var(--fs) - 1) * 10px);}
+      html.fs-big .back-btn {min-height: 49px;}
+      html .person-head .name {font-size: calc(20px + (var(--fs) - 1) * 20px);}
+      html .person-head .src {font-size: calc(12px + (var(--fs) - 1) * 12.5px);}
+      html .person-head .today-line .lbl {font-size: calc(14px + (var(--fs) - 1) * 15px);}
+      html .person-head .stats {font-size: calc(12px + (var(--fs) - 1) * 12.5px);}
+      html .cal-week {font-size: calc(12px + (var(--fs) - 1) * 12.5px);}
+      html.fs-big .cal-day {min-height: 69px;}
+      html .cal-day .d {font-size: calc(16px + (var(--fs) - 1) * 15px);}
+      html .cal-day .s {font-size: calc(9px + (var(--fs) - 1) * 10px);}
+      html .cal-note {font-size: calc(12px + (var(--fs) - 1) * 12.5px);}
+      html .off-list .ttl {font-size: calc(14px + (var(--fs) - 1) * 15px);}
+      html .off-chip {font-size: calc(14px + (var(--fs) - 1) * 15px);}
+      html.fs-big .off-chip {min-height: 47px;}
+      html .notes-list li {font-size: calc(14px + (var(--fs) - 1) * 15px);}
+      html .seg button {font-size: calc(15px + (var(--fs) - 1) * 15px);}
+      html.fs-big .seg button {min-height: 54px;}
+      html .day-group-head h3 {font-size: calc(16px + (var(--fs) - 1) * 15px);}
+      html .day-group-head .meta {font-size: calc(12px + (var(--fs) - 1) * 12.5px);}
+      html.fs-big .compact-row {padding: 13px;}
+      html .compact-row .tm {font-size: calc(17px + (var(--fs) - 1) * 17.5px);}
+      html .compact-row .rt {font-size: calc(13px + (var(--fs) - 1) * 12.5px);}
+      html .compact-row .dir-chip {font-size: calc(12px + (var(--fs) - 1) * 12.5px);}
+      html .today-dot {font-size: calc(12px + (var(--fs) - 1) * 12.5px);}
+      html .install-plat h3 {font-size: calc(14px + (var(--fs) - 1) * 15px);}
+      html .install-plat li {font-size: calc(14px + (var(--fs) - 1) * 15px);}
+      html .install-note {font-size: calc(12px + (var(--fs) - 1) * 12.5px);}
+      html footer {font-size: calc(12px + (var(--fs) - 1) * 12.5px);}
 
       .top-driver { margin-top: 8px; }
       .top-driver .lbl { display: block; font-size: 13px; font-weight: 900; margin-bottom: 6px; }
@@ -651,11 +665,12 @@ return { id: g.id, label: g.label, count: c };
 });
 }
 function topMetaHtml() {
-var large = state.fontSize === "large";
+var sc = state.fontScale;
 return '<div class="top-meta"><span class="top-updated">最終更新 <span class="font-board">' + esc(updatedLabel()) + '<span class="top-ver">表示版 ' + VIEWER_VERSION + '</span></span><span class="top-auto-update">自動更新時間は0時と12時</span></span>' +
-'<span class="fs-toggle" role="group" aria-label="文字サイズ"><span class="fs-lbl">文字</span>' +
-'<button type="button" data-font-size="normal" aria-pressed="' + (!large) + '"><span class=\"fs-sample\">あ</span>標準</button>' +
-'<button type="button" data-font-size="large" aria-pressed="' + large + '"><span class=\"fs-sample\">あ</span>大</button></span></div>';
+'<span class="fs-slider" role="group" aria-label="文字サイズ"><span class="fs-lbl">文字</span>' +
+'<span class="fs-end">標準</span>' +
+'<input type="range" id="fs-range" min="100" max="140" step="10" value="' + sc + '" aria-label="文字サイズ" oninput="onFontScaleInput(this.value)" onchange="onFontScaleChange(this.value)">' +
+'<span class="fs-end">大</span><span class="fs-val" id="fs-val">文字 ' + sc + '%</span></span></div>';
 }
 function personSelectHtml() {
 var drivers = driverGroupsWithCounts();
@@ -719,23 +734,45 @@ return days;
 }
 
 // ---- font size (normal / large), remembered on this device ----
-var VIEWER_VERSION = "v14";
+var VIEWER_VERSION = "v15";
 var FONT_SIZE_KEY = "viewerFontSize";
-function loadFontSize() {
+function clampFontScale(v) {
+v = Math.round(Number(v) / 10) * 10;
+if (!isFinite(v)) return 100;
+if (v < 100) return 100;
+if (v > 140) return 140;
+return v;
+}
+function loadFontScale() {
 try {
 var v = window.localStorage.getItem(FONT_SIZE_KEY);
-return v === "large"? "large": "normal";
-} catch (e) { return "normal"; }
+if (v === "large") return 140; // migrated from the old two-button setting
+if (v === "normal") return 100;
+if (v !== null && v !== "") return clampFontScale(v);
+} catch (e) {}
+return 100;
 }
-function applyFontSize(v) {
+function applyFontScale(v) {
 var el = document.documentElement;
-if (!el || !el.classList) return;
-if (v === "large") el.classList.add("fs-large"); else el.classList.remove("fs-large");
-if (document.querySelectorAll) {
-document.querySelectorAll("[data-font-size]").forEach(function (btn) {
-btn.setAttribute("aria-pressed", btn.getAttribute("data-font-size") === v? "true": "false");
-});
+if (!el || !el.style) return;
+el.style.setProperty("--fs", (v / 100).toFixed(2));
+if (el.classList) el.classList.toggle("fs-big", v >= 120);
+var range = document.getElementById("fs-range");
+if (range && Number(range.value) !== v) range.value = String(v);
+var lbl = document.getElementById("fs-val");
+if (lbl) lbl.textContent = "文字 " + v + "%";
 }
+// Live while dragging: only the CSS variable changes, so no re-render
+// ever destroys the slider mid-drag.
+function onFontScaleInput(v) {
+state.fontScale = clampFontScale(v);
+applyFontScale(state.fontScale);
+}
+// Save only when the drag is released.
+function onFontScaleChange(v) {
+state.fontScale = clampFontScale(v);
+applyFontScale(state.fontScale);
+try { window.localStorage.setItem(FONT_SIZE_KEY, String(state.fontScale)); } catch (e) {}
 }
 
 // ---- state ----
@@ -745,7 +782,7 @@ view: "today",
 personKey: null,
 driverId: "",
 driverMode: "week",
-fontSize: loadFontSize(),
+fontScale: loadFontScale(),
 adminOpen: false,
 adminUnlocked: false,
 adminError: "",
@@ -1272,17 +1309,6 @@ state.personKey = null;
 render(); window.scrollTo(0, 0);
 }
 function pickDriverFromTop(v) { pickPersonFromTop(v); }
-function setFontSize(v) {
-state.fontSize = v === "large"? "large": "normal";
-try { window.localStorage.setItem(FONT_SIZE_KEY, state.fontSize); } catch (e) {}
-applyFontSize(state.fontSize);
-var y = window.scrollY || document.documentElement.scrollTop || 0;
-// Defer re-render until after the tap/click event finishes dispatching:
-// re-rendering synchronously destroys the tapped button mid-event, which
-// on iOS Safari can swallow the change. The class toggle above already
-// gives instant visual feedback.
-setTimeout(function () { render(); applyFontSize(state.fontSize); window.scrollTo(0, y); }, 0);
-}
 function setDriverMode(m) { state.driverMode = m; state.view = m === "month"? "month": m === "week"? "week": "today"; render(); }
 function gotoDriver(raw) {
 var g = driverGroupForRaw(raw);
@@ -1385,8 +1411,6 @@ var TAB_ORDER = ["today", "tomorrow", "week", "month", "staff"];
 var suppressClickUntil = 0;
 document.addEventListener("click", function (e) {
   var t = e.target;
-  var fsBtn = t && t.closest? t.closest("[data-font-size]"): null;
-  if (fsBtn) { e.stopPropagation(); e.preventDefault(); setFontSize(fsBtn.getAttribute("data-font-size")); return; }
   if (Date.now() < suppressClickUntil) { e.stopPropagation(); e.preventDefault(); }
 }, true);
 function swipeEnabled() { return !state.adminOpen && !state.personKey; }
@@ -1458,7 +1482,7 @@ function switchTabBySwipe(dir) {
   }, { passive: true });
   document.addEventListener("touchcancel", function () { startX = null; }, { passive: true });
 })();
-applyFontSize(state.fontSize);
+applyFontScale(state.fontScale);
 render();
 </script>
 </body>
