@@ -118,9 +118,22 @@
       .tabs-wrap { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; margin: 0; background: var(--bg); border-top: 1px solid var(--border); box-shadow: 0 -2px 10px rgba(0,0,0,.08); padding: 6px 16px calc(6px + env(safe-area-inset-bottom, 0px)); }
       .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; border-radius: var(--radius); background: var(--chip); padding: 4px; max-width: calc(42rem - 32px); margin: 0 auto; }
       .tab { border-radius: 6px; padding: 10px 1px; font-size: 13px; font-weight: 700; white-space: nowrap; color: var(--dim); min-height: 46px; min-width: 0; text-align: center; }
-      .sticky-date { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 4px 6px; }
+      .sticky-date { display: flex; align-items: center; gap: 6px; padding: 0 2px 6px; }
+      .sticky-date .sd-nav { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 8px; background: rgba(255,255,255,.14); color: var(--navy-text); font-size: 20px; font-weight: 900; line-height: 1; }
+      .sticky-date .sd-main { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 4px 6px; border-radius: 8px; color: var(--navy-text); text-align: left; }
       .sticky-date .sd-date { font-size: 17px; font-weight: 900; white-space: nowrap; color: var(--navy-text); }
       .sticky-date .sd-view { font-size: 12px; font-weight: 700; color: var(--navy-text); opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .sticky-date .sd-cal { font-size: 11px; font-weight: 700; color: var(--navy-text); opacity: .8; white-space: nowrap; }
+      /* Calendar sheet (bottom sheet) */
+      .cal-sheet-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; }
+      .cal-sheet { width: 100%; max-width: 480px; max-height: 82vh; overflow-y: auto; background: var(--surface); border-radius: 16px 16px 0 0; padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -4px 24px rgba(0,0,0,.25); }
+      .cal-sheet-head { display: flex; align-items: center; justify-content: space-between; }
+      .cal-sheet-title { font-size: 18px; font-weight: 900; }
+      .cal-sheet-close { width: 36px; height: 36px; border-radius: 50%; background: var(--chip); color: var(--text); font-size: 20px; font-weight: 700; line-height: 1; }
+      .cal-month-nav { display: flex; gap: 8px; margin: 10px 0 12px; }
+      .cal-month-btn { flex: 1; min-height: 40px; border-radius: 8px; background: var(--chip); color: var(--text); font-size: 14px; font-weight: 700; }
+      .cal-month-btn.today { background: var(--navy); color: var(--navy-text); }
+      .cal-sheet .cal-day { min-height: 48px; }
       .tab .tab-date { display: block; font-size: 11px; font-weight: 500; opacity: .75; margin-top: 1px; }
       .tab[aria-selected="true"] { background: var(--navy); color: var(--navy-text); }
       .tab .badge { margin-left: 4px; border-radius: 999px; padding: 0 6px; font-size: 11px; color: #fff; background: var(--alert); }
@@ -322,6 +335,10 @@
       html .tab .badge {font-size: calc(11px + (var(--fs) - 1) * 10px);}
       html .sticky-date .sd-date {font-size: calc(17px + (var(--fs) - 1) * 17.5px);}
       html .sticky-date .sd-view {font-size: calc(12px + (var(--fs) - 1) * 12.5px);}
+      html .sticky-date .sd-nav {font-size: calc(20px + (var(--fs) - 1) * 20px);}
+      html .sticky-date .sd-cal {font-size: calc(11px + (var(--fs) - 1) * 11.5px);}
+      html .cal-sheet-title {font-size: calc(18px + (var(--fs) - 1) * 17.5px);}
+      html .cal-month-btn {font-size: calc(14px + (var(--fs) - 1) * 15px);}
       html .swipe-hint {font-size: calc(11px + (var(--fs) - 1) * 10px);}
       html .section-head h2, html .section-head h3 {font-size: calc(18px + (var(--fs) - 1) * 17.5px);}
       html .section-head .meta {font-size: calc(12px + (var(--fs) - 1) * 12.5px);}
@@ -735,7 +752,7 @@ return days;
 }
 
 // ---- font size (normal / large), remembered on this device ----
-var VIEWER_VERSION = "v17";
+var VIEWER_VERSION = "v18";
 var FONT_SIZE_KEY = "viewerFontSize";
 function clampFontScale(v) {
 v = Math.round(Number(v) / 10) * 10;
@@ -784,6 +801,8 @@ personKey: null,
 driverId: "",
 driverMode: "week",
 fontScale: loadFontScale(),
+calOpen: false,
+calMonth: "",
 adminOpen: false,
 adminUnlocked: false,
 adminError: "",
@@ -1274,8 +1293,12 @@ var wStart = date;
 stickyDateHtml = esc(shortDate(wStart)) + "〜" + esc(shortDate(shiftDate(wStart, 6)));
 }
 }
-h += '<div class="sticky-date-wrap"><div class="sticky-date" aria-hidden="true"><span class="sd-date font-board">' +
-stickyDateHtml + '</span><span class="sd-view">' + stickyView + '</span></div></div><div class="tabs-wrap"><div class="tabs" role="tablist" aria-label="表示切替">' +
+h += '<div class="sticky-date-wrap"><div class="sticky-date">' +
+'<button type="button" class="sd-nav" aria-label="前日" onclick="moveStickyDate(-1)">‹</button>' +
+'<button type="button" class="sd-main" aria-label="カレンダーで日付を選ぶ" onclick="openCalPicker()">' +
+'<span class="sd-date font-board">' + stickyDateHtml + '</span><span class="sd-view">' + stickyView + '</span>' +
+'<span class="sd-cal">カレンダー ▾</span></button>' +
+'<button type="button" class="sd-nav" aria-label="翌日" onclick="moveStickyDate(1)">›</button></div></div><div class="tabs-wrap"><div class="tabs" role="tablist" aria-label="表示切替">' +
 tabsDef.map(function (t) {
 return '<button type="button" role="tab" class="tab" aria-label="' + esc(t.full) + '" aria-selected="' + (state.view === t.key) +
 '" onclick="setView(\'' + t.key + "')\">" + t.label + t.badge + (t.sub? '<span class="tab-date">' + esc(t.sub) + "</span>": "") + "</button>";
@@ -1288,6 +1311,7 @@ h += "</div>";
 
 h += '<footer><p style="margin:0">車両運行表・ドライバーシフトをもとに作成した閲覧専用ページです。内容の入力・変更はスプレッドシート側で行われます。</p>' +
 '<div class="admin-entry"><button type="button" onclick="openAdmin()">管理者画面</button></div></footer>';
+if (state.calOpen) h += renderCalSheet();
 
 app.innerHTML = h;
 scrollMonthToToday();
@@ -1302,6 +1326,75 @@ state.personKey = null; render(); window.scrollTo(0, 0);
 }
 function goToday() { state.date = todayInTokyo(); if (state.view === "tomorrow") state.view = "today"; state.personKey = null; render(); window.scrollTo(0, 0);}
 function setDate(v) { if (v) { state.date = v; if (state.view === "tomorrow") state.view = "today"; state.personKey = null; render();}}
+// ---- sticky date bar: prev/next day + calendar sheet ----
+// Date moves keep the selected person (driverId / personKey) and the
+// current tab, so a filtered view stays filtered.
+function effectiveDate() { return state.view === "tomorrow"? shiftDate(todayInTokyo(), 1): state.date; }
+function moveStickyDate(d) {
+var base = effectiveDate();
+state.date = shiftDate(base, d);
+if (state.view === "tomorrow") state.view = "today";
+render(); window.scrollTo(0, 0);
+}
+function openCalPicker() {
+state.calMonth = effectiveDate().slice(0, 7);
+state.calOpen = true;
+render();
+}
+function closeCalPicker() { state.calOpen = false; render(); }
+function calMonthBounds() {
+var ms = DATA.months.map(function (m) { return m.yearMonth; }).sort();
+return { min: ms[0], max: ms[ms.length - 1] };
+}
+function clampCalMonth(ym) {
+var b = calMonthBounds();
+if (ym < b.min) return b.min;
+if (ym > b.max) return b.max;
+return ym;
+}
+function calMoveMonth(d) {
+var ym = state.calMonth || effectiveDate().slice(0, 7);
+var y = Number(ym.slice(0, 4)), mo = Number(ym.slice(5, 7)) + d;
+while (mo < 1) { mo += 12; y -= 1; }
+while (mo > 12) { mo -= 12; y += 1; }
+state.calMonth = clampCalMonth(y + "-" + String(mo).padStart(2, "0"));
+render();
+}
+function calGoToday() { state.calMonth = todayInTokyo().slice(0, 7); render(); }
+function pickCalDay(d) {
+state.calOpen = false;
+state.date = d;
+if (state.view === "tomorrow") state.view = "today";
+render(); window.scrollTo(0, 0);
+}
+function renderCalSheet() {
+var ym = clampCalMonth(state.calMonth || effectiveDate().slice(0, 7));
+var y = Number(ym.slice(0, 4)), mo = Number(ym.slice(5, 7));
+var firstWd = new Date(y, mo - 1, 1).getDay();
+var daysIn = new Date(y, mo, 0).getDate();
+var realToday = todayInTokyo();
+var sel = effectiveDate();
+var h = '<div class="cal-sheet-backdrop" onclick="closeCalPicker()">' +
+'<div class="cal-sheet" role="dialog" aria-label="カレンダーで日付を選ぶ" onclick="event.stopPropagation()">' +
+'<div class="cal-sheet-head"><span class="cal-sheet-title font-board">' + y + '年' + mo + '月</span>' +
+'<button type="button" class="cal-sheet-close" aria-label="閉じる" onclick="closeCalPicker()">×</button></div>' +
+'<div class="cal-month-nav"><button type="button" class="cal-month-btn" aria-label="前月" onclick="calMoveMonth(-1)">‹ 前月</button>' +
+'<button type="button" class="cal-month-btn today" onclick="calGoToday()">今日</button>' +
+'<button type="button" class="cal-month-btn" aria-label="次月" onclick="calMoveMonth(1)">次月 ›</button></div>' +
+'<div class="cal-week">' + WEEKDAY_LABELS.map(function (w) { return '<span>' + w + '</span>'; }).join('') + '</div>' +
+'<div class="cal-grid">';
+for (var i = 0; i < firstWd; i++) h += '<span></span>';
+for (var d = 1; d <= daysIn; d++) {
+var ds = ym + '-' + String(d).padStart(2, '0');
+var isSel = ds === sel;
+var isToday = ds === realToday;
+h += '<button type="button" class="cal-day' + (isSel? ' sel': '') + (isToday && !isSel? ' today-ring': '') +
+'" aria-label="' + ds + '（' + weekdayOf(ds) + '）" onclick="pickCalDay(\'' + ds + '\')">' +
+'<span class="font-board d">' + d + '</span><span class="s">' + (isToday? '今日': isSel? '選択中': '') + '</span></button>';
+}
+h += '</div><p class="cal-note">日付をタップすると、その日の便一覧に移動します。青い枠は今日です。</p></div></div>';
+return h;
+}
 function setView(v) { state.view = v; state.personKey = null; render(); window.scrollTo(0, 0);}
 function setDriver(v) { state.driverId = v; render(); }
 function pickPersonFromTop(v) {
@@ -1414,7 +1507,7 @@ document.addEventListener("click", function (e) {
   var t = e.target;
   if (Date.now() < suppressClickUntil) { e.stopPropagation(); e.preventDefault(); }
 }, true);
-function swipeEnabled() { return !state.adminOpen && !state.personKey; }
+function swipeEnabled() { return !state.adminOpen && !state.personKey && !state.calOpen; }
 function switchTabBySwipe(dir) {
   if (!swipeEnabled()) return false;
   var idx = TAB_ORDER.indexOf(state.view);
