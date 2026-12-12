@@ -233,9 +233,13 @@
       .top-auto-update { display: block; font-size: 11px; color: var(--dim); }
       .top-ver { font-size: 10px; color: var(--dim); margin-left: 4px; }
       .fs-toggle { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; margin-left: auto; position: relative; z-index: 30; }
-      .fs-toggle .fs-lbl { font-size: 12px; font-weight: 700; color: var(--dim); margin-right: 2px; }
-      .fs-toggle button { border: 1px solid var(--border); background: var(--surface); color: var(--dim); border-radius: 999px; padding: 4px 16px; font-size: 14px; font-weight: 700; min-height: 40px; min-width: 58px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+      .fs-toggle .fs-lbl { font-size: 12px; font-weight: 700; color: var(--dim); margin-right: 1px; }
+      .fs-toggle button { display: inline-flex; align-items: baseline; justify-content: center; gap: 3px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 700; line-height: 1.2; min-height: 30px; min-width: 64px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+      .fs-toggle button .fs-sample { font-weight: 900; line-height: 1; }
+      .fs-toggle button[data-font-size="normal"] .fs-sample { font-size: 13px; }
+      .fs-toggle button[data-font-size="large"] .fs-sample { font-size: 18px; }
       .fs-toggle button[aria-pressed="true"] { background: var(--navy); color: var(--navy-text); border-color: var(--navy); }
+      .fs-toggle button[aria-pressed="false"] { color: var(--dim); }
 
 
       /* Admin (restored, same as production) */
@@ -650,8 +654,8 @@ function topMetaHtml() {
 var large = state.fontSize === "large";
 return '<div class="top-meta"><span class="top-updated">最終更新 <span class="font-board">' + esc(updatedLabel()) + '<span class="top-ver">表示版 ' + VIEWER_VERSION + '</span></span><span class="top-auto-update">自動更新時間は0時と12時</span></span>' +
 '<span class="fs-toggle" role="group" aria-label="文字サイズ"><span class="fs-lbl">文字</span>' +
-'<button type="button" data-font-size="normal" aria-pressed="' + (!large) + '">標準</button>' +
-'<button type="button" data-font-size="large" aria-pressed="' + large + '">大</button></span></div>';
+'<button type="button" data-font-size="normal" aria-pressed="' + (!large) + '"><span class=\"fs-sample\">あ</span>標準</button>' +
+'<button type="button" data-font-size="large" aria-pressed="' + large + '"><span class=\"fs-sample\">あ</span>大</button></span></div>';
 }
 function personSelectHtml() {
 var drivers = driverGroupsWithCounts();
@@ -715,7 +719,7 @@ return days;
 }
 
 // ---- font size (normal / large), remembered on this device ----
-var VIEWER_VERSION = "v12";
+var VIEWER_VERSION = "v13";
 var FONT_SIZE_KEY = "viewerFontSize";
 function loadFontSize() {
 try {
