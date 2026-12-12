@@ -719,7 +719,7 @@ return days;
 }
 
 // ---- font size (normal / large), remembered on this device ----
-var VIEWER_VERSION = "v13";
+var VIEWER_VERSION = "v14";
 var FONT_SIZE_KEY = "viewerFontSize";
 function loadFontSize() {
 try {
@@ -823,7 +823,8 @@ return '<li><span class="font-board" style="font-weight:700">' + esc(r.time || "
 h += '<p class="all-ok">✓ 未定の便はありません</p>';
 }
 
-var activeRuns = dayRuns.filter(function (r) { return r.status!== "nashi" && r.status!== "haishi";});
+var activeRuns = dayRuns.filter(function (r) { return r.status!== "nashi" && r.status!== "haishi" && r.status!== "not_started";});
+var notStartedRuns = dayRuns.filter(function (r) { return r.status === "not_started";});
 var nextRunId = null;
 if (ctx.isToday) {
 var nowMin = nowMinutesInTokyo();
@@ -845,6 +846,10 @@ h += '<div class="card-stack">' + activeRuns.map(function (r) { return runCard(r
 if (cancelledRuns.length > 0) {
 h += '<details class="cancelled-box"><summary>運休・廃止（' + cancelledRuns.length + '件）を表示</summary>' +
 '<div class="card-stack">' + cancelledRuns.map(runCard).join("") + "</div></details>";
+}
+if (notStartedRuns.length > 0) {
+h += '<details class="cancelled-box"><summary>開始前（' + notStartedRuns.length + '件）を表示</summary>' +
+'<div class="card-stack">' + notStartedRuns.map(runCard).join("") + "</div></details>";
 }
 h += "</section>";
 
@@ -1079,7 +1084,7 @@ return runsFor(d).filter(function (r) { return r.status === "assigned" || r.stat
 };
 var rowOpts = group? null: { showDriver: true };
 if (mode === "week") {
-var start = shiftDate(ctx.date, -weekdayIndex(ctx.date));
+var start = ctx.date;
 var total = 0;
 var body = "";
 for (var i = 0; i < 7; i++) {
@@ -1227,7 +1232,7 @@ if (!person && (state.view === "week" || state.view === "month")) {
 if (state.view === "month") {
 stickyDateHtml = esc(monthLabel);
 } else if (state.view === "week") {
-var wStart = shiftDate(date, -weekdayIndex(date));
+var wStart = date;
 stickyDateHtml = esc(shortDate(wStart)) + "〜" + esc(shortDate(shiftDate(wStart, 6)));
 }
 }
