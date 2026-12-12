@@ -648,7 +648,7 @@ return { id: g.id, label: g.label, count: c };
 }
 function topMetaHtml() {
 var large = state.fontSize === "large";
-return '<div class="top-meta"><span class="top-updated">最終更新 <span class="font-board">' + esc(updatedLabel()) + '<span class="top-ver">表示版 \' + VIEWER_VERSION + \'</span></span><span class="top-auto-update">自動更新時間は0時と12時</span></span>' +
+return '<div class="top-meta"><span class="top-updated">最終更新 <span class="font-board">' + esc(updatedLabel()) + '<span class="top-ver">表示版 ' + VIEWER_VERSION + '</span></span><span class="top-auto-update">自動更新時間は0時と12時</span></span>' +
 '<span class="fs-toggle" role="group" aria-label="文字サイズ"><span class="fs-lbl">文字</span>' +
 '<button type="button" data-font-size="normal" aria-pressed="' + (!large) + '">標準</button>' +
 '<button type="button" data-font-size="large" aria-pressed="' + large + '">大</button></span></div>';
