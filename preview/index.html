@@ -776,7 +776,7 @@ return days;
 }
 
 // ---- font size (normal / large), remembered on this device ----
-var VIEWER_VERSION = "v19";
+var VIEWER_VERSION = "v20";
 var FONT_SIZE_KEY = "viewerFontSize";
 function clampFontScale(v) {
 v = Math.round(Number(v) / 10) * 10;
@@ -1226,6 +1226,33 @@ h += '<button type="button" class="admin-btn sub" onclick="adminLogout()">ログ
 return h;
 }
 
+// ---- per-tab scroll memory: each tab (and person detail) remembers
+// where the reader was, so switching tabs or moving the date no longer
+// jumps back to the top. Positions are restored after the re-render,
+// once the new content has its height (immediately + one frame later).
+var tabScrollY = {};
+function scrollKey() { return state.view + (state.personKey ? "|" + state.personKey : ""); }
+function currentScrollY() { return window.scrollY || document.documentElement.scrollTop || 0; }
+function saveTabScroll() { tabScrollY[scrollKey()] = currentScrollY(); }
+function restoreTabScroll() {
+var y = tabScrollY[scrollKey()];
+if (y == null) y = 0;
+var max = Math.max(0, (document.documentElement.scrollHeight || 0) - window.innerHeight);
+window.scrollTo(0, Math.min(y, max));
+}
+function restoreTabScrollSoon() {
+restoreTabScroll();
+if (window.requestAnimationFrame) {
+window.requestAnimationFrame(function () { restoreTabScroll(); });
+}
+}
+window.addEventListener("scroll", function () {
+// The admin screen and the calendar sheet are overlays: scrolling
+// there must not overwrite the tab position saved underneath.
+if (state.adminOpen || state.calOpen) return;
+saveTabScroll();
+}, { passive: true });
+
 // ---- render: the shell (top bar, date bar, tabs, footer) is built once;
 // later renders only swap the parts that changed (date labels, tab badges,
 // the active panel, the calendar sheet). Rebuilding the whole page on
@@ -1399,7 +1426,7 @@ function moveDate(d) {
 var base = state.view === "tomorrow"? shiftDate(todayInTokyo(), 1): state.date;
 state.date = shiftDate(base, d);
 if (state.view === "tomorrow") state.view = "today";
-state.personKey = null; render(); window.scrollTo(0, 0);
+state.personKey = null; saveTabScroll(); render(); restoreTabScrollSoon();
 }
 function goToday() { state.date = todayInTokyo(); if (state.view === "tomorrow") state.view = "today"; state.personKey = null; render(); window.scrollTo(0, 0);}
 function setDate(v) { if (v) { state.date = v; if (state.view === "tomorrow") state.view = "today"; state.personKey = null; render();}}
@@ -1411,7 +1438,7 @@ function moveStickyDate(d) {
 var base = effectiveDate();
 state.date = shiftDate(base, d);
 if (state.view === "tomorrow") state.view = "today";
-render(); window.scrollTo(0, 0);
+saveTabScroll(); render(); restoreTabScrollSoon();
 }
 function openCalPicker() {
 state.calMonth = effectiveDate().slice(0, 7);
@@ -1442,7 +1469,7 @@ function pickCalDay(d) {
 state.calOpen = false;
 state.date = d;
 if (state.view === "tomorrow") state.view = "today";
-render(); window.scrollTo(0, 0);
+saveTabScroll(); render(); restoreTabScrollSoon();
 }
 function renderCalSheet() {
 var ym = clampCalMonth(state.calMonth || effectiveDate().slice(0, 7));
@@ -1472,7 +1499,7 @@ h += '<button type="button" class="cal-day' + (isSel? ' sel': '') + (isToday && 
 h += '</div><p class="cal-note">日付をタップすると、その日の便一覧に移動します。青い枠は今日です。</p></div></div>';
 return h;
 }
-function setView(v) { state.view = v; state.personKey = null; render(); window.scrollTo(0, 0);}
+function setView(v) { if (v === state.view) return; saveTabScroll(); state.view = v; state.personKey = null; render(); restoreTabScrollSoon();}
 function setDriver(v) { state.driverId = v; render(); }
 function pickPersonFromTop(v) {
 state.driverId = v || "";
@@ -1491,8 +1518,8 @@ window.scrollTo(0, 0);
 function openPerson(key) { state.personKey = key; render(); window.scrollTo(0, 0);}
 function closePerson() { state.personKey = null; render();}
 function pickDay(d) { state.date = d; state.personKey = null; state.view = "today"; render(); window.scrollTo(0, 0);}
-function openAdmin() { state.adminOpen = true; state.adminError = ""; render(); window.scrollTo(0, 0);}
-function closeAdmin() { state.adminOpen = false; render(); window.scrollTo(0, 0);}
+function openAdmin() { saveTabScroll(); state.adminOpen = true; state.adminError = ""; render(); window.scrollTo(0, 0);}
+function closeAdmin() { state.adminOpen = false; render(); restoreTabScrollSoon();}
 function tryAdmin() {
 var el = document.getElementById("admin-pw");
 var v = el? el.value: "";
@@ -1595,13 +1622,13 @@ function switchTabBySwipe(dir) {
   if (idx < 0) return false;
   var next = idx + dir;
   if (next < 0 || next >= TAB_ORDER.length) return false;
+  saveTabScroll();
   state.view = TAB_ORDER[next];
   state.personKey = null;
-  // Keep the reader where they were: remember the scroll position and
-  // restore it after the re-render instead of jumping back to the top.
-  var prevScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+  // Each tab remembers its own scroll position: restore the new tab's
+  // saved position after the re-render instead of jumping to the top.
   render();
-  window.scrollTo(0, prevScrollY);
+  restoreTabScrollSoon();
   var panel = document.getElementById("view-panel");
   if (panel) {
     var cls = dir > 0 ? "view-slide-next" : "view-slide-prev";
