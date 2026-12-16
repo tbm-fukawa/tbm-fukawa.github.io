@@ -364,6 +364,18 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <button class="close-x" id="lightboxClose"></button>
 </div>
 
+<!-- admin passcode (centered dialog) -->
+<div id="passOverlay" hidden>
+<div class="pass-card" role="dialog" aria-modal="true" aria-labelledby="passTitle">
+<h2 id="passTitle"></h2>
+<p id="passHint"></p>
+<input id="passInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+<p id="passErr"></p>
+<div class="actions">
+<button class="primary" id="passOk"></button>
+<button class="ghost" id="passCancel"></button>
+</div>
+</div>
 <script>
 "use strict";
 var SITES = {
@@ -1043,18 +1055,6 @@ refreshApi(function(){ if (state.view === "list") buildItems(); });
 
 </script>
 
-<!-- admin passcode (centered dialog) -->
-<div id="passOverlay" hidden>
-<div class="pass-card" role="dialog" aria-modal="true" aria-labelledby="passTitle">
-<h2 id="passTitle"></h2>
-<p id="passHint"></p>
-<input id="passInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
-<p id="passErr"></p>
-<div class="actions">
-<button class="primary" id="passOk"></button>
-<button class="ghost" id="passCancel"></button>
-</div>
-</div>
 </div>
 </body>
 </html>
