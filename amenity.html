@@ -198,6 +198,32 @@ display:flex; flex-direction:column; align-items:center; justify-content:center;
 min-height:48px; padding:11px 26px; border-radius:999px;
 background:#fff; color:#111; font-weight:800; font-size:15px;
 }
+
+/* ---------- admin ---------- */
+.admin-btn{flex:none; min-height:44px; padding:9px 12px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); font-size:14px; font-weight:700;}
+#view-admin[hidden]{display:none;}
+.admin-head{display:flex; align-items:center; gap:12px; padding:20px 0 8px;}
+.admin-head h1{flex:1; font-size:24px; font-weight:800; margin:0;}
+.admin-head .ghost.small{min-height:44px; padding:9px 16px; font-size:14px;}
+.admin-filter{display:flex; gap:8px; padding:8px 0 4px;}
+.filter-chip{min-height:44px; padding:9px 16px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); font-size:14px; font-weight:700;}
+.filter-chip.on{background:var(--btn); color:var(--btn-ink); border-color:var(--btn);}
+#view-admin h2{font-size:18px; font-weight:800; margin:22px 0 10px;}
+.req{display:flex; align-items:flex-start; gap:12px; padding:14px 16px;}
+.req + .req{border-top:1px solid var(--line);}
+.req .meta{flex:1; min-width:0;}
+.status-chip{display:inline-flex; margin-top:6px; font-size:12px; font-weight:800; padding:4px 10px; border-radius:999px; background:#fdf0d5; color:#8a5a00;}
+.status-chip.ordered{background:#e7f3ec; color:#1e7d46;}
+.req-acts{display:flex; flex-direction:column; gap:8px; flex:none;}
+.mini-btn{min-height:44px; padding:9px 14px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); font-size:13.5px; font-weight:700;}
+.mini-btn.primary-mini{background:var(--btn); color:var(--btn-ink); border-color:var(--btn);}
+.empty{padding:18px 16px; color:var(--sub); font-size:14.5px;}
+.admin-form{background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:18px 16px; display:flex; flex-direction:column; gap:14px;}
+.admin-form label{font-size:14px; font-weight:700; display:flex; flex-direction:column; gap:6px;}
+.admin-form input, .admin-form select{min-height:52px; padding:11px 13px; border:1.5px solid var(--line); border-radius:12px; background:var(--bg); color:var(--ink); font:inherit; font-size:16px;}
+.photo-ph{flex:none; width:72px; height:72px; border-radius:14px; background:var(--chip); display:flex; align-items:center; justify-content:center; font-size:30px; font-weight:800; color:var(--sub);}
+#passInput{width:100%; min-height:56px; padding:13px 14px; border:1.5px solid var(--line); border-radius:14px; background:var(--bg); color:var(--ink); font:inherit; font-size:20px; text-align:center; letter-spacing:.5em;}
+#passErr{color:#c0392b; font-size:14px; min-height:20px; margin:10px 0 0;}
 </style>
 </head>
 <body>
@@ -210,6 +236,7 @@ background:#fff; color:#111; font-weight:800; font-size:15px;
 <div class="name"><span class="dot"></span><span id="headSiteName"></span></div>
 <div class="full" id="headSiteFull"></div>
 </div>
+<button id="adminBtn" class="admin-btn">管理者</button>
 <div class="lang-box">
 <button id="langBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Language">
 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg>
@@ -252,6 +279,27 @@ background:#fff; color:#111; font-weight:800; font-size:15px;
 </div>
 <div class="items" id="items"></div>
 </section>
+
+<!-- admin view -->
+<section id="view-admin" hidden>
+<div class="admin-head">
+<h1 id="adminTitleText">管理者</h1>
+<button id="adminBackBtn" class="ghost small"></button>
+</div>
+<div class="admin-filter" id="adminFilter"></div>
+<h2 id="reqTitle"></h2>
+<div class="items" id="reqList"></div>
+<h2 id="addTitle"></h2>
+<div class="admin-form">
+<label><span id="addNameLabel">品名</span><input id="addName" type="text"></label>
+<label><span id="addUnitLabel">単位</span><select id="addUnit"><option value="本">本</option><option value="セット">セット</option><option value="足">足</option><option value="枚">枚</option><option value="ロール">ロール</option><option value="箱">箱</option><option value="袋">袋</option></select></label>
+<label><span id="addStdLabel">基準数</span><input id="addStd" type="number" value="10" min="0"></label>
+<label><span id="addSiteLabel">対象の現場</span><select id="addSite"><option value="both">両方</option><option value="noie">ノイエ</option><option value="folq">フォルク</option></select></label>
+<button id="addBtn" class="primary"></button>
+</div>
+<h2 id="addedTitle"></h2>
+<div class="items" id="addedList"></div>
+</section>
 </main>
 
 <!-- confirm / done sheet -->
@@ -278,13 +326,27 @@ background:#fff; color:#111; font-weight:800; font-size:15px;
 </div>
 <div id="sheetDone" hidden>
 <div class="done-mark">
-<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
 </div>
 <h2 id="doneTitle"></h2>
 <p class="question" id="doneNote" style="font-weight:400; font-size:15.5px;"></p>
 <div class="actions">
 <button class="primary" id="backBtn"></button>
 <button class="ghost" id="againBtn"></button>
+</div>
+</div>
+</div>
+</div>
+
+
+<div id="sheetPass" hidden>
+<h2 id="passTitle"></h2>
+<p class="question" id="passHint" style="font-weight:400; font-size:15.5px;"></p>
+<input id="passInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+<p id="passErr"></p>
+<div class="actions">
+<button class="primary" id="passOk"></button>
+<button class="ghost" id="passCancel"></button>
 </div>
 </div>
 </div>
@@ -299,9 +361,6 @@ background:#fff; color:#111; font-weight:800; font-size:15px;
 
 <script>
 "use strict";
-/* 注文メールの宛先（変更する場合はここを書き換えてください） */
-var ORDER_EMAIL = "yohei.fukawa@rbs-tokai.co.jp";
-
 var SITES = {
 noie: { name: "ノイエ", full: "ノイエ箱根仙石原"},
 folq: { name: "フォルク", full: "フォルク箱根強羅"}
@@ -463,8 +522,56 @@ back:"กลับไปรายการ", again:"เปิดอีเมล�
 
 var state = { lang:"ja", site:null, item:null, lastMailto:""};
 
+"use strict";
+/* 注文データの保存先（Google Apps Script ウェブアプリ） */
+var API_URL = "https://script.google.com/macros/s/AKfycbxPxvF19sw3uhJQXo73V9o6Dhulx8c8E1FR5ytF6WOhDFS4XEgBt85Yb3KYUdOGC7qH/exec";
+var ADMIN_PASS = "343";
+
+/* 日本語の文言を追加（他言語は日本語にフォールバック） */
+var EXTRA_JA = {
+sendBtn:"注文をお願いする",
+sendNote:"ボタンを押すと、管理者に注文のお願いが届きます。",
+doneTitle:"注文のお願いを送りました",
+doneNote:"管理者に届きました。発注されたら注文済みになります。",
+back:"一覧に戻る",
+adminBtn:"管理者",
+passTitle:"管理者用",
+passHint:"4桁のパスコードを入力してください",
+passWrong:"パスコードが違います",
+passOk:"開く",
+adminTitle:"管理者",
+reqTitle:"注文一覧",
+reqEmpty:"注文はありません",
+statusPending:"注文依頼中",
+statusOrdered:"注文済み",
+markOrdered:"注文済みにする",
+del:"削除",
+addTitle:"品目を追加",
+addName:"品名",
+addUnit:"単位",
+addStd:"基準数",
+addSite:"対象の現場",
+addBoth:"両方",
+addBtn:"追加する",
+addedTitle:"追加した品目",
+allSites:"両方",
+backToChoose:"拠点選択に戻る",
+sending:"送信中…",
+loadErr:"注文一覧を読み込めませんでした"
+};
+Object.keys(EXTRA_JA).forEach(function(k){ T.ja[k] = EXTRA_JA[k]; });
+/* 完了メッセージはメール版の文言が他言語に残っているので、全言語を日本語版で上書き */
+["doneTitle","doneNote"].forEach(function(k){
+Object.keys(T).forEach(function(lang){ T[lang][k] = EXTRA_JA[k]; });
+});
+
 function $(id){ return document.getElementById(id);}
-function t(){ return T[state.lang];}
+function t(){
+var base = T.ja, cur = T[state.lang] || {};
+var o = {};
+Object.keys(base).forEach(function(k){ o[k] = cur[k] !== undefined ? cur[k] : base[k]; });
+return o;
+}
 function itemName(item){
 if (state.lang === "ja") return item.name;
 return (ITEM_NAMES[item.key] && ITEM_NAMES[item.key][state.lang]) || item.name;
@@ -474,6 +581,44 @@ if (state.lang === "ja") return item.unit;
 return (UNIT_NAMES[item.unit] && UNIT_NAMES[item.unit][state.lang]) || item.unit;
 }
 function stdText(item){ return t().standard + " " + item.std + " " + unitName(item);}
+
+/* ---------- API (JSONP) ---------- */
+state.view = "choose";
+state.adminUnlocked = false;
+state.adminSite = "all";
+state.api = { requests: [], addedItems: [] };
+
+var _cbSeq = 0;
+function apiCall(params, cb){
+var name = "cb" + (++_cbSeq) + "_" + Date.now();
+var done = false;
+function finish(res){
+if (done) return;
+done = true;
+try { cb(res); } finally {
+delete window[name];
+var s = document.getElementById(name);
+if (s) s.remove();
+}
+}
+window[name] = function(res){ finish(res); };
+var q = Object.keys(params).map(function(k){ return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
+var s = document.createElement("script");
+s.id = name;
+s.src = API_URL + "?" + q + "&callback=" + name;
+s.onerror = function(){ finish({ ok:false, error:"network" }); };
+document.body.appendChild(s);
+setTimeout(function(){ finish({ ok:false, error:"timeout" }); }, 20000);
+}
+function refreshApi(cb){
+apiCall({ action:"list" }, function(res){
+if (res && res.ok){
+state.api.requests = res.requests || [];
+state.api.addedItems = res.addedItems || [];
+}
+if (cb) cb(res);
+});
+}
 
 /* ---------- language dropdown (vertical list) ---------- */
 function buildLangMenu(){
@@ -526,24 +671,36 @@ if (!$("scrim").hidden) closeSheet();
 document.querySelectorAll("[data-choose]").forEach(function(card){
 card.addEventListener("click", function(){
 state.site = card.getAttribute("data-choose");
+state.view = "list";
 render();
 window.scrollTo(0,0);
 });
 });
 $("switchBtn").addEventListener("click", function(){
 state.site = null;
+state.view = "choose";
 render();
 window.scrollTo(0,0);
 });
 
 /* ---------- item list ---------- */
+function allItems(){
+var list = ITEMS.slice();
+state.api.addedItems.forEach(function(a){
+if (a.site === "both" || a.site === state.site){
+list.push({ key:"added:" + a.id, name:a.name, unit:a.unit, std:a.std, added:true });
+}
+});
+return list;
+}
 function buildItems(){
 var box = $("items");
 box.innerHTML = "";
-ITEMS.forEach(function(item){
+allItems().forEach(function(item){
 var row = document.createElement("div");
 row.className = "item";
 
+if (PHOTOS[item.key]){
 var photoBtn = document.createElement("button");
 photoBtn.className = "photo-btn";
 photoBtn.setAttribute("aria-label", itemName(item));
@@ -553,6 +710,13 @@ img.alt = itemName(item);
 img.loading = "lazy";
 photoBtn.appendChild(img);
 photoBtn.addEventListener("click", function(){ openLightbox(item);});
+row.appendChild(photoBtn);
+} else {
+var ph = document.createElement("div");
+ph.className = "photo-ph";
+ph.textContent = itemName(item).charAt(0);
+row.appendChild(ph);
+}
 
 var meta = document.createElement("div");
 meta.className = "meta";
@@ -573,19 +737,25 @@ order.className = "order-btn";
 order.textContent = t().order;
 order.addEventListener("click", function(){ openConfirm(item);});
 
-row.appendChild(photoBtn); row.appendChild(meta); row.appendChild(order);
+row.appendChild(meta); row.appendChild(order);
 box.appendChild(row);
 });
 }
 
-/* ---------- confirm sheet + mail ---------- */
+/* ---------- confirm sheet + send to API ---------- */
 function openConfirm(item){
 state.item = item;
 $("sheetConfirm").hidden = false;
 $("sheetDone").hidden = true;
+$("sheetPass").hidden = true;
+if (PHOTOS[item.key]){
+$("sheetPhotoBtn").style.display = "";
 $("sheetPhoto").src = PHOTOS[item.key];
 $("sheetPhoto").alt = itemName(item);
-  $("sheetPhotoBtn").setAttribute("aria-label", itemName(item));
+$("sheetPhotoBtn").setAttribute("aria-label", itemName(item));
+} else {
+$("sheetPhotoBtn").style.display = "none";
+}
 $("sheetTitle").textContent = itemName(item);
 $("sheetStd").textContent = stdText(item);
 $("sheetChip").textContent = t().sitePrefix + SITES[state.site].full;
@@ -593,8 +763,8 @@ $("sheetQuestion").textContent = t().confirmOrder;
 $("memoLabel").textContent = t().noteLabel;
 $("memo").value = "";
 $("memo").placeholder = t().notePlaceholder;
-$("mailNote").textContent = t().mailNote;
-$("mailBtn").textContent = t().mailBtn;
+$("mailNote").textContent = t().sendNote;
+$("mailBtn").textContent = t().sendBtn;
 $("cancelBtn").textContent = t().cancel;
 $("scrim").hidden = false;
 }
@@ -603,41 +773,33 @@ $("cancelBtn").addEventListener("click", closeSheet);
 $("scrim").addEventListener("click", function(e){ if (e.target === $("scrim")) closeSheet();});
 $("sheetPhotoBtn").addEventListener("click", function(){ if (state.item) openLightbox(state.item);});
 
-function buildMailto(){
-var item = state.item, site = SITES[state.site];
-var memo = $("memo").value.trim();
-var now = new Date().toLocaleString("ja-JP", { year:"numeric", month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit"});
-var subject = "" + site.name + "：" + item.name;
-var lines = [
-"アメニティの注文をお願いします。",
-"",
-"現場：" + site.full,
-"品目：" + item.name,
-"基準数：" + item.std + item.unit,
-"メモ：" + (memo || "（なし）"),
-"日時：" + now
-];
-return "mailto:" + ORDER_EMAIL +
-"?subject=" + encodeURIComponent(subject) +
-"&body=" + encodeURIComponent(lines.join("\n"));
-}
 $("mailBtn").addEventListener("click", function(){
-state.lastMailto = buildMailto();
-window.location.href = state.lastMailto;
+var btn = $("mailBtn");
+btn.disabled = true;
+btn.textContent = t().sending;
+var item = state.item;
+var memo = $("memo").value.trim();
+apiCall({ action:"createRequest", site: state.site, itemKey: item.key, itemName: item.name, memo: memo }, function(res){
+btn.disabled = false;
+if (res && res.ok){
 $("sheetConfirm").hidden = true;
 $("sheetDone").hidden = false;
 $("doneTitle").textContent = t().doneTitle;
 $("doneNote").textContent = t().doneNote;
 $("backBtn").textContent = t().back;
-$("againBtn").textContent = t().again;
+$("againBtn").hidden = true;
+refreshApi();
+} else {
+btn.textContent = t().sendBtn;
+alert(t().loadErr);
+}
+});
 });
 $("backBtn").addEventListener("click", closeSheet);
-$("againBtn").addEventListener("click", function(){
-if (state.lastMailto) window.location.href = state.lastMailto;
-});
 
 /* ---------- lightbox ---------- */
 function openLightbox(item){
+if (!PHOTOS[item.key]) return;
 $("lightboxImg").src = PHOTOS[item.key];
 $("lightboxImg").alt = itemName(item);
 $("lightboxCap").textContent = itemName(item) + "　" + stdText(item);
@@ -647,18 +809,176 @@ $("lightbox").hidden = false;
 $("lightboxClose").addEventListener("click", function(){ $("lightbox").hidden = true;});
 $("lightbox").addEventListener("click", function(e){ if (e.target === $("lightbox")) $("lightbox").hidden = true;});
 
+/* ---------- admin ---------- */
+$("adminBtn").addEventListener("click", function(){
+if (state.adminUnlocked){ showAdmin(); return; }
+$("sheetConfirm").hidden = true;
+$("sheetDone").hidden = true;
+$("sheetPass").hidden = false;
+$("passInput").value = "";
+$("passErr").textContent = "";
+$("passTitle").textContent = t().passTitle;
+$("passHint").textContent = t().passHint;
+$("passOk").textContent = t().passOk;
+$("passCancel").textContent = t().cancel;
+$("scrim").hidden = false;
+setTimeout(function(){ $("passInput").focus(); }, 100);
+});
+$("passOk").addEventListener("click", function(){
+if ($("passInput").value.trim() === ADMIN_PASS){
+state.adminUnlocked = true;
+closeSheet();
+showAdmin();
+} else {
+$("passErr").textContent = t().passWrong;
+}
+});
+$("passInput").addEventListener("keydown", function(e){
+if (e.key === "Enter") $("passOk").click();
+});
+$("passCancel").addEventListener("click", closeSheet);
+
+function showAdmin(){
+state.view = "admin";
+render();
+refreshApi(function(){ buildAdmin(); });
+}
+$("adminBackBtn").addEventListener("click", function(){
+state.view = "choose";
+state.site = null;
+render();
+window.scrollTo(0,0);
+});
+
+function buildAdmin(){
+$("adminTitleText").textContent = t().adminTitle;
+$("reqTitle").textContent = t().reqTitle;
+$("addTitle").textContent = t().addTitle;
+$("addedTitle").textContent = t().addedTitle;
+$("adminBackBtn").textContent = t().backToChoose;
+$("addBtn").textContent = t().addBtn;
+$("addNameLabel").textContent = t().addName;
+$("addUnitLabel").textContent = t().addUnit;
+$("addStdLabel").textContent = t().addStd;
+$("addSiteLabel").textContent = t().addSite;
+
+var f = $("adminFilter");
+f.innerHTML = "";
+[["all", t().allSites], ["noie", SITES.noie.name], ["folq", SITES.folq.name]].forEach(function(pair){
+var b = document.createElement("button");
+b.className = "filter-chip" + (state.adminSite === pair[0] ? " on" : "");
+b.textContent = pair[1];
+b.addEventListener("click", function(){ state.adminSite = pair[0]; buildAdmin(); });
+f.appendChild(b);
+});
+
+var box = $("reqList");
+box.innerHTML = "";
+var reqs = state.api.requests.filter(function(r){
+return state.adminSite === "all" || r.site === state.adminSite;
+});
+if (!reqs.length){
+var e = document.createElement("div");
+e.className = "empty";
+e.textContent = t().reqEmpty;
+box.appendChild(e);
+}
+reqs.forEach(function(r){
+var row = document.createElement("div");
+row.className = "req";
+var info = document.createElement("div");
+info.className = "meta";
+var title = document.createElement("div");
+title.className = "iname";
+title.textContent = r.itemName + "（" + (SITES[r.site] ? SITES[r.site].name : r.site) + "）";
+var sub = document.createElement("div");
+sub.className = "std";
+sub.textContent = (r.createdAt || "") + (r.memo ? "　" + r.memo : "");
+var chip = document.createElement("span");
+chip.className = "status-chip " + (r.status === "注文済み" ? "ordered" : "pending");
+chip.textContent = r.status === "注文済み" ? t().statusOrdered : t().statusPending;
+info.appendChild(title); info.appendChild(sub); info.appendChild(chip);
+var acts = document.createElement("div");
+acts.className = "req-acts";
+if (r.status !== "注文済み"){
+var done = document.createElement("button");
+done.className = "mini-btn primary-mini";
+done.textContent = t().markOrdered;
+done.addEventListener("click", function(){
+apiCall({ action:"setStatus", id:r.id, status:"注文済み" }, function(res){ if (res && res.ok) refreshApi(function(){ buildAdmin(); }); });
+});
+acts.appendChild(done);
+}
+var del = document.createElement("button");
+del.className = "mini-btn";
+del.textContent = t().del;
+del.addEventListener("click", function(){
+if (!confirm(t().del + "？")) return;
+apiCall({ action:"deleteRequest", id:r.id }, function(res){ if (res && res.ok) refreshApi(function(){ buildAdmin(); }); });
+});
+acts.appendChild(del);
+row.appendChild(info); row.appendChild(acts);
+box.appendChild(row);
+});
+
+var abox = $("addedList");
+abox.innerHTML = "";
+state.api.addedItems.forEach(function(a){
+var row = document.createElement("div");
+row.className = "req";
+var info = document.createElement("div");
+info.className = "meta";
+var title = document.createElement("div");
+title.className = "iname";
+title.textContent = a.name;
+var sub = document.createElement("div");
+sub.className = "std";
+sub.textContent = t().standard + " " + a.std + " " + a.unit + "　" + (a.site === "both" ? t().allSites : (SITES[a.site] ? SITES[a.site].name : a.site));
+info.appendChild(title); info.appendChild(sub);
+var acts = document.createElement("div");
+acts.className = "req-acts";
+var del = document.createElement("button");
+del.className = "mini-btn";
+del.textContent = t().del;
+del.addEventListener("click", function(){
+if (!confirm(t().del + "？")) return;
+apiCall({ action:"deleteItem", id:a.id }, function(res){ if (res && res.ok) refreshApi(function(){ buildAdmin(); if (state.view === "list") buildItems(); }); });
+});
+acts.appendChild(del);
+row.appendChild(info); row.appendChild(acts);
+abox.appendChild(row);
+});
+}
+
+$("addBtn").addEventListener("click", function(){
+var name = $("addName").value.trim();
+var unit = $("addUnit").value;
+var std = parseInt($("addStd").value, 10) || 0;
+var site = $("addSite").value;
+if (!name) return;
+apiCall({ action:"addItem", name:name, unit:unit, std:std, site:site }, function(res){
+if (res && res.ok){
+$("addName").value = "";
+refreshApi(function(){ buildAdmin(); });
+}
+});
+});
+
 /* ---------- render ---------- */
 function render(){
 document.documentElement.lang = state.lang;
 var cur = LANGS.filter(function(l){ return l.code === state.lang;})[0];
 $("langBtnLabel").textContent = cur? cur.label: "日本語";
+$("adminBtn").textContent = t().adminBtn;
 $("chooseTitle").textContent = t().chooseTitle;
 $("chooseHint").textContent = t().chooseHint;
 
-if (state.site){
+$("view-choose").hidden = state.view !== "choose";
+$("view-list").hidden = state.view !== "list";
+$("view-admin").hidden = state.view !== "admin";
+
+if (state.view === "list" && state.site){
 document.body.setAttribute("data-site", state.site);
-$("view-choose").hidden = true;
-$("view-list").hidden = false;
 $("headTitle").hidden = true;
 $("headSite").hidden = false;
 $("headNow").textContent = t().now;
@@ -667,11 +987,16 @@ $("headSiteFull").textContent = SITES[state.site].full;
 $("chipSite").textContent = t().sitePrefix + SITES[state.site].name;
 $("switchBtn").textContent = t().switchSite;
 buildItems();
+} else if (state.view === "admin"){
+document.body.removeAttribute("data-site");
+$("headTitle").hidden = false;
+$("headTitle").textContent = t().adminTitle;
+$("headSite").hidden = true;
+buildAdmin();
 } else {
 document.body.removeAttribute("data-site");
-$("view-choose").hidden = false;
-$("view-list").hidden = true;
 $("headTitle").hidden = false;
+$("headTitle").textContent = "アメニティ注文お願い";
 $("headSite").hidden = true;
 }
 /* keep an open confirm sheet in the new language */
@@ -689,7 +1014,9 @@ var map = { ja:"ja", zh:"zh", vi:"vi", tl:"tl", fil:"tl", ne:"ne", th:"th"};
 var code = map[nav.split("-")[0]];
 if (code) state.lang = code;
 render();
+refreshApi(function(){ if (state.view === "list") buildItems(); });
 })();
+
 </script>
 </body>
 </html>
