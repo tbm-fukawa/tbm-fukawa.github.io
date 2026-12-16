@@ -218,9 +218,10 @@ background:#fff; color:#111; font-weight:800; font-size:15px;
 .mini-btn{min-height:44px; padding:9px 14px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); font-size:13.5px; font-weight:700;}
 .mini-btn.primary-mini{background:var(--btn); color:var(--btn-ink); border-color:var(--btn);}
 .req-check{flex:none; width:26px; height:26px; margin-top:10px; accent-color:var(--btn);}
-.bulk-bar{position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:10px 12px; margin:10px 0 4px;}
+.bulk-bar{display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:10px 12px; margin:10px 0 4px;}
 .bulk-bar[hidden]{display:none;}
 .bulk-bar .count{flex:1; font-size:14px; font-weight:800;}
+.mini-btn:disabled{opacity:.45;}
 #editOverlay{position:fixed; inset:0; z-index:95; background:rgba(0,0,0,.48); display:flex; align-items:center; justify-content:center; padding:20px;}
 #editOverlay[hidden]{display:none;}
 #editOverlay .pass-card label{font-size:14px; font-weight:700; display:flex; flex-direction:column; gap:6px; margin-top:12px;}
@@ -316,7 +317,7 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <h2 id="addTitle"></h2>
 <div class="admin-form">
 <label><span id="addNameLabel">品名</span><input id="addName" type="text"></label>
-<label><span id="addUnitLabel">単位</span><select id="addUnit"><option value="本">本</option><option value="セット">セット</option><option value="足">足</option><option value="枚">枚</option><option value="ロール">ロール</option><option value="箱">箱</option><option value="袋">袋</option></select></label>
+<label><span id="addUnitLabel">単位</span><select id="addUnit"><option value="本">本</option><option value="個">個</option><option value="セット">セット</option><option value="足">足</option><option value="枚">枚</option><option value="ロール">ロール</option><option value="箱">箱</option><option value="袋">袋</option></select></label>
 <label><span id="addStdLabel">基準数</span><input id="addStd" type="number" value="10" min="0"></label>
 <label><span id="addSiteLabel">対象の現場</span><select id="addSite"><option value="both">両方</option><option value="noie">ノイエ</option><option value="folq">フォルク</option></select></label>
 <button id="addBtn" class="primary"></button>
@@ -610,8 +611,9 @@ unitLbl:"単位",
 stdLbl:"基準数",
 siteScopeLbl:"対象の現場",
 saveBtn:"保存する",
-bulkOrdered:"注文済みにする",
-bulkDelete:"削除する",
+saving:"保存中…",
+bulkOrdered:"選択分を注文済みにする",
+bulkDelete:"選択分を削除する",
 selectAll:"すべて選択",
 clearSel:"選択を解除",
 selectedSuffix:"件選択中",
@@ -990,7 +992,9 @@ var done = document.createElement("button");
 done.className = "mini-btn primary-mini";
 done.textContent = t().markOrdered;
 done.addEventListener("click", function(){
-apiCall({ action:"setStatus", id:r.id, status:"注文済み" }, function(res){ if (res && res.ok) refreshApi(function(){ buildAdmin(); }); });
+r.status = "注文済み";
+buildAdmin();
+apiCall({ action:"setStatus", id:r.id, status:"注文済み" }, function(res){ refreshApi(function(){ buildAdmin(); }); });
 });
 acts.appendChild(done);
 }
@@ -1004,7 +1008,10 @@ del.className = "mini-btn";
 del.textContent = t().del;
 del.addEventListener("click", function(){
 armDelete(del, t().del, function(){
-apiCall({ action:"deleteRequest", id:r.id }, function(res){ if (res && res.ok) refreshApi(function(){ buildAdmin(); }); });
+state.api.requests = state.api.requests.filter(function(x){ return x.id !== r.id; });
+delete state.selected[r.id];
+buildAdmin();
+apiCall({ action:"deleteRequest", id:r.id }, function(res){ refreshApi(function(){ buildAdmin(); }); });
 });
 });
 acts.appendChild(del);
@@ -1038,7 +1045,9 @@ del.className = "mini-btn";
 del.textContent = t().del;
 del.addEventListener("click", function(){
 armDelete(del, t().del, function(){
-apiCall({ action:"deleteItem", key:a.key }, function(res){ if (res && res.ok) refreshApi(function(){ buildAdmin(); if (state.view === "list") buildItems(); }); });
+state.api.addedItems = state.api.addedItems.filter(function(x){ return x.key !== a.key; });
+buildAdmin(); if (state.view === "list") buildItems();
+apiCall({ action:"deleteItem", key:a.key }, function(res){ refreshApi(function(){ buildAdmin(); if (state.view === "list") buildItems(); }); });
 });
 });
 acts.appendChild(del);
@@ -1066,7 +1075,6 @@ buildAdmin();
 });
 bar.appendChild(all);
 var ids = selectedReqIds();
-if (!ids.length) return;
 var c = document.createElement("span");
 c.className = "count";
 c.textContent = ids.length + t().selectedSuffix;
@@ -1074,19 +1082,32 @@ bar.appendChild(c);
 var done = document.createElement("button");
 done.className = "mini-btn primary-mini";
 done.textContent = t().bulkOrdered;
+done.disabled = !ids.length;
 done.addEventListener("click", function(){
-apiCall({ action:"bulkSetStatus", ids:ids.join(","), status:"注文済み" }, function(res){
-if (res && res.ok){ state.selected = {}; refreshApi(function(){ buildAdmin(); }); }
+var targets = ids.slice();
+targets.forEach(function(id){
+var r = state.api.requests.find(function(x){ return x.id === id; });
+if (r) r.status = "注文済み";
+});
+state.selected = {};
+buildAdmin();
+apiCall({ action:"bulkSetStatus", ids:targets.join(","), status:"注文済み" }, function(res){
+refreshApi(function(){ buildAdmin(); });
 });
 });
 bar.appendChild(done);
 var del = document.createElement("button");
 del.className = "mini-btn";
 del.textContent = t().bulkDelete;
+del.disabled = !ids.length;
 del.addEventListener("click", function(){
+var targets = ids.slice();
 armDelete(del, t().bulkDelete, function(){
-apiCall({ action:"bulkDeleteRequests", ids:ids.join(",") }, function(res){
-if (res && res.ok){ state.selected = {}; refreshApi(function(){ buildAdmin(); }); }
+state.api.requests = state.api.requests.filter(function(x){ return targets.indexOf(x.id) < 0; });
+state.selected = {};
+buildAdmin();
+apiCall({ action:"bulkDeleteRequests", ids:targets.join(",") }, function(res){
+refreshApi(function(){ buildAdmin(); });
 });
 });
 });
@@ -1094,6 +1115,7 @@ bar.appendChild(del);
 var clear = document.createElement("button");
 clear.className = "mini-btn";
 clear.textContent = t().clearSel;
+clear.disabled = !ids.length;
 clear.addEventListener("click", function(){ state.selected = {}; buildAdmin(); });
 bar.appendChild(clear);
 }
@@ -1130,11 +1152,15 @@ lab.appendChild(inp);
 box.appendChild(lab);
 });
 $("editSave").textContent = t().saveBtn;
+$("editSave").disabled = false;
 $("editCancel").textContent = t().cancel;
 $("editOverlay").hidden = false;
 $("editSave").onclick = function(){
+$("editSave").disabled = true;
+$("editSave").textContent = t().saving;
 var vals = {};
 fields.forEach(function(f){ vals[f.id] = $(f.id).value; });
+closeEdit();
 onSave(vals);
 };
 }
@@ -1147,20 +1173,24 @@ openEditDialog(t().editReqTitle, [
 { id:"fSite", label:t().siteLbl, type:"select", value:r.site, options:[["noie", SITES.noie.name],["folq", SITES.folq.name]] },
 { id:"fStatus", label:t().statusLbl, type:"select", value:r.status, options:[["注文依頼中", t().statusPending],["注文済み", t().statusOrdered]] }
 ], function(vals){
+r.memo = vals.fMemo; r.site = vals.fSite; r.status = vals.fStatus;
+buildAdmin();
 apiCall({ action:"updateRequest", id:r.id, memo:vals.fMemo, site:vals.fSite, status:vals.fStatus }, function(res){
-if (res && res.ok){ closeEdit(); refreshApi(function(){ buildAdmin(); }); }
+refreshApi(function(){ buildAdmin(); });
 });
 });
 }
 function openEditItem(a){
 openEditDialog(t().editItemTitle, [
 { id:"fName", label:t().itemNameLbl, type:"text", value:a.name },
-{ id:"fUnit", label:t().unitLbl, type:"select", value:a.unit, options:[["本","本"],["セット","セット"],["足","足"],["枚","枚"],["ロール","ロール"],["箱","箱"],["袋","袋"]] },
+{ id:"fUnit", label:t().unitLbl, type:"select", value:a.unit, options:[["本","本"],["個","個"],["セット","セット"],["足","足"],["枚","枚"],["ロール","ロール"],["箱","箱"],["袋","袋"]] },
 { id:"fStd", label:t().stdLbl, type:"number", value:String(a.reorderPoint), inputmode:"numeric" },
 { id:"fScope", label:t().siteScopeLbl, type:"select", value:a.siteScope, options:[["both", t().allSites],["noie", SITES.noie.name],["folq", SITES.folq.name]] }
 ], function(vals){
+a.name = vals.fName; a.unit = vals.fUnit; a.reorderPoint = Number(vals.fStd || 0); a.siteScope = vals.fScope;
+buildAdmin(); if (state.view === "list") buildItems();
 apiCall({ action:"updateItem", key:a.key, name:vals.fName, unit:vals.fUnit, reorder:vals.fStd, siteScope:vals.fScope }, function(res){
-if (res && res.ok){ closeEdit(); refreshApi(function(){ buildAdmin(); }); }
+refreshApi(function(){ buildAdmin(); if (state.view === "list") buildItems(); });
 });
 });
 }
@@ -1174,6 +1204,7 @@ if (!name) return;
 apiCall({ action:"addItem", name:name, unit:unit, reorder:std, siteScope:site }, function(res){
 if (res && res.ok){
 $("addName").value = "";
+$("addStd").value = "10";
 refreshApi(function(){ buildAdmin(); });
 }
 });
