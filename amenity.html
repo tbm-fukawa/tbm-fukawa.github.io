@@ -217,6 +217,15 @@ background:#fff; color:#111; font-weight:800; font-size:15px;
 .req-acts{display:flex; flex-direction:column; gap:8px; flex:none;}
 .mini-btn{min-height:44px; padding:9px 14px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); font-size:13.5px; font-weight:700;}
 .mini-btn.primary-mini{background:var(--btn); color:var(--btn-ink); border-color:var(--btn);}
+.req-check{flex:none; width:26px; height:26px; margin-top:10px; accent-color:var(--btn);}
+.bulk-bar{position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:10px 12px; margin:10px 0 4px;}
+.bulk-bar[hidden]{display:none;}
+.bulk-bar .count{flex:1; font-size:14px; font-weight:800;}
+#editOverlay{position:fixed; inset:0; z-index:95; background:rgba(0,0,0,.48); display:flex; align-items:center; justify-content:center; padding:20px;}
+#editOverlay[hidden]{display:none;}
+#editOverlay .pass-card label{font-size:14px; font-weight:700; display:flex; flex-direction:column; gap:6px; margin-top:12px;}
+#editOverlay .pass-card input, #editOverlay .pass-card select, #editOverlay .pass-card textarea{min-height:52px; padding:11px 13px; border:1.5px solid var(--line); border-radius:12px; background:var(--bg); color:var(--ink); font:inherit; font-size:16px;}
+#editOverlay .pass-card textarea{min-height:84px; resize:vertical;}
 .empty{padding:18px 16px; color:var(--sub); font-size:14.5px;}
 .admin-form{background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:18px 16px; display:flex; flex-direction:column; gap:14px;}
 .admin-form label{font-size:14px; font-weight:700; display:flex; flex-direction:column; gap:6px;}
@@ -301,6 +310,7 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <button id="adminBackBtn" class="ghost small"></button>
 </div>
 <div class="admin-filter" id="adminFilter"></div>
+<div class="bulk-bar" id="bulkBar" hidden></div>
 <h2 id="reqTitle"></h2>
 <div class="items" id="reqList"></div>
 <h2 id="addTitle"></h2>
@@ -374,6 +384,19 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <div class="actions">
 <button class="primary" id="passOk"></button>
 <button class="ghost" id="passCancel"></button>
+</div>
+</div>
+</div>
+
+<!-- edit dialog (centered) -->
+<div id="editOverlay" hidden>
+<div class="pass-card" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+<h2 id="editTitle"></h2>
+<div id="editFields"></div>
+<div class="actions">
+<button class="primary" id="editSave"></button>
+<button class="ghost" id="editCancel"></button>
+</div>
 </div>
 </div>
 <script>
@@ -575,7 +598,24 @@ addedTitle:"追加した品目",
 allSites:"両方",
 backToChoose:"拠点選択に戻る",
 sending:"送信中…",
-loadErr:"注文一覧を読み込めませんでした"
+loadErr:"注文一覧を読み込めませんでした",
+edit:"編集",
+editReqTitle:"注文を編集",
+editItemTitle:"品目を編集",
+memoLbl:"メモ",
+siteLbl:"現場",
+statusLbl:"ステータス",
+itemNameLbl:"品名",
+unitLbl:"単位",
+stdLbl:"基準数",
+siteScopeLbl:"対象の現場",
+saveBtn:"保存する",
+bulkOrdered:"注文済みにする",
+bulkDelete:"削除する",
+selectAll:"すべて選択",
+clearSel:"選択を解除",
+selectedSuffix:"件選択中",
+selectReq:"この注文を選択"
 };
 Object.keys(EXTRA_JA).forEach(function(k){ T.ja[k] = EXTRA_JA[k]; });
 /* 完了メッセージはメール版の文言が他言語に残っているので、全言語を日本語版で上書き */
@@ -604,6 +644,7 @@ function stdText(item){ return t().standard + " " + item.std + " " + unitName(it
 state.view = "choose";
 state.adminUnlocked = false;
 state.adminSite = "all";
+state.selected = {};
 state.api = { requests: [], addedItems: [] };
 
 var _cbSeq = 0;
@@ -920,6 +961,16 @@ box.appendChild(e);
 reqs.forEach(function(r){
 var row = document.createElement("div");
 row.className = "req";
+var chk = document.createElement("input");
+chk.type = "checkbox";
+chk.className = "req-check";
+chk.checked = !!state.selected[r.id];
+chk.setAttribute("aria-label", t().selectReq);
+chk.addEventListener("change", function(){
+if (chk.checked) state.selected[r.id] = true; else delete state.selected[r.id];
+updateBulkBar();
+});
+row.appendChild(chk);
 var info = document.createElement("div");
 info.className = "meta";
 var title = document.createElement("div");
@@ -943,6 +994,11 @@ apiCall({ action:"setStatus", id:r.id, status:"注文済み" }, function(res){ i
 });
 acts.appendChild(done);
 }
+var edit = document.createElement("button");
+edit.className = "mini-btn";
+edit.textContent = t().edit;
+edit.addEventListener("click", function(){ openEditRequest(r); });
+acts.appendChild(edit);
 var del = document.createElement("button");
 del.className = "mini-btn";
 del.textContent = t().del;
@@ -972,6 +1028,11 @@ sub.textContent = t().standard + " " + a.reorderPoint + " " + a.unit + "　" + (
 info.appendChild(title); info.appendChild(sub);
 var acts = document.createElement("div");
 acts.className = "req-acts";
+var editA = document.createElement("button");
+editA.className = "mini-btn";
+editA.textContent = t().edit;
+editA.addEventListener("click", function(){ openEditItem(a); });
+acts.appendChild(editA);
 var del = document.createElement("button");
 del.className = "mini-btn";
 del.textContent = t().del;
@@ -983,6 +1044,124 @@ apiCall({ action:"deleteItem", key:a.key }, function(res){ if (res && res.ok) re
 acts.appendChild(del);
 row.appendChild(info); row.appendChild(acts);
 abox.appendChild(row);
+});
+updateBulkBar();
+}
+
+function selectedReqIds(){
+return Object.keys(state.selected).filter(function(id){ return state.selected[id]; });
+}
+function updateBulkBar(){
+var bar = $("bulkBar");
+var reqs = state.api.requests.filter(function(r){ return state.adminSite === "all" || r.site === state.adminSite; });
+bar.innerHTML = "";
+if (!reqs.length){ bar.hidden = true; return; }
+bar.hidden = false;
+var all = document.createElement("button");
+all.className = "mini-btn";
+all.textContent = t().selectAll;
+all.addEventListener("click", function(){
+reqs.forEach(function(r){ state.selected[r.id] = true; });
+buildAdmin();
+});
+bar.appendChild(all);
+var ids = selectedReqIds();
+if (!ids.length) return;
+var c = document.createElement("span");
+c.className = "count";
+c.textContent = ids.length + t().selectedSuffix;
+bar.appendChild(c);
+var done = document.createElement("button");
+done.className = "mini-btn primary-mini";
+done.textContent = t().bulkOrdered;
+done.addEventListener("click", function(){
+apiCall({ action:"bulkSetStatus", ids:ids.join(","), status:"注文済み" }, function(res){
+if (res && res.ok){ state.selected = {}; refreshApi(function(){ buildAdmin(); }); }
+});
+});
+bar.appendChild(done);
+var del = document.createElement("button");
+del.className = "mini-btn";
+del.textContent = t().bulkDelete;
+del.addEventListener("click", function(){
+armDelete(del, t().bulkDelete, function(){
+apiCall({ action:"bulkDeleteRequests", ids:ids.join(",") }, function(res){
+if (res && res.ok){ state.selected = {}; refreshApi(function(){ buildAdmin(); }); }
+});
+});
+});
+bar.appendChild(del);
+var clear = document.createElement("button");
+clear.className = "mini-btn";
+clear.textContent = t().clearSel;
+clear.addEventListener("click", function(){ state.selected = {}; buildAdmin(); });
+bar.appendChild(clear);
+}
+
+function openEditDialog(title, fields, onSave){
+$("editTitle").textContent = title;
+var box = $("editFields");
+box.innerHTML = "";
+fields.forEach(function(f){
+var lab = document.createElement("label");
+var sp = document.createElement("span");
+sp.textContent = f.label;
+lab.appendChild(sp);
+var inp;
+if (f.type === "select"){
+inp = document.createElement("select");
+f.options.forEach(function(o){
+var op = document.createElement("option");
+op.value = o[0]; op.textContent = o[1];
+if (o[0] === f.value) op.selected = true;
+inp.appendChild(op);
+});
+} else if (f.type === "textarea"){
+inp = document.createElement("textarea");
+inp.value = f.value || "";
+} else {
+inp = document.createElement("input");
+inp.type = f.type || "text";
+inp.value = f.value || "";
+if (f.inputmode) inp.inputMode = f.inputmode;
+}
+inp.id = f.id;
+lab.appendChild(inp);
+box.appendChild(lab);
+});
+$("editSave").textContent = t().saveBtn;
+$("editCancel").textContent = t().cancel;
+$("editOverlay").hidden = false;
+$("editSave").onclick = function(){
+var vals = {};
+fields.forEach(function(f){ vals[f.id] = $(f.id).value; });
+onSave(vals);
+};
+}
+function closeEdit(){ $("editOverlay").hidden = true; }
+$("editCancel").addEventListener("click", closeEdit);
+$("editOverlay").addEventListener("click", function(e){ if (e.target === $("editOverlay")) closeEdit(); });
+function openEditRequest(r){
+openEditDialog(t().editReqTitle, [
+{ id:"fMemo", label:t().memoLbl, type:"textarea", value:r.memo || "" },
+{ id:"fSite", label:t().siteLbl, type:"select", value:r.site, options:[["noie", SITES.noie.name],["folq", SITES.folq.name]] },
+{ id:"fStatus", label:t().statusLbl, type:"select", value:r.status, options:[["注文依頼中", t().statusPending],["注文済み", t().statusOrdered]] }
+], function(vals){
+apiCall({ action:"updateRequest", id:r.id, memo:vals.fMemo, site:vals.fSite, status:vals.fStatus }, function(res){
+if (res && res.ok){ closeEdit(); refreshApi(function(){ buildAdmin(); }); }
+});
+});
+}
+function openEditItem(a){
+openEditDialog(t().editItemTitle, [
+{ id:"fName", label:t().itemNameLbl, type:"text", value:a.name },
+{ id:"fUnit", label:t().unitLbl, type:"select", value:a.unit, options:[["本","本"],["セット","セット"],["足","足"],["枚","枚"],["ロール","ロール"],["箱","箱"],["袋","袋"]] },
+{ id:"fStd", label:t().stdLbl, type:"number", value:String(a.reorderPoint), inputmode:"numeric" },
+{ id:"fScope", label:t().siteScopeLbl, type:"select", value:a.siteScope, options:[["both", t().allSites],["noie", SITES.noie.name],["folq", SITES.folq.name]] }
+], function(vals){
+apiCall({ action:"updateItem", key:a.key, name:vals.fName, unit:vals.fUnit, reorder:vals.fStd, siteScope:vals.fScope }, function(res){
+if (res && res.ok){ closeEdit(); refreshApi(function(){ buildAdmin(); }); }
+});
 });
 }
 
