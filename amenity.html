@@ -222,8 +222,9 @@ background:#fff; color:#111; font-weight:800; font-size:15px;
 .bulk-bar[hidden]{display:none;}
 .bulk-bar .count{flex:1; font-size:14px; font-weight:800;}
 .mini-btn:disabled{opacity:.45;}
-#editOverlay{position:fixed; inset:0; z-index:95; background:rgba(0,0,0,.48); display:flex; align-items:center; justify-content:center; padding:20px;}
-#editOverlay[hidden]{display:none;}
+#editOverlay, #confirmOverlay{position:fixed; inset:0; z-index:95; background:rgba(0,0,0,.48); display:flex; align-items:center; justify-content:center; padding:20px;}
+#editOverlay[hidden], #confirmOverlay[hidden]{display:none;}
+#confirmOverlay .pass-card p{font-size:15.5px; line-height:1.55; margin:0; color:var(--sub);}
 #editOverlay .pass-card label{font-size:14px; font-weight:700; display:flex; flex-direction:column; gap:6px; margin-top:12px;}
 #editOverlay .pass-card input, #editOverlay .pass-card select, #editOverlay .pass-card textarea{min-height:52px; padding:11px 13px; border:1.5px solid var(--line); border-radius:12px; background:var(--bg); color:var(--ink); font:inherit; font-size:16px;}
 #editOverlay .pass-card textarea{min-height:84px; resize:vertical;}
@@ -397,6 +398,18 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <div class="actions">
 <button class="primary" id="editSave"></button>
 <button class="ghost" id="editCancel"></button>
+</div>
+</div>
+</div>
+
+<!-- confirm dialog (centered) -->
+<div id="confirmOverlay" hidden>
+<div class="pass-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+<h2 id="confirmTitle"></h2>
+<p id="confirmMsg"></p>
+<div class="actions">
+<button class="primary" id="confirmOk"></button>
+<button class="ghost" id="confirmCancel"></button>
 </div>
 </div>
 </div>
@@ -580,7 +593,6 @@ passTitle:"管理者用",
 passHint:"パスコードを入力してください",
 passWrong:"パスコードが違います",
 passOk:"開く",
-confirmDelete:"本当に削除？",
 adminTitle:"管理者",
 reqTitle:"注文一覧",
 reqEmpty:"注文はありません",
@@ -617,7 +629,11 @@ bulkDelete:"選択分を削除する",
 selectAll:"すべて選択",
 clearSel:"選択を解除",
 selectedSuffix:"件選択中",
-selectReq:"この注文を選択"
+selectReq:"この注文を選択",
+confirmDelReqTitle:"注文を削除しますか？",
+confirmDelItemTitle:"品目を削除しますか？",
+confirmDelBulkTitle:"選択した注文を削除しますか？",
+confirmDelBulkMsg:"件の注文を削除します。"
 };
 Object.keys(EXTRA_JA).forEach(function(k){ T.ja[k] = EXTRA_JA[k]; });
 /* 完了メッセージはメール版の文言が他言語に残っているので、全言語を日本語版で上書き */
@@ -897,23 +913,28 @@ if (e.key === "Enter") $("passOk").click();
 });
 $("passCancel").addEventListener("click", closePass);
 
-/* 削除は確認ダイアログを使わず、ボタン2回タップ方式にする */
-function armDelete(btn, label, fn){
-if (btn.getAttribute("data-armed") === "1"){
-btn.removeAttribute("data-armed");
-btn.textContent = label;
-fn();
-} else {
-btn.setAttribute("data-armed", "1");
-btn.textContent = t().confirmDelete;
-setTimeout(function(){
-if (btn.getAttribute("data-armed") === "1"){
-btn.removeAttribute("data-armed");
-btn.textContent = label;
+var _refreshTimer = null;
+function refreshSoon(){
+if (_refreshTimer) clearTimeout(_refreshTimer);
+_refreshTimer = setTimeout(function(){
+_refreshTimer = null;
+refreshApi(function(){ buildAdmin(); if (state.view === "list") buildItems(); });
+}, 4000);
 }
-}, 3000);
+
+var _confirmFn = null;
+function openConfirm(title, msg, okLabel, fn){
+$("confirmTitle").textContent = title;
+$("confirmMsg").textContent = msg;
+$("confirmOk").textContent = okLabel;
+$("confirmCancel").textContent = t().cancel;
+_confirmFn = fn;
+$("confirmOverlay").hidden = false;
 }
-}
+function closeConfirm(){ $("confirmOverlay").hidden = true; _confirmFn = null; }
+$("confirmOk").addEventListener("click", function(){ var fn = _confirmFn; closeConfirm(); if (fn) fn(); });
+$("confirmCancel").addEventListener("click", closeConfirm);
+$("confirmOverlay").addEventListener("click", function(e){ if (e.target === $("confirmOverlay")) closeConfirm(); });
 
 function showAdmin(){
 state.view = "admin";
@@ -994,7 +1015,7 @@ done.textContent = t().markOrdered;
 done.addEventListener("click", function(){
 r.status = "注文済み";
 buildAdmin();
-apiCall({ action:"setStatus", id:r.id, status:"注文済み" }, function(res){ refreshApi(function(){ buildAdmin(); }); });
+apiCall({ action:"setStatus", id:r.id, status:"注文済み" }, function(res){ refreshSoon(); });
 });
 acts.appendChild(done);
 }
@@ -1007,11 +1028,11 @@ var del = document.createElement("button");
 del.className = "mini-btn";
 del.textContent = t().del;
 del.addEventListener("click", function(){
-armDelete(del, t().del, function(){
+openConfirm(t().confirmDelReqTitle, r.itemName + "（" + (SITES[r.site] ? SITES[r.site].name : r.site) + "）", t().del, function(){
 state.api.requests = state.api.requests.filter(function(x){ return x.id !== r.id; });
 delete state.selected[r.id];
 buildAdmin();
-apiCall({ action:"deleteRequest", id:r.id }, function(res){ refreshApi(function(){ buildAdmin(); }); });
+apiCall({ action:"deleteRequest", id:r.id }, function(res){ refreshSoon(); });
 });
 });
 acts.appendChild(del);
@@ -1044,10 +1065,10 @@ var del = document.createElement("button");
 del.className = "mini-btn";
 del.textContent = t().del;
 del.addEventListener("click", function(){
-armDelete(del, t().del, function(){
+openConfirm(t().confirmDelItemTitle, a.name, t().del, function(){
 state.api.addedItems = state.api.addedItems.filter(function(x){ return x.key !== a.key; });
 buildAdmin(); if (state.view === "list") buildItems();
-apiCall({ action:"deleteItem", key:a.key }, function(res){ refreshApi(function(){ buildAdmin(); if (state.view === "list") buildItems(); }); });
+apiCall({ action:"deleteItem", key:a.key }, function(res){ refreshSoon(); });
 });
 });
 acts.appendChild(del);
@@ -1092,7 +1113,7 @@ if (r) r.status = "注文済み";
 state.selected = {};
 buildAdmin();
 apiCall({ action:"bulkSetStatus", ids:targets.join(","), status:"注文済み" }, function(res){
-refreshApi(function(){ buildAdmin(); });
+refreshSoon();
 });
 });
 bar.appendChild(done);
@@ -1102,13 +1123,11 @@ del.textContent = t().bulkDelete;
 del.disabled = !ids.length;
 del.addEventListener("click", function(){
 var targets = ids.slice();
-armDelete(del, t().bulkDelete, function(){
+openConfirm(t().confirmDelBulkTitle, targets.length + t().confirmDelBulkMsg, t().del, function(){
 state.api.requests = state.api.requests.filter(function(x){ return targets.indexOf(x.id) < 0; });
 state.selected = {};
 buildAdmin();
-apiCall({ action:"bulkDeleteRequests", ids:targets.join(",") }, function(res){
-refreshApi(function(){ buildAdmin(); });
-});
+apiCall({ action:"bulkDeleteRequests", ids:targets.join(",") }, function(res){ refreshSoon(); });
 });
 });
 bar.appendChild(del);
@@ -1176,7 +1195,7 @@ openEditDialog(t().editReqTitle, [
 r.memo = vals.fMemo; r.site = vals.fSite; r.status = vals.fStatus;
 buildAdmin();
 apiCall({ action:"updateRequest", id:r.id, memo:vals.fMemo, site:vals.fSite, status:vals.fStatus }, function(res){
-refreshApi(function(){ buildAdmin(); });
+refreshSoon();
 });
 });
 }
@@ -1190,7 +1209,7 @@ openEditDialog(t().editItemTitle, [
 a.name = vals.fName; a.unit = vals.fUnit; a.reorderPoint = Number(vals.fStd || 0); a.siteScope = vals.fScope;
 buildAdmin(); if (state.view === "list") buildItems();
 apiCall({ action:"updateItem", key:a.key, name:vals.fName, unit:vals.fUnit, reorder:vals.fStd, siteScope:vals.fScope }, function(res){
-refreshApi(function(){ buildAdmin(); if (state.view === "list") buildItems(); });
+refreshSoon();
 });
 });
 }
@@ -1201,11 +1220,14 @@ var unit = $("addUnit").value;
 var std = parseInt($("addStd").value, 10) || 0;
 var site = $("addSite").value;
 if (!name) return;
-apiCall({ action:"addItem", name:name, unit:unit, reorder:std, siteScope:site }, function(res){
-if (res && res.ok){
 $("addName").value = "";
 $("addStd").value = "10";
-refreshApi(function(){ buildAdmin(); });
+$("addUnit").value = "本";
+apiCall({ action:"addItem", name:name, unit:unit, reorder:std, siteScope:site }, function(res){
+if (res && res.ok){
+state.api.addedItems.push({ key:res.key, name:name, unit:unit, reorderPoint:std, siteScope:site, photoKey:"", createdAt:"" });
+buildAdmin();
+refreshSoon();
 }
 });
 });
