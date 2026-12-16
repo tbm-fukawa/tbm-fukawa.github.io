@@ -922,19 +922,19 @@ refreshApi(function(){ buildAdmin(); if (state.view === "list") buildItems(); })
 }, 4000);
 }
 
-var _confirmFn = null;
-function openConfirm(title, msg, okLabel, fn){
+var _deleteConfirmFn = null;
+function openDeleteConfirm(title, msg, okLabel, fn){
 $("confirmTitle").textContent = title;
 $("confirmMsg").textContent = msg;
 $("confirmOk").textContent = okLabel;
 $("confirmCancel").textContent = t().cancel;
-_confirmFn = fn;
+_deleteConfirmFn = fn;
 $("confirmOverlay").hidden = false;
 }
-function closeConfirm(){ $("confirmOverlay").hidden = true; _confirmFn = null; }
-$("confirmOk").addEventListener("click", function(){ var fn = _confirmFn; closeConfirm(); if (fn) fn(); });
+function closeDeleteConfirm(){ $("confirmOverlay").hidden = true; _deleteConfirmFn = null; }
+$("confirmOk").addEventListener("click", function(){ var fn = _deleteConfirmFn; closeDeleteConfirm(); if (fn) fn(); });
 $("confirmCancel").addEventListener("click", closeConfirm);
-$("confirmOverlay").addEventListener("click", function(e){ if (e.target === $("confirmOverlay")) closeConfirm(); });
+$("confirmOverlay").addEventListener("click", function(e){ if (e.target === $("confirmOverlay")) closeDeleteConfirm(); });
 
 function showAdmin(){
 state.view = "admin";
@@ -1028,7 +1028,7 @@ var del = document.createElement("button");
 del.className = "mini-btn";
 del.textContent = t().del;
 del.addEventListener("click", function(){
-openConfirm(t().confirmDelReqTitle, r.itemName + "（" + (SITES[r.site] ? SITES[r.site].name : r.site) + "）", t().del, function(){
+openDeleteConfirm(t().confirmDelReqTitle, r.itemName + "（" + (SITES[r.site] ? SITES[r.site].name : r.site) + "）", t().del, function(){
 state.api.requests = state.api.requests.filter(function(x){ return x.id !== r.id; });
 delete state.selected[r.id];
 buildAdmin();
@@ -1065,7 +1065,7 @@ var del = document.createElement("button");
 del.className = "mini-btn";
 del.textContent = t().del;
 del.addEventListener("click", function(){
-openConfirm(t().confirmDelItemTitle, a.name, t().del, function(){
+openDeleteConfirm(t().confirmDelItemTitle, a.name, t().del, function(){
 state.api.addedItems = state.api.addedItems.filter(function(x){ return x.key !== a.key; });
 buildAdmin(); if (state.view === "list") buildItems();
 apiCall({ action:"deleteItem", key:a.key }, function(res){ refreshSoon(); });
@@ -1123,7 +1123,7 @@ del.textContent = t().bulkDelete;
 del.disabled = !ids.length;
 del.addEventListener("click", function(){
 var targets = ids.slice();
-openConfirm(t().confirmDelBulkTitle, targets.length + t().confirmDelBulkMsg, t().del, function(){
+openDeleteConfirm(t().confirmDelBulkTitle, targets.length + t().confirmDelBulkMsg, t().del, function(){
 state.api.requests = state.api.requests.filter(function(x){ return targets.indexOf(x.id) < 0; });
 state.selected = {};
 buildAdmin();
@@ -1227,6 +1227,7 @@ apiCall({ action:"addItem", name:name, unit:unit, reorder:std, siteScope:site },
 if (res && res.ok){
 state.api.addedItems.push({ key:res.key, name:name, unit:unit, reorderPoint:std, siteScope:site, photoKey:"", createdAt:"" });
 buildAdmin();
+$("addedTitle").scrollIntoView({ block:"start" });
 refreshSoon();
 }
 });
