@@ -541,49 +541,6 @@ doneNote:"管理者に届きました。発注されたら注文済みになり�
 back:"一覧に戻る",
 adminBtn:"管理者",
 passTitle:"管理者用",
-passHint:"4桁のパスコードを入力してください",
-passWrong:"パスコードが違います",
-passOk:"開く",
-adminTitle:"管理者",
-reqTitle:"注文一覧",
-reqEmpty:"注文はありません",
-statusPending:"注文依頼中",
-statusOrdered:"注文済み",
-markOrdered:"注文済みにする",
-del:"削除",
-addTitle:"品目を追加",
-addName:"品名",
-addUnit:"単位",
-addStd:"基準数",
-addSite:"対象の現場",
-addBoth:"両方",
-addBtn:"追加する",
-addedTitle:"追加した品目",
-allSites:"両方",
-backToChoose:"拠点選択に戻る",
-sending:"送信中…",
-loadErr:"注文一覧を読み込めませんでした"
-};
-Object.keys(EXTRA_JA).forEach(function(k){ T.ja[k] = EXTRA_JA[k]; });
-/* 完了メッセージはメール版の文言が他言語に残っているので、全言語を日本語版で上書き */
-["doneTitle","doneNote"].forEach(function(k){
-Object.keys(T).forEach(function(lang){ T[lang][k] = EXTRA_JA[k]; });
-});
-
-"use strict";
-/* 注文データの保存先（Google Apps Script ウェブアプリ） */
-var API_URL = "https://script.google.com/macros/s/AKfycbxPxvF19sw3uhJQXo73V9o6Dhulx8c8E1FR5ytF6WOhDFS4XEgBt85Yb3KYUdOGC7qH/exec";
-var ADMIN_PASS = "343";
-
-/* 日本語の文言を追加（他言語は日本語にフォールバック） */
-var EXTRA_JA = {
-sendBtn:"注文をお願いする",
-sendNote:"ボタンを押すと、管理者に注文のお願いが届きます。",
-doneTitle:"注文のお願いを送りました",
-doneNote:"管理者に届きました。発注されたら注文済みになります。",
-back:"一覧に戻る",
-adminBtn:"管理者",
-passTitle:"管理者用",
 passHint:"パスコードを入力してください",
 passWrong:"パスコードが違います",
 passOk:"開く",
