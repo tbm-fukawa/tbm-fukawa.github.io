@@ -596,6 +596,7 @@ passOk:"開く",
 adminTitle:"管理者",
 reqTitle:"注文一覧",
 reqEmpty:"注文はありません",
+loading:"読み込み中…",
 statusPending:"注文依頼中",
 statusOrdered:"注文済み",
 markOrdered:"注文済みにする",
@@ -690,6 +691,7 @@ setTimeout(function(){ finish({ ok:false, error:"timeout" }); }, 20000);
 function refreshApi(cb){
 apiCall({ action:"list" }, function(res){
 if (res && res.ok){
+state.apiLoaded = true;
 state.api.requests = res.requests || [];
 state.api.addedItems = res.addedItems || [];
 }
@@ -933,7 +935,7 @@ $("confirmOverlay").hidden = false;
 }
 function closeDeleteConfirm(){ $("confirmOverlay").hidden = true; _deleteConfirmFn = null; }
 $("confirmOk").addEventListener("click", function(){ var fn = _deleteConfirmFn; closeDeleteConfirm(); if (fn) fn(); });
-$("confirmCancel").addEventListener("click", closeConfirm);
+$("confirmCancel").addEventListener("click", closeDeleteConfirm);
 $("confirmOverlay").addEventListener("click", function(e){ if (e.target === $("confirmOverlay")) closeDeleteConfirm(); });
 
 function showAdmin(){
@@ -978,7 +980,7 @@ return state.adminSite === "all" || r.site === state.adminSite;
 if (!reqs.length){
 var e = document.createElement("div");
 e.className = "empty";
-e.textContent = t().reqEmpty;
+e.textContent = state.apiLoaded ? t().reqEmpty : t().loading;
 box.appendChild(e);
 }
 reqs.forEach(function(r){
