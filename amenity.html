@@ -224,6 +224,20 @@ background:#fff; color:#111; font-weight:800; font-size:15px;
 .photo-ph{flex:none; width:72px; height:72px; border-radius:14px; background:var(--chip); display:flex; align-items:center; justify-content:center; font-size:30px; font-weight:800; color:var(--sub);}
 #passInput{width:100%; min-height:56px; padding:13px 14px; border:1.5px solid var(--line); border-radius:14px; background:var(--bg); color:var(--ink); font:inherit; font-size:20px; text-align:center; letter-spacing:.5em;}
 #passErr{color:#c0392b; font-size:14px; min-height:20px; margin:10px 0 0;}
+
+/* ---------- admin passcode overlay (centered) ---------- */
+#passOverlay{
+position:fixed; inset:0; z-index:90; background:rgba(0,0,0,.48);
+display:flex; align-items:center; justify-content:center; padding:20px;
+}
+#passOverlay[hidden]{display:none;}
+.pass-card{
+width:100%; max-width:420px; background:var(--surface);
+border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
+}
+.pass-card h2{font-size:21px; font-weight:800; margin:0 0 8px;}
+.pass-card #passHint{font-size:15.5px; line-height:1.55; margin:0 0 16px; color:var(--sub);}
+.pass-card .actions{margin-top:18px; display:flex; flex-direction:column; gap:10px;}
 </style>
 </head>
 <body>
@@ -339,15 +353,6 @@ background:#fff; color:#111; font-weight:800; font-size:15px;
 </div>
 
 
-<div id="sheetPass" hidden>
-<h2 id="passTitle"></h2>
-<p class="question" id="passHint" style="font-weight:400; font-size:15.5px;"></p>
-<input id="passInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
-<p id="passErr"></p>
-<div class="actions">
-<button class="primary" id="passOk"></button>
-<button class="ghost" id="passCancel"></button>
-</div>
 </div>
 </div>
 </div>
@@ -565,6 +570,50 @@ Object.keys(EXTRA_JA).forEach(function(k){ T.ja[k] = EXTRA_JA[k]; });
 Object.keys(T).forEach(function(lang){ T[lang][k] = EXTRA_JA[k]; });
 });
 
+"use strict";
+/* 注文データの保存先（Google Apps Script ウェブアプリ） */
+var API_URL = "https://script.google.com/macros/s/AKfycbxPxvF19sw3uhJQXo73V9o6Dhulx8c8E1FR5ytF6WOhDFS4XEgBt85Yb3KYUdOGC7qH/exec";
+var ADMIN_PASS = "343";
+
+/* 日本語の文言を追加（他言語は日本語にフォールバック） */
+var EXTRA_JA = {
+sendBtn:"注文をお願いする",
+sendNote:"ボタンを押すと、管理者に注文のお願いが届きます。",
+doneTitle:"注文のお願いを送りました",
+doneNote:"管理者に届きました。発注されたら注文済みになります。",
+back:"一覧に戻る",
+adminBtn:"管理者",
+passTitle:"管理者用",
+passHint:"パスコードを入力してください",
+passWrong:"パスコードが違います",
+passOk:"開く",
+confirmDelete:"本当に削除？",
+adminTitle:"管理者",
+reqTitle:"注文一覧",
+reqEmpty:"注文はありません",
+statusPending:"注文依頼中",
+statusOrdered:"注文済み",
+markOrdered:"注文済みにする",
+del:"削除",
+addTitle:"品目を追加",
+addName:"品名",
+addUnit:"単位",
+addStd:"基準数",
+addSite:"対象の現場",
+addBoth:"両方",
+addBtn:"追加する",
+addedTitle:"追加した品目",
+allSites:"両方",
+backToChoose:"拠点選択に戻る",
+sending:"送信中…",
+loadErr:"注文一覧を読み込めませんでした"
+};
+Object.keys(EXTRA_JA).forEach(function(k){ T.ja[k] = EXTRA_JA[k]; });
+/* 完了メッセージはメール版の文言が他言語に残っているので、全言語を日本語版で上書き */
+["doneTitle","doneNote"].forEach(function(k){
+Object.keys(T).forEach(function(lang){ T[lang][k] = EXTRA_JA[k]; });
+});
+
 function $(id){ return document.getElementById(id);}
 function t(){
 var base = T.ja, cur = T[state.lang] || {};
@@ -605,7 +654,7 @@ window[name] = function(res){ finish(res); };
 var q = Object.keys(params).map(function(k){ return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
 var s = document.createElement("script");
 s.id = name;
-s.src = API_URL + "?" + q + "&callback=" + name;
+s.src = API_URL + "?" + q + "&callback=" + name + "&_=" + Date.now();
 s.onerror = function(){ finish({ ok:false, error:"network" }); };
 document.body.appendChild(s);
 setTimeout(function(){ finish({ ok:false, error:"timeout" }); }, 20000);
@@ -687,8 +736,8 @@ window.scrollTo(0,0);
 function allItems(){
 var list = ITEMS.slice();
 state.api.addedItems.forEach(function(a){
-if (a.site === "both" || a.site === state.site){
-list.push({ key:"added:" + a.id, name:a.name, unit:a.unit, std:a.std, added:true });
+if (a.siteScope === "both" || a.siteScope === state.site){
+list.push({ key:"added:" + a.key, name:a.name, unit:a.unit, std:a.reorderPoint, added:true });
 }
 });
 return list;
@@ -747,7 +796,6 @@ function openConfirm(item){
 state.item = item;
 $("sheetConfirm").hidden = false;
 $("sheetDone").hidden = true;
-$("sheetPass").hidden = true;
 if (PHOTOS[item.key]){
 $("sheetPhotoBtn").style.display = "";
 $("sheetPhoto").src = PHOTOS[item.key];
@@ -812,22 +860,21 @@ $("lightbox").addEventListener("click", function(e){ if (e.target === $("lightbo
 /* ---------- admin ---------- */
 $("adminBtn").addEventListener("click", function(){
 if (state.adminUnlocked){ showAdmin(); return; }
-$("sheetConfirm").hidden = true;
-$("sheetDone").hidden = true;
-$("sheetPass").hidden = false;
 $("passInput").value = "";
 $("passErr").textContent = "";
 $("passTitle").textContent = t().passTitle;
 $("passHint").textContent = t().passHint;
 $("passOk").textContent = t().passOk;
 $("passCancel").textContent = t().cancel;
-$("scrim").hidden = false;
+$("passOverlay").hidden = false;
 setTimeout(function(){ $("passInput").focus(); }, 100);
 });
+function closePass(){ $("passOverlay").hidden = true; }
+$("passOverlay").addEventListener("click", function(e){ if (e.target === $("passOverlay")) closePass(); });
 $("passOk").addEventListener("click", function(){
 if ($("passInput").value.trim() === ADMIN_PASS){
+closePass();
 state.adminUnlocked = true;
-closeSheet();
 showAdmin();
 } else {
 $("passErr").textContent = t().passWrong;
@@ -836,7 +883,25 @@ $("passErr").textContent = t().passWrong;
 $("passInput").addEventListener("keydown", function(e){
 if (e.key === "Enter") $("passOk").click();
 });
-$("passCancel").addEventListener("click", closeSheet);
+$("passCancel").addEventListener("click", closePass);
+
+/* 削除は確認ダイアログを使わず、ボタン2回タップ方式にする */
+function armDelete(btn, label, fn){
+if (btn.getAttribute("data-armed") === "1"){
+btn.removeAttribute("data-armed");
+btn.textContent = label;
+fn();
+} else {
+btn.setAttribute("data-armed", "1");
+btn.textContent = t().confirmDelete;
+setTimeout(function(){
+if (btn.getAttribute("data-armed") === "1"){
+btn.removeAttribute("data-armed");
+btn.textContent = label;
+}
+}, 3000);
+}
+}
 
 function showAdmin(){
 state.view = "admin";
@@ -893,7 +958,7 @@ title.className = "iname";
 title.textContent = r.itemName + "（" + (SITES[r.site] ? SITES[r.site].name : r.site) + "）";
 var sub = document.createElement("div");
 sub.className = "std";
-sub.textContent = (r.createdAt || "") + (r.memo ? "　" + r.memo : "");
+sub.textContent = (r.datetime || "") + (r.memo ? "　" + r.memo : "");
 var chip = document.createElement("span");
 chip.className = "status-chip " + (r.status === "注文済み" ? "ordered" : "pending");
 chip.textContent = r.status === "注文済み" ? t().statusOrdered : t().statusPending;
@@ -913,8 +978,9 @@ var del = document.createElement("button");
 del.className = "mini-btn";
 del.textContent = t().del;
 del.addEventListener("click", function(){
-if (!confirm(t().del + "？")) return;
+armDelete(del, t().del, function(){
 apiCall({ action:"deleteRequest", id:r.id }, function(res){ if (res && res.ok) refreshApi(function(){ buildAdmin(); }); });
+});
 });
 acts.appendChild(del);
 row.appendChild(info); row.appendChild(acts);
@@ -933,7 +999,7 @@ title.className = "iname";
 title.textContent = a.name;
 var sub = document.createElement("div");
 sub.className = "std";
-sub.textContent = t().standard + " " + a.std + " " + a.unit + "　" + (a.site === "both" ? t().allSites : (SITES[a.site] ? SITES[a.site].name : a.site));
+sub.textContent = t().standard + " " + a.reorderPoint + " " + a.unit + "　" + (a.siteScope === "both" ? t().allSites : (SITES[a.siteScope] ? SITES[a.siteScope].name : a.siteScope));
 info.appendChild(title); info.appendChild(sub);
 var acts = document.createElement("div");
 acts.className = "req-acts";
@@ -941,8 +1007,9 @@ var del = document.createElement("button");
 del.className = "mini-btn";
 del.textContent = t().del;
 del.addEventListener("click", function(){
-if (!confirm(t().del + "？")) return;
-apiCall({ action:"deleteItem", id:a.id }, function(res){ if (res && res.ok) refreshApi(function(){ buildAdmin(); if (state.view === "list") buildItems(); }); });
+armDelete(del, t().del, function(){
+apiCall({ action:"deleteItem", key:a.key }, function(res){ if (res && res.ok) refreshApi(function(){ buildAdmin(); if (state.view === "list") buildItems(); }); });
+});
 });
 acts.appendChild(del);
 row.appendChild(info); row.appendChild(acts);
@@ -956,7 +1023,7 @@ var unit = $("addUnit").value;
 var std = parseInt($("addStd").value, 10) || 0;
 var site = $("addSite").value;
 if (!name) return;
-apiCall({ action:"addItem", name:name, unit:unit, std:std, site:site }, function(res){
+apiCall({ action:"addItem", name:name, unit:unit, reorder:std, siteScope:site }, function(res){
 if (res && res.ok){
 $("addName").value = "";
 refreshApi(function(){ buildAdmin(); });
@@ -1018,5 +1085,19 @@ refreshApi(function(){ if (state.view === "list") buildItems(); });
 })();
 
 </script>
+
+<!-- admin passcode (centered dialog) -->
+<div id="passOverlay" hidden>
+<div class="pass-card" role="dialog" aria-modal="true" aria-labelledby="passTitle">
+<h2 id="passTitle"></h2>
+<p id="passHint"></p>
+<input id="passInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+<p id="passErr"></p>
+<div class="actions">
+<button class="primary" id="passOk"></button>
+<button class="ghost" id="passCancel"></button>
+</div>
+</div>
+</div>
 </body>
 </html>
