@@ -132,6 +132,12 @@ display:inline-flex; align-items:center; gap:5px; margin-top:6px;
 font-size:11.5px; font-weight:700; color:var(--sub);
 }
 .item .mini-chip .dot{width:7px; height:7px; border-radius:50%; background:var(--accent);}
+.item .last-order{color:var(--sub); font-size:12.5px; margin-top:3px;}
+.std{overflow-wrap:anywhere;}
+.req .iname{overflow-wrap:anywhere;}
+.recent-title{font-size:18px; font-weight:800; margin:22px 0 10px;}
+#recentTitle[hidden], #recentList[hidden], #pendingCount[hidden]{display:none;}
+.pending-count{display:inline-block; font-size:14px; font-weight:800; color:#8a5a00; background:#fdf0d5; padding:6px 12px; border-radius:999px; margin:2px 0 4px;}
 .order-btn{
 flex:none; min-height:48px; min-width:84px; padding:12px 18px; border-radius:999px;
 background:var(--btn); color:var(--btn-ink); font-size:15.5px; font-weight:800;
@@ -303,6 +309,8 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <button id="switchBtn"></button>
 </div>
 <div class="items" id="items"></div>
+<h2 class="recent-title" id="recentTitle" hidden></h2>
+<div class="items" id="recentList" hidden></div>
 </section>
 
 <!-- admin view -->
@@ -314,6 +322,7 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <div class="admin-filter" id="adminFilter"></div>
 <div class="bulk-bar" id="bulkBar" hidden></div>
 <h2 id="reqTitle"></h2>
+<div class="pending-count" id="pendingCount" hidden></div>
 <div class="items" id="reqList"></div>
 <h2 id="addTitle"></h2>
 <div class="admin-form">
@@ -356,6 +365,7 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 </div>
 <h2 id="doneTitle"></h2>
 <p class="question" id="doneNote" style="font-weight:400; font-size:15.5px;"></p>
+<span class="status-chip pending" id="doneStatusChip"></span>
 <div class="actions">
 <button class="primary" id="backBtn"></button>
 <button class="ghost" id="againBtn"></button>
@@ -634,7 +644,13 @@ selectReq:"この注文を選択",
 confirmDelReqTitle:"注文を削除しますか？",
 confirmDelItemTitle:"品目を削除しますか？",
 confirmDelBulkTitle:"選択した注文を削除しますか？",
-confirmDelBulkMsg:"件の注文を削除します。"
+confirmDelBulkMsg:"件の注文を削除します。",
+recentTitle:"最近の注文",
+lastOrder:"前回注文",
+alreadyPending:"依頼中です",
+pendingCount:"依頼中",
+pendingCountSuffix:"件",
+addedEmpty:"追加した品目はありません"
 };
 Object.keys(EXTRA_JA).forEach(function(k){ T.ja[k] = EXTRA_JA[k]; });
 /* 完了メッセージはメール版の文言が他言語に残っているので、全言語を日本語版で上書き */
@@ -772,6 +788,23 @@ list.push({ key:"added:" + a.key, name:a.name, unit:a.unit, std:a.reorderPoint, 
 });
 return list;
 }
+/* ---------- recent orders helpers (staff view) ---------- */
+function shortOrderDate(dt){
+if (!dt || dt.length < 10) return "";
+return dt.substring(5,10).replace("-","/");
+}
+function lastOrderForItem(itemKey){
+var best = "";
+state.api.requests.forEach(function(r){
+if (r.site === state.site && r.itemKey === itemKey && r.datetime && r.datetime > best) best = r.datetime;
+});
+return best;
+}
+function hasPendingForItem(itemKey){
+return state.api.requests.some(function(r){
+return r.site === state.site && r.itemKey === itemKey && r.status !== "注文済み";
+});
+}
 function buildItems(){
 var box = $("items");
 box.innerHTML = "";
@@ -805,11 +838,26 @@ name.textContent = itemName(item);
 var std = document.createElement("div");
 std.className = "std";
 std.textContent = stdText(item);
+var lastOrd = lastOrderForItem(item.key);
+var lastEl = null;
+if (lastOrd){
+lastEl = document.createElement("div");
+lastEl.className = "last-order";
+lastEl.textContent = t().lastOrder + " " + shortOrderDate(lastOrd);
+}
 var chip = document.createElement("span");
 chip.className = "mini-chip";
 chip.innerHTML = '<span class="dot"></span>';
 chip.appendChild(document.createTextNode(SITES[state.site].name));
-meta.appendChild(name); meta.appendChild(std); meta.appendChild(chip);
+meta.appendChild(name); meta.appendChild(std);
+if (lastEl) meta.appendChild(lastEl);
+meta.appendChild(chip);
+if (hasPendingForItem(item.key)){
+var pendChip = document.createElement("span");
+pendChip.className = "status-chip pending";
+pendChip.textContent = t().alreadyPending;
+meta.appendChild(pendChip);
+}
 
 var order = document.createElement("button");
 order.className = "order-btn";
@@ -817,6 +865,35 @@ order.textContent = t().order;
 order.addEventListener("click", function(){ openConfirm(item);});
 
 row.appendChild(meta); row.appendChild(order);
+box.appendChild(row);
+});
+buildRecentOrders();
+}
+
+/* ---------- recent orders (staff view) ---------- */
+function buildRecentOrders(){
+var title = $("recentTitle"), box = $("recentList");
+var reqs = state.api.requests.filter(function(r){ return r.site === state.site; }).slice(0,5);
+if (!state.apiLoaded || !reqs.length){ title.hidden = true; box.hidden = true; box.innerHTML = ""; return; }
+title.hidden = false; box.hidden = false;
+title.textContent = t().recentTitle;
+box.innerHTML = "";
+reqs.forEach(function(r){
+var row = document.createElement("div");
+row.className = "req";
+var info = document.createElement("div");
+info.className = "meta";
+var name = document.createElement("div");
+name.className = "iname";
+name.textContent = r.itemName;
+var sub = document.createElement("div");
+sub.className = "std";
+sub.textContent = (r.datetime || "") + (r.memo ? "　" + r.memo : "");
+var chip = document.createElement("span");
+chip.className = "status-chip " + (r.status === "注文済み" ? "ordered" : "pending");
+chip.textContent = r.status === "注文済み" ? t().statusOrdered : t().statusPending;
+info.appendChild(name); info.appendChild(sub); info.appendChild(chip);
+row.appendChild(info);
 box.appendChild(row);
 });
 }
@@ -864,9 +941,10 @@ $("sheetConfirm").hidden = true;
 $("sheetDone").hidden = false;
 $("doneTitle").textContent = t().doneTitle;
 $("doneNote").textContent = t().doneNote;
+$("doneStatusChip").textContent = t().statusPending;
 $("backBtn").textContent = t().back;
 $("againBtn").hidden = true;
-refreshApi();
+refreshApi(function(){ if (state.view === "list") buildItems(); });
 } else {
 btn.textContent = t().sendBtn;
 alert(t().loadErr);
@@ -977,6 +1055,10 @@ box.innerHTML = "";
 var reqs = state.api.requests.filter(function(r){
 return state.adminSite === "all" || r.site === state.adminSite;
 });
+var pendN = reqs.filter(function(r){ return r.status !== "注文済み"; }).length;
+var pc = $("pendingCount");
+if (pendN > 0){ pc.hidden = false; pc.textContent = t().pendingCount + " " + pendN + t().pendingCountSuffix; }
+else { pc.hidden = true; pc.textContent = ""; }
 if (!reqs.length){
 var e = document.createElement("div");
 e.className = "empty";
@@ -1044,6 +1126,12 @@ box.appendChild(row);
 
 var abox = $("addedList");
 abox.innerHTML = "";
+if (!state.api.addedItems.length){
+var ae = document.createElement("div");
+ae.className = "empty";
+ae.textContent = state.apiLoaded ? t().addedEmpty : t().loading;
+abox.appendChild(ae);
+}
 state.api.addedItems.forEach(function(a){
 var row = document.createElement("div");
 row.className = "req";
