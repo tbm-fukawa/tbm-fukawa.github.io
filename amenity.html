@@ -387,13 +387,7 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <span class="status-chip pending" id="doneStatusChip"></span>
 <div class="actions">
 <button class="primary" id="backBtn"></button>
-<button class="ghost" id="againBtn"></button>
 </div>
-</div>
-</div>
-</div>
-
-
 </div>
 </div>
 </div>
@@ -698,6 +692,7 @@ passOk:"開く",
 adminTitle:"管理者",
 reqTitle:"注文一覧",
 reqEmpty:"注文はありません",
+listEmpty:"品目がありません",
 loading:"読み込み中…",
 statusPending:"注文依頼中",
 statusOrdered:"注文済み",
@@ -715,6 +710,7 @@ allSites:"両方",
 backToChoose:"拠点選択に戻る",
 sending:"送信中…",
 loadErr:"注文一覧を読み込めませんでした",
+sendErr:"注文を送信できませんでした",
 edit:"編集",
 editReqTitle:"注文を編集",
 editItemTitle:"品目を編集",
@@ -755,6 +751,7 @@ photoUploading:"アップロード中…",
 photoUploadingSave:"写真をアップロード中です",
 photoUploaded:"写真をアップロードしました",
 photoFailed:"写真をアップロードできませんでした",
+photoDelFailed:"写真を削除できませんでした",
 photoVerifying:"確認中…",
 photoSending:"送信中…",
 photoSaving:"保存中…",
@@ -836,20 +833,32 @@ document.body.appendChild(s);
 setTimeout(function(){ finish({ ok:false, error:"timeout" }); }, timeoutMs || 20000);
 }
 var _listSeq = 0;
-function refreshApi(cb){
-var seq = ++_listSeq;
-apiCall({ action:"list" }, function(res){
-/* 古いlist応答が後から来て新しい状態を上書きしないよう、最新の取得だけを反映する */
-if (res && res.ok && seq === _listSeq){
+/* list応答を state とキャッシュに反映する。書き込みの確認で得た新しい応答は
+   ここを通して必ずキャッシュに書く（削除直後の再読み込みで古い写真が出ないように）。 */
+function applyListResponse(res){
 state.apiLoaded = true;
+state.apiLoadFailed = false;
 state.api.requests = res.requests || [];
 state.api.addedItems = res.addedItems || [];
 state.api.overrides = res.overrides || [];
 state.api.sitePhotos = res.sitePhotos || { noie:"", folq:"" };
 saveListCache(res);
 }
+/* opts.timeoutMs: list取得の制限時間（省略時20秒）。コールドスタートでは20秒で
+   足りないことがあるので、書き込みの確認では長めに取る。
+   opts.forceApply: true のときは _listSeq ガードを越えて応答を反映する。
+   書き込み完了後に発行した取得の応答は、その書き込み後の状態そのものなので、
+   古い取得の応答と混ざっても上書きされない（古い取得は seq が小さく破棄される）。 */
+function refreshApi(cb, opts){
+var o = opts || {};
+var seq = ++_listSeq;
+apiCall({ action:"list" }, function(res){
+/* 古いlist応答が後から来て新しい状態を上書きしないよう、最新の取得だけを反映する */
+if (res && res.ok && (seq === _listSeq || o.forceApply)){
+applyListResponse(res);
+}
 if (cb) cb(res);
-});
+}, o.timeoutMs);
 }
 /* ---------- list cache (localStorage) ---------- */
 /* 開いた瞬間に前回の一覧を即表示し、裏で新しいlistを取って差し替える。
@@ -885,16 +894,23 @@ sitePhotos: data.sitePhotos || { noie:"", folq:"" }
 }));
 } catch (e){ /* 保存できない環境では表示だけ諦める */ }
 }
-/* listを再取得して変更が反映されたか確認する。まだなら5秒後に1回だけ再取得する */
+/* listを再取得して、応答そのもので変更が反映されたか確認する。まだなら5秒後に1回だけ再取得する。
+   checkFn は応答を受け取って判定すること。楽観的なローカル状態で判定してはいけない。
+   （削除直後はローカルが既に空なので、取得がタイムアウトしても成功に見えてしまい、
+   キャッシュに削除前の写真が残って再読み込みで復活する）。
+   確認の取得は長めの制限時間（90秒）で、応答は state とキャッシュに必ず反映する。 */
 function verifyListChange(checkFn, cb){
-refreshApi(function(){
-if (checkFn()){ buildAdmin(); buildChoosePhotos(); if (state.view === "list") buildItems(); if (cb) cb(true); return; }
-setTimeout(function(){
-refreshApi(function(){
-var ok = !!checkFn();
+function once(done){
+refreshApi(function(res){
+var ok = !!(res && res.ok && checkFn(res));
 buildAdmin(); buildChoosePhotos(); if (state.view === "list") buildItems();
-if (cb) cb(ok);
-});
+done(ok);
+}, { timeoutMs: 90000, forceApply: true });
+}
+once(function(ok){
+if (ok){ if (cb) cb(true); return; }
+setTimeout(function(){
+once(function(ok2){ if (cb) cb(ok2); });
 }, 5000);
 });
 }
@@ -1025,6 +1041,23 @@ return r.site === state.site && r.itemKey === itemKey && r.status !== "注文済
 function buildItems(){
 var box = $("items");
 box.innerHTML = "";
+/* APIが遅い・落ちているときも真っ白にしない。何が起きているか分かる文言を出す */
+if (!state.apiLoaded){
+var l = document.createElement("div");
+l.className = "empty";
+l.textContent = state.apiLoadFailed ? t().loadErr : t().loading;
+box.appendChild(l);
+buildRecentOrders();
+return;
+}
+if (!allItems().length){
+var e = document.createElement("div");
+e.className = "empty";
+e.textContent = t().listEmpty;
+box.appendChild(e);
+buildRecentOrders();
+return;
+}
 allItems().forEach(function(item){
 var row = document.createElement("div");
 row.className = "item";
@@ -1140,6 +1173,7 @@ $("memoLabel").textContent = t().noteLabel;
 $("memo").value = "";
 $("memo").placeholder = t().notePlaceholder;
 $("mailNote").textContent = t().sendNote;
+$("mailNote").style.color = "";
 $("mailBtn").textContent = t().sendBtn;
 $("cancelBtn").textContent = t().cancel;
 $("scrim").hidden = false;
@@ -1164,11 +1198,11 @@ $("doneTitle").textContent = t().doneTitle;
 $("doneNote").textContent = t().doneNote;
 $("doneStatusChip").textContent = t().statusPending;
 $("backBtn").textContent = t().back;
-$("againBtn").hidden = true;
-refreshApi(function(){ if (state.view === "list") buildItems(); });
+refreshApi(function(){ if (state.view === "list") buildItems(); }, { timeoutMs: 90000 });
 } else {
 btn.textContent = t().sendBtn;
-alert(t().loadErr);
+$("mailNote").textContent = t().sendErr;
+$("mailNote").style.color = "#c0392b";
 }
 });
 });
@@ -1221,7 +1255,7 @@ function refreshSoon(){
 if (_refreshTimer) clearTimeout(_refreshTimer);
 _refreshTimer = setTimeout(function(){
 _refreshTimer = null;
-refreshApi(function(){ buildAdmin(); if (state.view === "list") buildItems(); });
+refreshApi(function(){ buildAdmin(); if (state.view === "list") buildItems(); }, { timeoutMs: 90000 });
 }, 4000);
 }
 
@@ -1314,6 +1348,13 @@ var chip = document.createElement("span");
 chip.className = "status-chip " + (r.status === "注文済み" ? "ordered" : "pending");
 chip.textContent = r.status === "注文済み" ? t().statusOrdered : t().statusPending;
 info.appendChild(title); info.appendChild(sub); info.appendChild(chip);
+/* 行の文字部分をタップしても選択できる（26pxのチェックボックスだけだと押しにくい） */
+info.style.cursor = "pointer";
+info.addEventListener("click", function(){
+chk.checked = !chk.checked;
+if (chk.checked) state.selected[r.id] = true; else delete state.selected[r.id];
+updateBulkBar();
+});
 var acts = document.createElement("div");
 acts.className = "req-acts";
 if (r.status !== "注文済み"){
@@ -1612,7 +1653,7 @@ refreshApi(function(res){
 var pk = photoKeyFromListData(res, key);
 if (pk && (!fileId || pk === fileId)){ buildAdmin(); buildChoosePhotos(); if (state.view === "list") buildItems(); done(true); return; }
 done(false);
-});
+}, { timeoutMs: 90000, forceApply: true });
 }
 checkOnce(function(ok){
 if (ok){ cb(true); return; }
@@ -1752,6 +1793,7 @@ statusEl.textContent = stage === "chunk" ? t().photoSending : stage === "finish"
 });
 delBtn.addEventListener("click", function(){
 openDeleteConfirm(t().confirmDelPhotoTitle, photo.name, t().del, function(){
+var prevPhotoKey = photo.photoKey || "";
 hasPhoto = false;
 currentPhotoKey = "";
 photo.photoKey = "";
@@ -1761,7 +1803,34 @@ statusEl.textContent = "";
 if (photo.onLocalClear) photo.onLocalClear();
 buildAdmin();
 apiCall({ action:"deletePhoto", key:photo.key }, function(res){
-verifyListChange(function(){ return savedPhotoKeyFor(photo.key) === ""; });
+if (!res || !res.ok){
+/* サーバーでの削除に失敗したので、表示もキャッシュも変えずに元に戻す */
+photo.photoKey = prevPhotoKey;
+currentPhotoKey = prevPhotoKey;
+hasPhoto = !!prevPhotoKey;
+showPreview(prevPhotoKey ? photoUrlFor({ photoKey: prevPhotoKey }) : "");
+refreshPhotoButtons();
+statusEl.textContent = t().photoDelFailed;
+var sm = photo.key.match(/^site-(noie|folq)$/);
+if (sm){
+if (!state.api.sitePhotos) state.api.sitePhotos = { noie:"", folq:"" };
+state.api.sitePhotos[sm[1]] = prevPhotoKey;
+} else if (/^(noie|folq)\d+$/.test(photo.key)){
+var ov = overrideFor(photo.key);
+if (ov) ov.photoKey = prevPhotoKey;
+} else {
+state.api.addedItems.forEach(function(a){ if (a.key === photo.key) a.photoKey = prevPhotoKey; });
+}
+buildAdmin(); buildChoosePhotos(); if (state.view === "list") buildItems();
+return;
+}
+verifyListChange(function(res2){ return photoKeyFromListData(res2, photo.key) === ""; }, function(ok){
+if (!ok){
+/* 確認が取れなかった。サーバー側の削除は成功しているはずなので、
+   表示をサーバーの状態に合わせ直す（キャッシュは新しい応答でのみ更新される） */
+refreshApi(function(){ buildAdmin(); buildChoosePhotos(); if (state.view === "list") buildItems(); });
+}
+});
 });
 });
 });
@@ -1922,10 +1991,22 @@ apiCall({ action:"setOverride", key:it.key, name:vals.fName, unit:vals.fUnit, re
 refreshSoon();
 });
 }, hasOv ? function(){
+var removedOv = overrideFor(it.key);
 state.api.overrides = state.api.overrides.filter(function(o){ return o.key !== it.key; });
 buildAdmin(); if (state.view === "list") buildItems();
 apiCall({ action:"clearOverride", key:it.key }, function(res){
-verifyListChange(function(){ return !overrideFor(it.key); });
+if (!res || !res.ok){
+/* サーバーでの取り消しに失敗したので表示を元に戻す */
+if (removedOv) state.api.overrides.push(removedOv);
+buildAdmin(); if (state.view === "list") buildItems();
+return;
+}
+verifyListChange(function(res2){
+if (!res2 || !res2.ok) return false;
+var gone = true;
+(res2.overrides || []).forEach(function(o){ if (o.key === it.key) gone = false; });
+return gone;
+});
 });
 } : null, { key:it.key, photoKey:it.photoKey || "", name:it.name,
 meta:function(){ return { name:$("fName").value, unit:$("fUnit").value, reorder:$("fStd").value, siteScope:$("fScope").value }; },
@@ -1996,6 +2077,24 @@ $("memo").value = memo;
 }
 
 /* initial language from the phone's setting, falling back to Japanese */
+/* 初回：キャッシュを即表示し、裏で新しいlistを取る。コールドスタートで間に合わない
+   ことがあるので、長めの制限時間で、失敗したら5秒後に1回だけ再取得する。
+   （キャッシュが古いままだと、削除した写真が再読み込み後も残って見える） */
+function initialListLoad(){
+refreshApi(function(res){
+buildChoosePhotos(); if (state.view === "list") buildItems();
+if (!res || !res.ok){
+setTimeout(function(){
+refreshApi(function(res2){
+if (!res2 || !res2.ok){ state.apiLoadFailed = true; }
+buildChoosePhotos(); if (state.view === "list") buildItems();
+}, { timeoutMs: 90000 });
+}, 5000);
+}
+}, { timeoutMs: 90000 });
+}
+
+/* initial language from the phone's setting, falling back to Japanese */
 (function(){
 var nav = (navigator.language || "ja").toLowerCase();
 var map = { ja:"ja", zh:"zh", vi:"vi", tl:"tl", fil:"tl", ne:"ne", th:"th"};
@@ -2003,11 +2102,9 @@ var code = map[nav.split("-")[0]];
 if (code) state.lang = code;
 applyCachedList();
 render();
-refreshApi(function(){ buildChoosePhotos(); if (state.view === "list") buildItems(); });
+initialListLoad();
 })();
 
 </script>
-
-</div>
 </body>
 </html>
