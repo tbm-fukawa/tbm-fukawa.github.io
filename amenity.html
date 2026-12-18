@@ -748,6 +748,7 @@ photoNone:"写真なし",
 photoUploading:"アップロード中…",
 photoUploaded:"写真をアップロードしました",
 photoFailed:"写真をアップロードできませんでした",
+photoVerifying:"確認中…",
 confirmDelPhotoTitle:"写真を削除しますか？"
 };
 Object.keys(EXTRA_JA).forEach(function(k){ T.ja[k] = EXTRA_JA[k]; });
@@ -817,15 +818,31 @@ s.onerror = function(){ finish({ ok:false, error:"network" }); };
 document.body.appendChild(s);
 setTimeout(function(){ finish({ ok:false, error:"timeout" }); }, 20000);
 }
+var _listSeq = 0;
 function refreshApi(cb){
+var seq = ++_listSeq;
 apiCall({ action:"list" }, function(res){
-if (res && res.ok){
+/* 古いlist応答が後から来て新しい状態を上書きしないよう、最新の取得だけを反映する */
+if (res && res.ok && seq === _listSeq){
 state.apiLoaded = true;
 state.api.requests = res.requests || [];
 state.api.addedItems = res.addedItems || [];
 state.api.overrides = res.overrides || [];
 }
 if (cb) cb(res);
+});
+}
+/* listを再取得して変更が反映されたか確認する。まだなら5秒後に1回だけ再取得する */
+function verifyListChange(checkFn, cb){
+refreshApi(function(){
+if (checkFn()){ buildAdmin(); if (state.view === "list") buildItems(); if (cb) cb(true); return; }
+setTimeout(function(){
+refreshApi(function(){
+var ok = !!checkFn();
+buildAdmin(); if (state.view === "list") buildItems();
+if (cb) cb(ok);
+});
+}, 5000);
 });
 }
 
@@ -1377,7 +1394,7 @@ clear.addEventListener("click", function(){ state.selected = {}; buildAdmin(); }
 bar.appendChild(clear);
 }
 
-/* ---------- photo upload (POST, no-cors) ---------- */
+/* ---------- photo upload (chunked JSONP) ---------- */
 function shrinkImageFile(file, cb){
 var reader = new FileReader();
 reader.onload = function(){
@@ -1406,14 +1423,72 @@ img.src = reader.result;
 reader.onerror = function(){ cb(null); };
 reader.readAsDataURL(file);
 }
-function postPhotoUpload(payload, cb){
-var done = false;
-function fin(ok){ if (done) return; done = true; cb(ok); }
-try {
-fetch(API_URL, { method:"POST", mode:"no-cors", headers:{ "Content-Type":"text/plain" }, body: JSON.stringify(payload) })
-.then(function(){ fin(true); }, function(){ fin(false); });
-} catch(e){ fin(false); }
-setTimeout(function(){ fin(true); }, 20000);
+/* ---------- photo upload (chunked JSONP) ---------- */
+/* no-cors POSTは302リダイレクトでボディが落ちて届かないため使わない。
+   縮小JPEGのbase64を約4000文字ずつJSONPで送り、finishで組み立てて保存する。
+   成功は finish の ok と、その後の list での photoKey 確認の両方で判定する。
+   確認できない場合はアップロード全体を1回だけ再試行する。 */
+function makePhotoUploadId(){
+return "U" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+}
+function uploadPhotoInChunks(uploadId, key, meta, b64, cb){
+var CHUNK = 4000;
+var total = Math.ceil(b64.length / CHUNK);
+var i = 0;
+function next(){
+if (i >= total){ finishStep(); return; }
+var chunk = b64.slice(i * CHUNK, (i + 1) * CHUNK);
+var idx = i; i++;
+apiCall({ action:"uploadPhotoChunk", uploadId:uploadId, index:idx, chunk:chunk }, function(res){
+if (!res || !res.ok){ cb({ ok:false, error:(res && res.error) || "chunk" }); return; }
+next();
+});
+}
+function finishStep(){
+apiCall({ action:"finishPhotoUpload", uploadId:uploadId, key:key, name:meta.name, unit:meta.unit, reorder:meta.reorder, siteScope:meta.siteScope, mime:"image/jpeg" }, function(res){
+cb(res || { ok:false, error:"finish" });
+});
+}
+next();
+}
+function savedPhotoKeyFor(key){
+if (/^(noie|folq)\d+$/.test(key)){
+var o = overrideFor(key);
+return o ? (o.photoKey || "") : "";
+}
+var found = "";
+state.api.addedItems.forEach(function(a){ if (a.key === key) found = a.photoKey || ""; });
+return found;
+}
+function verifyPhotoSaved(key, fileId, cb){
+refreshApi(function(){
+var pk = savedPhotoKeyFor(key);
+if (pk && (!fileId || pk === fileId)){ buildAdmin(); if (state.view === "list") buildItems(); cb(true); return; }
+setTimeout(function(){
+refreshApi(function(){
+var pk2 = savedPhotoKeyFor(key);
+var ok2 = !!(pk2 && (!fileId || pk2 === fileId));
+buildAdmin(); if (state.view === "list") buildItems();
+cb(ok2);
+});
+}, 5000);
+});
+}
+function uploadPhotoWithRetry(key, meta, b64, cb){
+var attempt = 0;
+function tryOnce(){
+attempt++;
+var uploadId = makePhotoUploadId();
+uploadPhotoInChunks(uploadId, key, meta, b64, function(res){
+if (!res || !res.ok){ if (attempt < 2){ tryOnce(); } else { cb({ ok:false }); } return; }
+verifyPhotoSaved(key, res.fileId, function(verified){
+if (verified){ cb({ ok:true, fileId:res.fileId }); }
+else if (attempt < 2){ tryOnce(); }
+else { cb({ ok:false }); }
+});
+});
+}
+tryOnce();
 }
 function buildPhotoEditBlock(box, photo){
 var wrap = document.createElement("div");
@@ -1453,6 +1528,7 @@ fileInput.style.display = "none";
 var statusEl = document.createElement("div");
 statusEl.className = "photo-status";
 var hasPhoto = !!photo.photoKey;
+var currentPhotoKey = photo.photoKey || "";
 function refreshPhotoButtons(){
 pickBtn.textContent = hasPhoto ? t().photoChange : t().photoAdd;
 delBtn.style.display = hasPhoto ? "" : "none";
@@ -1466,29 +1542,46 @@ if (!f) return;
 statusEl.textContent = t().photoUploading;
 shrinkImageFile(f, function(res){
 if (!res){ statusEl.textContent = t().photoFailed; return; }
+var b64 = (res.dataUrl.split(",")[1] || "");
+if (!b64 || b64.length > 280000){ statusEl.textContent = t().photoFailed; return; }
 showPreview(res.dataUrl);
 var meta = photo.meta();
-var b64 = (res.dataUrl.split(",")[1] || "");
-postPhotoUpload({ action:"uploadPhoto", key:photo.key, name:meta.name, unit:meta.unit, reorder:meta.reorder, siteScope:meta.siteScope, mime:"image/jpeg", data:b64 }, function(ok){
-if (!ok){ statusEl.textContent = t().photoFailed; return; }
+statusEl.textContent = t().photoVerifying;
+uploadPhotoWithRetry(photo.key, meta, b64, function(out){
+if (!out || !out.ok){
+showPreview(currentPhotoKey ? photoUrlFor({ photoKey: currentPhotoKey }) : "");
+statusEl.textContent = t().photoFailed;
+return;
+}
+currentPhotoKey = out.fileId;
+photo.photoKey = out.fileId;
+/* ローカル状態にも写真を反映（この後の保存時の楽観的更新で消えないように） */
+if (/^(noie|folq)\d+$/.test(photo.key)){
+var ov = overrideFor(photo.key);
+if (ov){ ov.photoKey = out.fileId; }
+else { state.api.overrides.push({ key:photo.key, name:meta.name, unit:meta.unit, reorderPoint:Number(meta.reorder || 0), siteScope:meta.siteScope, updatedAt:"", photoKey:out.fileId }); }
+} else {
+state.api.addedItems.forEach(function(a){ if (a.key === photo.key) a.photoKey = out.fileId; });
+}
 statusEl.textContent = t().photoUploaded;
 hasPhoto = true;
 refreshPhotoButtons();
-setTimeout(function(){
-refreshApi(function(){ buildAdmin(); if (state.view === "list") buildItems(); });
-}, 3000);
 });
 });
 });
 delBtn.addEventListener("click", function(){
 openDeleteConfirm(t().confirmDelPhotoTitle, photo.name, t().del, function(){
 hasPhoto = false;
+currentPhotoKey = "";
+photo.photoKey = "";
 showPreview("");
 refreshPhotoButtons();
 statusEl.textContent = "";
 if (photo.onLocalClear) photo.onLocalClear();
 buildAdmin();
-apiCall({ action:"deletePhoto", key:photo.key }, function(res){ refreshSoon(); });
+apiCall({ action:"deletePhoto", key:photo.key }, function(res){
+verifyListChange(function(){ return savedPhotoKeyFor(photo.key) === ""; });
+});
 });
 });
 btns.appendChild(pickBtn); btns.appendChild(delBtn);
@@ -1639,7 +1732,7 @@ openEditDialog(t().editItemTitle, [
 { id:"fStd", label:t().stdLbl, type:"number", value:String(it.std), inputmode:"numeric" },
 { id:"fScope", label:t().siteScopeLbl, type:"select", value:it.siteScope, options:[["both", t().allSites],["noie", SITES.noie.name],["folq", SITES.folq.name]] }
 ], function(vals){
-var ov = { key:it.key, name:vals.fName, unit:vals.fUnit, reorderPoint:Number(vals.fStd || 0), siteScope:vals.fScope, updatedAt:"" };
+var ov = { key:it.key, name:vals.fName, unit:vals.fUnit, reorderPoint:Number(vals.fStd || 0), siteScope:vals.fScope, updatedAt:"", photoKey:savedPhotoKeyFor(it.key) };
 var found = false;
 state.api.overrides = state.api.overrides.map(function(o){ if (o.key === it.key){ found = true; return ov; } return o; });
 if (!found) state.api.overrides.push(ov);
@@ -1650,7 +1743,9 @@ refreshSoon();
 }, hasOv ? function(){
 state.api.overrides = state.api.overrides.filter(function(o){ return o.key !== it.key; });
 buildAdmin(); if (state.view === "list") buildItems();
-apiCall({ action:"clearOverride", key:it.key }, function(res){ refreshSoon(); });
+apiCall({ action:"clearOverride", key:it.key }, function(res){
+verifyListChange(function(){ return !overrideFor(it.key); });
+});
 } : null, { key:it.key, photoKey:it.photoKey || "", name:it.name,
 meta:function(){ return { name:$("fName").value, unit:$("fUnit").value, reorder:$("fStd").value, siteScope:$("fScope").value }; },
 onLocalClear:function(){ state.api.overrides.forEach(function(o){ if (o.key === it.key) o.photoKey = ""; }); } });
