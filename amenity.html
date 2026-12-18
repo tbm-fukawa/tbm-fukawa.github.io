@@ -756,6 +756,7 @@ photoDeletingSave:"写真を削除中です",
 photoUploaded:"写真をアップロードしました",
 photoFailed:"写真をアップロードできませんでした",
 photoDelFailed:"写真を削除できませんでした",
+photoDeleted:"写真を削除しました",
 photoVerifying:"確認中…",
 photoSending:"送信中…",
 photoSaving:"保存中…",
@@ -2028,6 +2029,7 @@ return;
 }
 /* サーバーで削除が成功した時点で、キャッシュからも写真を即座に消す。
    list再取得の応答を待っている間に再読み込みしても、削除した写真が出ないようにする。 */
+statusEl.textContent = t().photoDeleted;
 mutateListCache(function(d){
 var sm2 = photo.key.match(/^site-(noie|folq)$/);
 if (sm2){ if (d.sitePhotos) d.sitePhotos[sm2[1]] = ""; return; }
