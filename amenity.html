@@ -241,6 +241,15 @@ background:#fff; color:#111; font-weight:800; font-size:15px;
 .admin-form label{font-size:14px; font-weight:700; display:flex; flex-direction:column; gap:6px;}
 .admin-form input, .admin-form select{min-height:52px; padding:11px 13px; border:1.5px solid var(--line); border-radius:12px; background:var(--bg); color:var(--ink); font:inherit; font-size:16px;}
 .photo-ph{flex:none; width:48px; height:48px; border-radius:12px; background:var(--chip); display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:800; color:var(--sub);}
+.req .admin-thumb{flex:none; width:48px; height:48px; border-radius:12px; object-fit:cover;}
+/* ---------- edit dialog: photo ---------- */
+.photo-edit{margin-top:14px; border-top:1px solid var(--line); padding-top:14px;}
+.photo-edit .photo-label{font-size:14px; font-weight:700;}
+.photo-edit .photo-preview{width:96px; height:96px; border-radius:14px; overflow:hidden; background:var(--chip); margin-top:8px; display:flex; align-items:center; justify-content:center; color:var(--sub); font-size:13.5px; font-weight:700;}
+.photo-edit .photo-preview img{width:100%; height:100%; object-fit:cover; display:block;}
+.photo-edit .photo-preview .photo-ph{width:100%; height:100%; border-radius:0;}
+.photo-edit .photo-btns{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+.photo-edit .photo-status{font-size:13.5px; color:var(--sub); min-height:18px; margin-top:8px;}
 #passInput{width:100%; min-height:56px; padding:13px 14px; border:1.5px solid var(--line); border-radius:14px; background:var(--bg); color:var(--ink); font:inherit; font-size:20px; text-align:center; letter-spacing:.5em;}
 #passErr{color:#c0392b; font-size:14px; min-height:20px; margin:10px 0 0;}
 
@@ -557,9 +566,6 @@ var ITEMS = [
 { key:"folq45", name:"サニタリー用ゴミ袋", unit:"袋", std:1, site:"folq" }
 ];
 
-/* 写真なし（2026-12-18 全面入れ替えで旧14品目の写真は削除。プレースホルダ表示） */
-var PHOTOS = {};
-
 var LANGS = [
 { code:"ja", label:"日本語"},
 { code:"zh", label:"中文"},
@@ -733,7 +739,16 @@ pendingCountSuffix:"件",
 addedEmpty:"追加した品目はありません",
 origTitle:"元の品目",
 resetBtn:"元に戻す",
-overriddenMark:"変更済み"
+overriddenMark:"変更済み",
+photoLabel:"写真",
+photoAdd:"写真を追加",
+photoChange:"写真を変更",
+photoDelete:"写真を削除",
+photoNone:"写真なし",
+photoUploading:"アップロード中…",
+photoUploaded:"写真をアップロードしました",
+photoFailed:"写真をアップロードできませんでした",
+confirmDelPhotoTitle:"写真を削除しますか？"
 };
 Object.keys(EXTRA_JA).forEach(function(k){ T.ja[k] = EXTRA_JA[k]; });
 /* 完了メッセージはメール版の文言が他言語に残っているので、全言語を日本語版で上書き */
@@ -759,6 +774,19 @@ if (state.lang === "ja") return item.unit;
 return (UNIT_NAMES[item.unit] && UNIT_NAMES[item.unit][state.lang]) || item.unit;
 }
 function stdText(item){ return t().standard + " " + item.std + " " + unitName(item);}
+
+/* ---------- photos (Drive thumbnails) ---------- */
+function driveThumbUrl(fileId, size){ return "https://drive.google.com/thumbnail?id=" + encodeURIComponent(fileId) + "&sz=w" + (size || 200); }
+function photoUrlFor(item, size){
+if (!item || !item.photoKey) return "";
+return driveThumbUrl(item.photoKey, size);
+}
+function photoPlaceholderEl(label){
+var ph = document.createElement("div");
+ph.className = "photo-ph";
+ph.textContent = (label || "").charAt(0);
+return ph;
+}
 
 /* ---------- API (JSONP) ---------- */
 state.view = "choose";
@@ -873,8 +901,8 @@ return found;
 }
 function effectiveBuiltin(base){
 var o = overrideFor(base.key);
-if (!o) return { key:base.key, name:base.name, unit:base.unit, std:base.std, siteScope:base.site, overridden:false };
-return { key:base.key, name:o.name, unit:o.unit, std:o.reorderPoint, siteScope:o.siteScope || "both", overridden:true };
+if (!o) return { key:base.key, name:base.name, unit:base.unit, std:base.std, siteScope:base.site, overridden:false, photoKey:"" };
+return { key:base.key, name:o.name, unit:o.unit, std:o.reorderPoint, siteScope:o.siteScope || "both", overridden:true, photoKey:o.photoKey || "" };
 }
 function allItems(){
 var list = [];
@@ -884,7 +912,7 @@ if (it.siteScope === "both" || it.siteScope === state.site) list.push(it);
 });
 state.api.addedItems.forEach(function(a){
 if (a.siteScope === "both" || a.siteScope === state.site){
-list.push({ key:"added:" + a.key, name:a.name, unit:a.unit, std:a.reorderPoint, added:true });
+list.push({ key:"added:" + a.key, name:a.name, unit:a.unit, std:a.reorderPoint, added:true, photoKey:a.photoKey || "" });
 }
 });
 return list;
@@ -913,22 +941,21 @@ allItems().forEach(function(item){
 var row = document.createElement("div");
 row.className = "item";
 
-if (PHOTOS[item.key]){
+var thumbUrl = photoUrlFor(item);
+if (thumbUrl){
 var photoBtn = document.createElement("button");
 photoBtn.className = "photo-btn";
 photoBtn.setAttribute("aria-label", itemName(item));
 var img = document.createElement("img");
-img.src = PHOTOS[item.key];
+img.src = thumbUrl;
 img.alt = itemName(item);
 img.loading = "lazy";
+img.onerror = function(){ photoBtn.replaceWith(photoPlaceholderEl(itemName(item))); };
 photoBtn.appendChild(img);
 photoBtn.addEventListener("click", function(){ openLightbox(item);});
 row.appendChild(photoBtn);
 } else {
-var ph = document.createElement("div");
-ph.className = "photo-ph";
-ph.textContent = itemName(item).charAt(0);
-row.appendChild(ph);
+row.appendChild(photoPlaceholderEl(itemName(item)));
 }
 
 var meta = document.createElement("div");
@@ -1007,10 +1034,12 @@ function openConfirm(item){
 state.item = item;
 $("sheetConfirm").hidden = false;
 $("sheetDone").hidden = true;
-if (PHOTOS[item.key]){
+var sheetUrl = photoUrlFor(item);
+if (sheetUrl){
 $("sheetPhotoBtn").style.display = "";
-$("sheetPhoto").src = PHOTOS[item.key];
+$("sheetPhoto").src = sheetUrl;
 $("sheetPhoto").alt = itemName(item);
+$("sheetPhoto").onerror = function(){ $("sheetPhotoBtn").style.display = "none"; };
 $("sheetPhotoBtn").setAttribute("aria-label", itemName(item));
 } else {
 $("sheetPhotoBtn").style.display = "none";
@@ -1059,9 +1088,11 @@ $("backBtn").addEventListener("click", closeSheet);
 
 /* ---------- lightbox ---------- */
 function openLightbox(item){
-if (!PHOTOS[item.key]) return;
-$("lightboxImg").src = PHOTOS[item.key];
+var u = photoUrlFor(item, 1000);
+if (!u) return;
+$("lightboxImg").src = u;
 $("lightboxImg").alt = itemName(item);
+$("lightboxImg").onerror = function(){ $("lightbox").hidden = true; };
 $("lightboxCap").textContent = itemName(item) + "　" + stdText(item);
 $("lightboxClose").textContent = t().close;
 $("lightbox").hidden = false;
@@ -1240,6 +1271,17 @@ abox.appendChild(ae);
 state.api.addedItems.forEach(function(a){
 var row = document.createElement("div");
 row.className = "req";
+var atu = photoUrlFor(a);
+if (atu){
+var atim = document.createElement("img");
+atim.className = "admin-thumb";
+atim.src = atu;
+atim.alt = "";
+atim.onerror = function(){ atim.replaceWith(photoPlaceholderEl(a.name)); };
+row.appendChild(atim);
+} else {
+row.appendChild(photoPlaceholderEl(a.name));
+}
 var info = document.createElement("div");
 info.className = "meta";
 var title = document.createElement("div");
@@ -1335,7 +1377,129 @@ clear.addEventListener("click", function(){ state.selected = {}; buildAdmin(); }
 bar.appendChild(clear);
 }
 
-function openEditDialog(title, fields, onSave, onReset){
+/* ---------- photo upload (POST, no-cors) ---------- */
+function shrinkImageFile(file, cb){
+var reader = new FileReader();
+reader.onload = function(){
+var img = new Image();
+img.onload = function(){
+var max = 480;
+var w = img.width, h = img.height;
+if (w > max || h > max){
+var s = Math.min(max / w, max / h);
+w = Math.round(w * s); h = Math.round(h * s);
+}
+var cv = document.createElement("canvas");
+cv.width = w; cv.height = h;
+cv.getContext("2d").drawImage(img, 0, 0, w, h);
+cv.toBlob(function(blob){
+if (!blob){ cb(null); return; }
+var r2 = new FileReader();
+r2.onload = function(){ cb({ blob: blob, dataUrl: r2.result }); };
+r2.onerror = function(){ cb(null); };
+r2.readAsDataURL(blob);
+}, "image/jpeg", 0.8);
+};
+img.onerror = function(){ cb(null); };
+img.src = reader.result;
+};
+reader.onerror = function(){ cb(null); };
+reader.readAsDataURL(file);
+}
+function postPhotoUpload(payload, cb){
+var done = false;
+function fin(ok){ if (done) return; done = true; cb(ok); }
+try {
+fetch(API_URL, { method:"POST", mode:"no-cors", headers:{ "Content-Type":"text/plain" }, body: JSON.stringify(payload) })
+.then(function(){ fin(true); }, function(){ fin(false); });
+} catch(e){ fin(false); }
+setTimeout(function(){ fin(true); }, 20000);
+}
+function buildPhotoEditBlock(box, photo){
+var wrap = document.createElement("div");
+wrap.className = "photo-edit";
+var lab = document.createElement("div");
+lab.className = "photo-label";
+lab.textContent = t().photoLabel;
+wrap.appendChild(lab);
+var prev = document.createElement("div");
+prev.className = "photo-preview";
+function showPreview(url){
+prev.innerHTML = "";
+if (url){
+var im = document.createElement("img");
+im.src = url;
+im.alt = "";
+im.onerror = function(){ showPreview(""); };
+prev.appendChild(im);
+} else {
+prev.textContent = t().photoNone;
+}
+}
+showPreview(photo.photoKey ? photoUrlFor({ photoKey: photo.photoKey }) : "");
+var btns = document.createElement("div");
+btns.className = "photo-btns";
+var pickBtn = document.createElement("button");
+pickBtn.type = "button";
+pickBtn.className = "mini-btn";
+var delBtn = document.createElement("button");
+delBtn.type = "button";
+delBtn.className = "mini-btn";
+delBtn.textContent = t().photoDelete;
+var fileInput = document.createElement("input");
+fileInput.type = "file";
+fileInput.accept = "image/*";
+fileInput.style.display = "none";
+var statusEl = document.createElement("div");
+statusEl.className = "photo-status";
+var hasPhoto = !!photo.photoKey;
+function refreshPhotoButtons(){
+pickBtn.textContent = hasPhoto ? t().photoChange : t().photoAdd;
+delBtn.style.display = hasPhoto ? "" : "none";
+}
+refreshPhotoButtons();
+pickBtn.addEventListener("click", function(){ fileInput.click(); });
+fileInput.addEventListener("change", function(){
+var f = fileInput.files && fileInput.files[0];
+fileInput.value = "";
+if (!f) return;
+statusEl.textContent = t().photoUploading;
+shrinkImageFile(f, function(res){
+if (!res){ statusEl.textContent = t().photoFailed; return; }
+showPreview(res.dataUrl);
+var meta = photo.meta();
+var b64 = (res.dataUrl.split(",")[1] || "");
+postPhotoUpload({ action:"uploadPhoto", key:photo.key, name:meta.name, unit:meta.unit, reorder:meta.reorder, siteScope:meta.siteScope, mime:"image/jpeg", data:b64 }, function(ok){
+if (!ok){ statusEl.textContent = t().photoFailed; return; }
+statusEl.textContent = t().photoUploaded;
+hasPhoto = true;
+refreshPhotoButtons();
+setTimeout(function(){
+refreshApi(function(){ buildAdmin(); if (state.view === "list") buildItems(); });
+}, 3000);
+});
+});
+});
+delBtn.addEventListener("click", function(){
+openDeleteConfirm(t().confirmDelPhotoTitle, photo.name, t().del, function(){
+hasPhoto = false;
+showPreview("");
+refreshPhotoButtons();
+statusEl.textContent = "";
+if (photo.onLocalClear) photo.onLocalClear();
+buildAdmin();
+apiCall({ action:"deletePhoto", key:photo.key }, function(res){ refreshSoon(); });
+});
+});
+btns.appendChild(pickBtn); btns.appendChild(delBtn);
+wrap.appendChild(prev);
+wrap.appendChild(btns);
+wrap.appendChild(fileInput);
+wrap.appendChild(statusEl);
+box.appendChild(wrap);
+}
+
+function openEditDialog(title, fields, onSave, onReset, photo){
 $("editTitle").textContent = title;
 var box = $("editFields");
 box.innerHTML = "";
@@ -1366,6 +1530,7 @@ inp.id = f.id;
 lab.appendChild(inp);
 box.appendChild(lab);
 });
+if (photo) buildPhotoEditBlock(box, photo);
 $("editSave").textContent = t().saveBtn;
 $("editSave").disabled = false;
 $("editCancel").textContent = t().cancel;
@@ -1416,7 +1581,9 @@ buildAdmin(); if (state.view === "list") buildItems();
 apiCall({ action:"updateItem", key:a.key, name:vals.fName, unit:vals.fUnit, reorder:vals.fStd, siteScope:vals.fScope }, function(res){
 refreshSoon();
 });
-});
+}, null, { key:a.key, photoKey:a.photoKey || "", name:a.name,
+meta:function(){ return { name:$("fName").value, unit:$("fUnit").value, reorder:$("fStd").value, siteScope:$("fScope").value }; },
+onLocalClear:function(){ a.photoKey = ""; } });
 }
 
 
@@ -1427,6 +1594,17 @@ ITEMS.forEach(function(b){
 var it = effectiveBuiltin(b);
 var row = document.createElement("div");
 row.className = "req";
+var otu = photoUrlFor(it);
+if (otu){
+var otim = document.createElement("img");
+otim.className = "admin-thumb";
+otim.src = otu;
+otim.alt = "";
+otim.onerror = function(){ otim.replaceWith(photoPlaceholderEl(it.name)); };
+row.appendChild(otim);
+} else {
+row.appendChild(photoPlaceholderEl(it.name));
+}
 var info = document.createElement("div");
 info.className = "meta";
 var title = document.createElement("div");
@@ -1473,7 +1651,9 @@ refreshSoon();
 state.api.overrides = state.api.overrides.filter(function(o){ return o.key !== it.key; });
 buildAdmin(); if (state.view === "list") buildItems();
 apiCall({ action:"clearOverride", key:it.key }, function(res){ refreshSoon(); });
-} : null);
+} : null, { key:it.key, photoKey:it.photoKey || "", name:it.name,
+meta:function(){ return { name:$("fName").value, unit:$("fUnit").value, reorder:$("fStd").value, siteScope:$("fScope").value }; },
+onLocalClear:function(){ state.api.overrides.forEach(function(o){ if (o.key === it.key) o.photoKey = ""; }); } });
 }
 
 $("addBtn").addEventListener("click", function(){
