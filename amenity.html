@@ -104,6 +104,8 @@ min-height:104px;
 .site-card.noie .latin{color:var(--noie);}
 .site-card.folq .latin{color:var(--folq);}
 .site-card .arrow{margin-left:auto; font-size:26px; color:var(--sub); flex:none;}
+.site-card .site-photo{flex:none; width:48px; height:48px; border-radius:12px; object-fit:cover; display:block;}
+.site-card .site-photo[hidden]{display:none;}
 
 /* ---------- list ---------- */
 #view-list[hidden], #view-choose[hidden]{display:none;}
@@ -296,6 +298,7 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <h1 id="chooseTitle">どちらの拠点ですか？</h1>
 <p class="hint" id="chooseHint">注文する拠点を選んでください</p>
 <button class="site-card noie" data-choose="noie">
+<img class="site-photo" id="sitePhotoNoie" alt="" hidden>
 <span>
 <span class="big">ノイエ</span>
 <span class="full" style="display:block">ノイエ箱根仙石原</span>
@@ -304,6 +307,7 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <span class="arrow" aria-hidden="true">›</span>
 </button>
 <button class="site-card folq" data-choose="folq">
+<img class="site-photo" id="sitePhotoFolq" alt="" hidden>
 <span>
 <span class="big">フォルク</span>
 <span class="full" style="display:block">フォルク箱根強羅</span>
@@ -345,6 +349,8 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 </div>
 <h2 id="addedTitle"></h2>
 <div class="items" id="addedList"></div>
+<h2 id="sitePhotoTitle"></h2>
+<div class="items" id="sitePhotoList"></div>
 <h2 id="origTitle"></h2>
 <div class="items" id="origList"></div>
 </section>
@@ -746,6 +752,7 @@ photoChange:"写真を変更",
 photoDelete:"写真を削除",
 photoNone:"写真なし",
 photoUploading:"アップロード中…",
+photoUploadingSave:"写真をアップロード中です",
 photoUploaded:"写真をアップロードしました",
 photoFailed:"写真をアップロードできませんでした",
 photoVerifying:"確認中…",
@@ -754,7 +761,10 @@ photoSaving:"保存中…",
 photoFailChunk:"写真の送信で失敗しました",
 photoFailFinish:"写真の保存で失敗しました",
 photoFailVerify:"写真の確認で失敗しました",
-confirmDelPhotoTitle:"写真を削除しますか？"
+confirmDelPhotoTitle:"写真を削除しますか？",
+sitePhotoTitle:"拠点の写真",
+sitePhotoEditTitle:"拠点の写真",
+photoSet:"写真を設定済み"
 };
 Object.keys(EXTRA_JA).forEach(function(k){ T.ja[k] = EXTRA_JA[k]; });
 /* 完了メッセージはメール版の文言が他言語に残っているので、全言語を日本語版で上書き */
@@ -799,7 +809,7 @@ state.view = "choose";
 state.adminUnlocked = false;
 state.adminSite = "all";
 state.selected = {};
-state.api = { requests: [], addedItems: [], overrides: [] };
+state.api = { requests: [], addedItems: [], overrides: [], sitePhotos: { noie:"", folq:"" } };
 
 var _cbSeq = 0;
 /* timeoutMs: 1回の呼び出しの制限時間（ミリ秒）。省略時は20秒。
@@ -835,21 +845,75 @@ state.apiLoaded = true;
 state.api.requests = res.requests || [];
 state.api.addedItems = res.addedItems || [];
 state.api.overrides = res.overrides || [];
+state.api.sitePhotos = res.sitePhotos || { noie:"", folq:"" };
+saveListCache(res);
 }
 if (cb) cb(res);
 });
 }
+/* ---------- list cache (localStorage) ---------- */
+/* 開いた瞬間に前回の一覧を即表示し、裏で新しいlistを取って差し替える。
+   遅い回線・コールドスタートでも真っ白にならないようにする。
+   キャッシュは表示用だけ。注文などの書き込みはサーバー確認を経る（見せかけの成功は出さない）。 */
+var LIST_CACHE_KEY = "amenityListV1";
+function loadListCache(){
+try {
+var raw = localStorage.getItem(LIST_CACHE_KEY);
+if (!raw) return null;
+var data = JSON.parse(raw);
+if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+return data;
+} catch (e){ return null; }
+}
+function applyCachedList(){
+var cached = loadListCache();
+if (!cached) return false;
+state.apiLoaded = true;
+state.api.requests = Array.isArray(cached.requests) ? cached.requests : [];
+state.api.addedItems = Array.isArray(cached.addedItems) ? cached.addedItems : [];
+state.api.overrides = Array.isArray(cached.overrides) ? cached.overrides : [];
+state.api.sitePhotos = (cached.sitePhotos && typeof cached.sitePhotos === "object") ? cached.sitePhotos : { noie:"", folq:"" };
+return true;
+}
+function saveListCache(data){
+try {
+localStorage.setItem(LIST_CACHE_KEY, JSON.stringify({
+requests: data.requests || [],
+addedItems: data.addedItems || [],
+overrides: data.overrides || [],
+sitePhotos: data.sitePhotos || { noie:"", folq:"" }
+}));
+} catch (e){ /* 保存できない環境では表示だけ諦める */ }
+}
 /* listを再取得して変更が反映されたか確認する。まだなら5秒後に1回だけ再取得する */
 function verifyListChange(checkFn, cb){
 refreshApi(function(){
-if (checkFn()){ buildAdmin(); if (state.view === "list") buildItems(); if (cb) cb(true); return; }
+if (checkFn()){ buildAdmin(); buildChoosePhotos(); if (state.view === "list") buildItems(); if (cb) cb(true); return; }
 setTimeout(function(){
 refreshApi(function(){
 var ok = !!checkFn();
-buildAdmin(); if (state.view === "list") buildItems();
+buildAdmin(); buildChoosePhotos(); if (state.view === "list") buildItems();
 if (cb) cb(ok);
 });
 }, 5000);
+});
+}
+
+/* ---------- site selection: card photos ---------- */
+/* 拠点写真があるカードだけ左にサムネイルを出す。ないカードは今まで通り文字だけ。 */
+function buildChoosePhotos(){
+[["noie", "sitePhotoNoie"], ["folq", "sitePhotoFolq"]].forEach(function(pair){
+var site = pair[0], img = $(pair[1]);
+if (!img) return;
+var pk = (state.api.sitePhotos && state.api.sitePhotos[site]) || "";
+if (pk){
+img.onerror = function(){ img.hidden = true; };
+img.src = driveThumbUrl(pk, 200);
+img.hidden = false;
+} else {
+img.removeAttribute("src");
+img.hidden = true;
+}
 });
 }
 
@@ -1336,8 +1400,57 @@ acts.appendChild(del);
 row.appendChild(info); row.appendChild(acts);
 abox.appendChild(row);
 });
+buildSitePhotoSection();
 buildOrigList();
 updateBulkBar();
+}
+
+function buildSitePhotoSection(){
+$("sitePhotoTitle").textContent = t().sitePhotoTitle;
+var box = $("sitePhotoList");
+box.innerHTML = "";
+["noie", "folq"].forEach(function(site){
+var row = document.createElement("div");
+row.className = "req";
+var pk = (state.api.sitePhotos && state.api.sitePhotos[site]) || "";
+if (pk){
+var im = document.createElement("img");
+im.className = "admin-thumb";
+im.src = driveThumbUrl(pk, 200);
+im.alt = "";
+im.onerror = function(){ im.replaceWith(photoPlaceholderEl(SITES[site].name)); };
+row.appendChild(im);
+} else {
+row.appendChild(photoPlaceholderEl(SITES[site].name));
+}
+var info = document.createElement("div");
+info.className = "meta";
+var title = document.createElement("div");
+title.className = "iname";
+title.textContent = SITES[site].name;
+var sub = document.createElement("div");
+sub.className = "std";
+sub.textContent = pk ? t().photoSet : t().photoNone;
+info.appendChild(title); info.appendChild(sub);
+var acts = document.createElement("div");
+acts.className = "req-acts";
+var edit = document.createElement("button");
+edit.className = "mini-btn";
+edit.textContent = t().edit;
+edit.addEventListener("click", function(){ openEditSitePhoto(site); });
+acts.appendChild(edit);
+row.appendChild(info); row.appendChild(acts);
+box.appendChild(row);
+});
+}
+/* 拠点写真の編集：品目写真と同じ写真ブロックを使う。写真は選択時に即アップロード
+   されるので、ダイアログの「保存する」は閉じるだけ。 */
+function openEditSitePhoto(site){
+var pk = (state.api.sitePhotos && state.api.sitePhotos[site]) || "";
+openEditDialog(t().sitePhotoEditTitle + "（" + SITES[site].name + "）", [], function(){}, null,
+{ key:"site-" + site, photoKey:pk, name:SITES[site].name,
+meta:function(){ return { name:"", unit:"", reorder:0, siteScope:"both" }; },
+onLocalClear:function(){ if (state.api.sitePhotos) state.api.sitePhotos[site] = ""; } });
 }
 
 function selectedReqIds(){
@@ -1432,7 +1545,9 @@ reader.readAsDataURL(file);
 }
 /* ---------- photo upload (chunked JSONP) ---------- */
 /* no-cors POSTは302リダイレクトでボディが落ちて届かないため使わない。
-   縮小JPEGのbase64を約4000文字ずつJSONPで送り、finishで組み立てて保存する。
+   縮小JPEGのbase64を約6000文字ずつJSONPで送り、finishで組み立てて保存する。
+   （サーバー上限6000文字。URL全体で約6.3KB。もしライブでチャンク送信が
+   失敗するようなら CHUNK を4000に戻すこと）
    成功は finish の ok と、その後の list での photoKey 確認の両方で判定する。
    確認できない場合はアップロード全体を1回だけ再試行する。
    失敗時は stage（"chunk"送信／"finish"保存／"verify"確認）付きで返し、
@@ -1442,7 +1557,7 @@ function makePhotoUploadId(){
 return "U" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
 }
 function uploadPhotoInChunks(uploadId, key, meta, b64, cb, onStage){
-var CHUNK = 4000;
+var CHUNK = 6000;
 var total = Math.ceil(b64.length / CHUNK);
 var i = 0;
 function next(){
@@ -1465,6 +1580,8 @@ cb(res);
 next();
 }
 function savedPhotoKeyFor(key){
+var sm = key.match(/^site-(noie|folq)$/);
+if (sm){ return (state.api.sitePhotos && state.api.sitePhotos[sm[1]]) || ""; }
 if (/^(noie|folq)\d+$/.test(key)){
 var o = overrideFor(key);
 return o ? (o.photoKey || "") : "";
@@ -1478,6 +1595,8 @@ return found;
    受け取った応答そのものは正しいため）。 */
 function photoKeyFromListData(data, key){
 if (!data || !data.ok) return "";
+var sm = key.match(/^site-(noie|folq)$/);
+if (sm){ var sp = data.sitePhotos || {}; return sp[sm[1]] || ""; }
 if (/^(noie|folq)\d+$/.test(key)){
 var found = "";
 (data.overrides || []).forEach(function(o){ if (o.key === key) found = o.photoKey || ""; });
@@ -1491,7 +1610,7 @@ function verifyPhotoSaved(key, fileId, cb){
 function checkOnce(done){
 refreshApi(function(res){
 var pk = photoKeyFromListData(res, key);
-if (pk && (!fileId || pk === fileId)){ buildAdmin(); if (state.view === "list") buildItems(); done(true); return; }
+if (pk && (!fileId || pk === fileId)){ buildAdmin(); buildChoosePhotos(); if (state.view === "list") buildItems(); done(true); return; }
 done(false);
 });
 }
@@ -1528,6 +1647,20 @@ else if (out && out.stage === "finish") base = t().photoFailFinish;
 else if (out && out.stage === "verify") base = t().photoFailVerify;
 if (out && out.error) base += "：" + out.error;
 return base;
+}
+/* ---------- photo upload: save button guard ---------- */
+/* 写真アップロード中は編集ダイアログの「保存する」を押せないようにする。
+   アップロード完了前に保存して写真が付かない事故を防ぐ。
+   カウンタ式なので、万が一アップロードが重なっても最後の1件が終わるまで復帰しない。 */
+var _photoUploadsInFlight = 0;
+function setPhotoSaveGuard(on){
+_photoUploadsInFlight += on ? 1 : -1;
+if (_photoUploadsInFlight < 0) _photoUploadsInFlight = 0;
+var btn = $("editSave");
+if (!btn) return;
+var busy = _photoUploadsInFlight > 0;
+btn.disabled = busy;
+btn.textContent = busy ? t().photoUploadingSave : t().saveBtn;
 }
 function buildPhotoEditBlock(box, photo){
 var wrap = document.createElement("div");
@@ -1586,16 +1719,22 @@ if (!b64 || b64.length > 280000){ statusEl.textContent = t().photoFailed; return
 showPreview(res.dataUrl);
 var meta = photo.meta();
 statusEl.textContent = t().photoSending;
+setPhotoSaveGuard(true);
 uploadPhotoWithRetry(photo.key, meta, b64, function(out){
 if (!out || !out.ok){
 showPreview(currentPhotoKey ? photoUrlFor({ photoKey: currentPhotoKey }) : "");
 statusEl.textContent = photoFailText(out);
+setPhotoSaveGuard(false);
 return;
 }
 currentPhotoKey = out.fileId;
 photo.photoKey = out.fileId;
 /* ローカル状態にも写真を反映（この後の保存時の楽観的更新で消えないように） */
-if (/^(noie|folq)\d+$/.test(photo.key)){
+var sm = photo.key.match(/^site-(noie|folq)$/);
+if (sm){
+if (!state.api.sitePhotos) state.api.sitePhotos = { noie:"", folq:"" };
+state.api.sitePhotos[sm[1]] = out.fileId;
+} else if (/^(noie|folq)\d+$/.test(photo.key)){
 var ov = overrideFor(photo.key);
 if (ov){ ov.photoKey = out.fileId; }
 else { state.api.overrides.push({ key:photo.key, name:meta.name, unit:meta.unit, reorderPoint:Number(meta.reorder || 0), siteScope:meta.siteScope, updatedAt:"", photoKey:out.fileId }); }
@@ -1605,6 +1744,7 @@ state.api.addedItems.forEach(function(a){ if (a.key === photo.key) a.photoKey = 
 statusEl.textContent = t().photoUploaded;
 hasPhoto = true;
 refreshPhotoButtons();
+setPhotoSaveGuard(false);
 }, function(stage){
 statusEl.textContent = stage === "chunk" ? t().photoSending : stage === "finish" ? t().photoSaving : t().photoVerifying;
 });
@@ -1819,6 +1959,7 @@ $("langBtnLabel").textContent = cur? cur.label: "日本語";
 $("adminBtn").textContent = t().adminBtn;
 $("chooseTitle").textContent = t().chooseTitle;
 $("chooseHint").textContent = t().chooseHint;
+buildChoosePhotos();
 
 $("view-choose").hidden = state.view !== "choose";
 $("view-list").hidden = state.view !== "list";
@@ -1860,8 +2001,9 @@ var nav = (navigator.language || "ja").toLowerCase();
 var map = { ja:"ja", zh:"zh", vi:"vi", tl:"tl", fil:"tl", ne:"ne", th:"th"};
 var code = map[nav.split("-")[0]];
 if (code) state.lang = code;
+applyCachedList();
 render();
-refreshApi(function(){ if (state.view === "list") buildItems(); });
+refreshApi(function(){ buildChoosePhotos(); if (state.view === "list") buildItems(); });
 })();
 
 </script>
