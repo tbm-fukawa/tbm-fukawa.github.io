@@ -1842,6 +1842,16 @@ var busy = _photoUploadsInFlight > 0;
 btn.disabled = busy;
 btn.textContent = busy ? t().photoUploadingSave : t().saveBtn;
 }
+/* 組み込み品目の内容が元の値とすべて同じで写真もないかどうか。
+   名前・単位・基準数・対象の現場を組み込みの元の値と比べる。
+   写真がある場合は false（上書き行が必要）。 */
+function isDefaultBuiltin(key, name, unit, std, siteScope, photoKey){
+if (photoKey) return false;
+var base = null;
+ITEMS.forEach(function(b){ if (b.key === key) base = b; });
+if (!base) return false;
+return name === base.name && unit === base.unit && Number(std) === Number(base.std) && (siteScope || base.site) === base.site;
+}
 /* 写真だけを消した結果、上書き内容が組み込みの元の値とすべて同じになったら
    上書き行自体を消す（「変更済み」バッジが残らないようにする）。
    名前・単位・基準数・対象の現場のいずれかを変えていた場合は上書き行を残す。 */
@@ -1849,10 +1859,7 @@ function maybeClearDefaultOverride(key){
 if (!/^(noie|folq)\d+$/.test(key)) return;
 var ov = overrideFor(key);
 if (!ov) return;
-var base = null;
-ITEMS.forEach(function(b){ if (b.key === key) base = b; });
-if (!base) return;
-if (ov.name === base.name && ov.unit === base.unit && Number(ov.reorderPoint) === Number(base.std) && (ov.siteScope || base.site) === base.site){
+if (!isDefaultBuiltin(key, ov.name, ov.unit, ov.reorderPoint, ov.siteScope, ov.photoKey)) return;
 apiCall({ action:"clearOverride", key:key }, function(res2){
 if (res2 && res2.ok){
 state.api.overrides = state.api.overrides.filter(function(o){ return o.key !== key; });
@@ -1860,7 +1867,6 @@ mutateListCache(function(d){ d.overrides = (d.overrides || []).filter(function(o
 buildAdmin(); if (state.view === "list") buildItems();
 }
 });
-}
 }
 function buildPhotoEditBlock(box, photo){
 var wrap = document.createElement("div");
@@ -2151,6 +2157,27 @@ openEditDialog(t().editItemTitle, [
 { id:"fStd", label:t().stdLbl, type:"number", value:String(it.std), inputmode:"numeric" },
 { id:"fScope", label:t().siteScopeLbl, type:"select", value:it.siteScope, options:[["both", t().allSites],["noie", SITES.noie.name],["folq", SITES.folq.name]] }
 ], function(vals){
+/* 保存する内容が組み込みの元の値とすべて同じで写真もなければ、上書き行は不要。
+   setOverride を呼ぶと行が作り直されて「変更済み」が残るので、代わりに
+   clearOverride を呼ぶ（写真削除後に保存してもバッジが残らないようにする）。
+   写真がある場合や、いずれかの項目が元の値と違う場合は今まで通り setOverride。 */
+var pk = savedPhotoKeyFor(it.key);
+if (isDefaultBuiltin(it.key, vals.fName, vals.fUnit, vals.fStd, vals.fScope, pk)){
+var removedOv = overrideFor(it.key);
+state.api.overrides = state.api.overrides.filter(function(o){ return o.key !== it.key; });
+buildAdmin(); if (state.view === "list") buildItems();
+apiCall({ action:"clearOverride", key:it.key }, function(res){
+if (!res || !res.ok){
+/* サーバーでの取り消しに失敗したので表示を元に戻す */
+if (removedOv) state.api.overrides.push(removedOv);
+buildAdmin(); if (state.view === "list") buildItems();
+return;
+}
+mutateListCache(function(d){ d.overrides = (d.overrides || []).filter(function(o){ return o.key !== it.key; }); });
+refreshSoon();
+});
+return;
+}
 var ov = { key:it.key, name:vals.fName, unit:vals.fUnit, reorderPoint:Number(vals.fStd || 0), siteScope:vals.fScope, updatedAt:"", photoKey:savedPhotoKeyFor(it.key) };
 var found = false;
 state.api.overrides = state.api.overrides.map(function(o){ if (o.key === it.key){ found = true; return ov; } return o; });
