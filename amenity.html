@@ -751,6 +751,8 @@ photoDelete:"写真を削除",
 photoNone:"写真なし",
 photoUploading:"アップロード中…",
 photoUploadingSave:"写真をアップロード中です",
+photoDeleting:"削除中…",
+photoDeletingSave:"写真を削除中です",
 photoUploaded:"写真をアップロードしました",
 photoFailed:"写真をアップロードできませんでした",
 photoDelFailed:"写真を削除できませんでした",
@@ -923,6 +925,11 @@ document.body.appendChild(s);
 setTimeout(function(){ finish({ ok:false, error:"timeout" }); }, timeoutMs || 20000);
 }
 var _listSeq = 0;
+var _mutSeq = 0;
+/* ローカル状態を楽観的に変えたら呼ぶ。発行済みのlist取得の応答が、
+   その変更より古い状態を反映して新しい状態を上書きしないようにする
+   （削除したはずの上書き行が古い応答で復活する事故を防ぐ）。 */
+function invalidateListFetches(){ _mutSeq++; }
 /* list応答を state とキャッシュに反映する。書き込みの確認で得た新しい応答は
    ここを通して必ずキャッシュに書く（削除直後の再読み込みで古い写真が出ないように）。 */
 function applyListResponse(res){
@@ -936,15 +943,19 @@ saveListCache(res);
 }
 /* opts.timeoutMs: list取得の制限時間（省略時20秒）。コールドスタートでは20秒で
    足りないことがあるので、書き込みの確認では長めに取る。
-   opts.forceApply: true のときは _listSeq ガードを越えて応答を反映する。
-   書き込み完了後に発行した取得の応答は、その書き込み後の状態そのものなので、
-   古い取得の応答と混ざっても上書きされない（古い取得は seq が小さく破棄される）。 */
+   応答は最新の取得のものだけを反映する（_listSeq ガード）。さらに、取得の発行後に
+   ローカル状態が楽観的に変わっていたら（_mutSeq が変わっていたら）応答を反映しない。
+   書き込みの確認で発行した取得が、別の書き込みより前に発行されていた場合、その応答は
+   古い状態そのものなので、反映すると新しい状態が古い状態で上書きされてしまう
+   （削除したはずの上書き行が復活する）。確認の判定は受け取った応答そのもので行い、
+   反映はこのガードに任せること。forceApply は使わない。 */
 function refreshApi(cb, opts){
 var o = opts || {};
 var seq = ++_listSeq;
+var mut = _mutSeq;
 apiCall({ action:"list" }, function(res){
 /* 古いlist応答が後から来て新しい状態を上書きしないよう、最新の取得だけを反映する */
-if (res && res.ok && (seq === _listSeq || o.forceApply)){
+if (res && res.ok && seq === _listSeq && mut === _mutSeq){
 applyListResponse(res);
 }
 if (cb) cb(res);
@@ -999,14 +1010,15 @@ saveListCache(cached);
    checkFn は応答を受け取って判定すること。楽観的なローカル状態で判定してはいけない。
    （削除直後はローカルが既に空なので、取得がタイムアウトしても成功に見えてしまい、
    キャッシュに削除前の写真が残って再読み込みで復活する）。
-   確認の取得は長めの制限時間（90秒）で、応答は state とキャッシュに必ず反映する。 */
+   確認の取得は長めの制限時間（90秒）で取る。応答の反映は _listSeq／_mutSeq ガードに任せる
+   （発行後に別の変更が入った古い応答が、新しい状態を上書きしないようにする）。 */
 function verifyListChange(checkFn, cb){
 function once(done){
 refreshApi(function(res){
 var ok = !!(res && res.ok && checkFn(res));
 buildAdmin(); buildChoosePhotos(); if (state.view === "list") buildItems();
 done(ok);
-}, { timeoutMs: 90000, forceApply: true });
+}, { timeoutMs: 90000 });
 }
 once(function(ok){
 if (ok){ if (cb) cb(true); return; }
@@ -1464,6 +1476,7 @@ done.className = "mini-btn primary-mini";
 done.textContent = t().markOrdered;
 done.addEventListener("click", function(){
 r.status = "注文済み";
+invalidateListFetches();
 buildAdmin();
 apiCall({ action:"setStatus", id:r.id, status:"注文済み" }, function(res){ refreshSoon(); });
 });
@@ -1482,6 +1495,7 @@ openDeleteConfirm(t().confirmDelReqTitle, r.itemName + "（" + (SITES[r.site] ? 
 var removedReq = r;
 var wasSelected = !!state.selected[r.id];
 state.api.requests = state.api.requests.filter(function(x){ return x.id !== r.id; });
+invalidateListFetches();
 delete state.selected[r.id];
 buildAdmin();
 apiCall({ action:"deleteRequest", id:r.id }, function(res){
@@ -1491,6 +1505,7 @@ mutateListCache(function(d){ d.requests = (d.requests || []).filter(function(x){
 } else {
 /* サーバーでの削除に失敗したので表示を元に戻す（キャッシュは変えない） */
 state.api.requests.push(removedReq);
+invalidateListFetches();
 if (wasSelected) state.selected[r.id] = true;
 buildAdmin();
 }
@@ -1548,6 +1563,7 @@ del.addEventListener("click", function(){
 openDeleteConfirm(t().confirmDelItemTitle, a.name, t().del, function(){
 var removedItem = a;
 state.api.addedItems = state.api.addedItems.filter(function(x){ return x.key !== a.key; });
+invalidateListFetches();
 buildAdmin(); if (state.view === "list") buildItems();
 apiCall({ action:"deleteItem", key:a.key }, function(res){
 if (res && res.ok){
@@ -1556,6 +1572,7 @@ mutateListCache(function(d){ d.addedItems = (d.addedItems || []).filter(function
 } else {
 /* サーバーでの削除に失敗したので表示を元に戻す（キャッシュは変えない） */
 state.api.addedItems.push(removedItem);
+invalidateListFetches();
 buildAdmin(); if (state.view === "list") buildItems();
 }
 refreshSoon();
@@ -1669,6 +1686,7 @@ var removedReqs = state.api.requests.filter(function(x){ return targets.indexOf(
 var removedSel = {};
 targets.forEach(function(id){ if (state.selected[id]) removedSel[id] = true; });
 state.api.requests = state.api.requests.filter(function(x){ return targets.indexOf(x.id) < 0; });
+invalidateListFetches();
 state.selected = {};
 buildAdmin();
 apiCall({ action:"bulkDeleteRequests", ids:targets.join(",") }, function(res){
@@ -1678,6 +1696,7 @@ mutateListCache(function(d){ d.requests = (d.requests || []).filter(function(x){
 } else {
 /* サーバーでの削除に失敗したので表示を元に戻す（キャッシュは変えない） */
 removedReqs.forEach(function(rr){ state.api.requests.push(rr); });
+invalidateListFetches();
 Object.keys(removedSel).forEach(function(id){ state.selected[id] = true; });
 buildAdmin();
 }
@@ -1792,7 +1811,7 @@ refreshApi(function(res){
 var pk = photoKeyFromListData(res, key);
 if (pk && (!fileId || pk === fileId)){ buildAdmin(); buildChoosePhotos(); if (state.view === "list") buildItems(); done(true); return; }
 done(false);
-}, { timeoutMs: 90000, forceApply: true });
+}, { timeoutMs: 90000 });
 }
 checkOnce(function(ok){
 if (ok){ cb(true); return; }
@@ -1828,19 +1847,29 @@ else if (out && out.stage === "verify") base = t().photoFailVerify;
 if (out && out.error) base += "：" + out.error;
 return base;
 }
-/* ---------- photo upload: save button guard ---------- */
-/* 写真アップロード中は編集ダイアログの「保存する」を押せないようにする。
-   アップロード完了前に保存して写真が付かない事故を防ぐ。
-   カウンタ式なので、万が一アップロードが重なっても最後の1件が終わるまで復帰しない。 */
+/* ---------- photo upload/delete: save button guard ---------- */
+/* 写真アップロード中・削除中は編集ダイアログの「保存する」を押せないようにする。
+   アップロード完了前に保存して写真が付かない事故や、削除完了前に保存して
+   古い写真キーで上書き行が作り直される事故を防ぐ。
+   カウンタ式なので、万が一操作が重なっても最後の1件が終わるまで復帰しない。 */
 var _photoUploadsInFlight = 0;
+var _photoDeletesInFlight = 0;
+function updatePhotoSaveGuard(){
+var btn = $("editSave");
+if (!btn) return;
+var busy = _photoUploadsInFlight > 0 || _photoDeletesInFlight > 0;
+btn.disabled = busy;
+btn.textContent = busy ? (_photoDeletesInFlight > 0 ? t().photoDeletingSave : t().photoUploadingSave) : t().saveBtn;
+}
 function setPhotoSaveGuard(on){
 _photoUploadsInFlight += on ? 1 : -1;
 if (_photoUploadsInFlight < 0) _photoUploadsInFlight = 0;
-var btn = $("editSave");
-if (!btn) return;
-var busy = _photoUploadsInFlight > 0;
-btn.disabled = busy;
-btn.textContent = busy ? t().photoUploadingSave : t().saveBtn;
+updatePhotoSaveGuard();
+}
+function setPhotoDeleteGuard(on){
+_photoDeletesInFlight += on ? 1 : -1;
+if (_photoDeletesInFlight < 0) _photoDeletesInFlight = 0;
+updatePhotoSaveGuard();
 }
 /* 組み込み品目の内容が元の値とすべて同じで写真もないかどうか。
    名前・単位・基準数・対象の現場を組み込みの元の値と比べる。
@@ -1863,10 +1892,11 @@ if (!isDefaultBuiltin(key, ov.name, ov.unit, ov.reorderPoint, ov.siteScope, ov.p
 apiCall({ action:"clearOverride", key:key }, function(res2){
 if (res2 && res2.ok){
 state.api.overrides = state.api.overrides.filter(function(o){ return o.key !== key; });
+invalidateListFetches();
 mutateListCache(function(d){ d.overrides = (d.overrides || []).filter(function(o){ return o.key !== key; }); });
 buildAdmin(); if (state.view === "list") buildItems();
 }
-});
+}, 60000);
 }
 function buildPhotoEditBlock(box, photo){
 var wrap = document.createElement("div");
@@ -1935,6 +1965,7 @@ return;
 }
 currentPhotoKey = out.fileId;
 photo.photoKey = out.fileId;
+invalidateListFetches();
 /* ローカル状態にも写真を反映（この後の保存時の楽観的更新で消えないように） */
 var sm = photo.key.match(/^site-(noie|folq)$/);
 if (sm){
@@ -1966,8 +1997,14 @@ showPreview("");
 refreshPhotoButtons();
 statusEl.textContent = "";
 if (photo.onLocalClear) photo.onLocalClear();
+invalidateListFetches();
 buildAdmin();
+/* 削除が終わるまで「保存する」を押せないようにする。削除中に保存すると、
+   古い写真キーで上書き行が作り直されて「変更済み」が残るため。 */
+setPhotoDeleteGuard(true);
+statusEl.textContent = t().photoDeleting;
 apiCall({ action:"deletePhoto", key:photo.key }, function(res){
+setPhotoDeleteGuard(false);
 if (!res || !res.ok){
 /* サーバーでの削除に失敗したので、表示もキャッシュも変えずに元に戻す */
 photo.photoKey = prevPhotoKey;
@@ -2006,7 +2043,7 @@ if (!ok){
 refreshApi(function(){ buildAdmin(); buildChoosePhotos(); if (state.view === "list") buildItems(); });
 }
 });
-});
+}, 60000);
 });
 });
 btns.appendChild(pickBtn); btns.appendChild(delBtn);
@@ -2049,8 +2086,9 @@ lab.appendChild(inp);
 box.appendChild(lab);
 });
 if (photo) buildPhotoEditBlock(box, photo);
-$("editSave").textContent = t().saveBtn;
-$("editSave").disabled = false;
+/* 写真のアップロード・削除が進行中なら保存ボタンを押せないままにしておく。
+   ここで無条件に有効化すると、進行中の操作と保存が競合する。 */
+updatePhotoSaveGuard();
 $("editCancel").textContent = t().cancel;
 var resetBtn = $("editReset");
 if (onReset){
@@ -2081,8 +2119,15 @@ openEditDialog(t().editReqTitle, [
 { id:"fStatus", label:t().statusLbl, type:"select", value:r.status, options:[["注文依頼中", t().statusPending],["注文済み", t().statusOrdered]] }
 ], function(vals){
 r.memo = vals.fMemo; r.site = vals.fSite; r.status = vals.fStatus;
+invalidateListFetches();
 buildAdmin();
 apiCall({ action:"updateRequest", id:r.id, memo:vals.fMemo, site:vals.fSite, status:vals.fStatus }, function(res){
+if (res && res.ok){
+/* サーバーで保存が成功した時点でキャッシュにも即座に反映する（再取得を待たない） */
+mutateListCache(function(d){
+(d.requests || []).forEach(function(x){ if (x.id === r.id){ x.memo = vals.fMemo; x.site = vals.fSite; x.status = vals.fStatus; } });
+});
+}
 refreshSoon();
 });
 });
@@ -2095,8 +2140,15 @@ openEditDialog(t().editItemTitle, [
 { id:"fScope", label:t().siteScopeLbl, type:"select", value:a.siteScope, options:[["both", t().allSites],["noie", SITES.noie.name],["folq", SITES.folq.name]] }
 ], function(vals){
 a.name = vals.fName; a.unit = vals.fUnit; a.reorderPoint = Number(vals.fStd || 0); a.siteScope = vals.fScope;
+invalidateListFetches();
 buildAdmin(); if (state.view === "list") buildItems();
 apiCall({ action:"updateItem", key:a.key, name:vals.fName, unit:vals.fUnit, reorder:vals.fStd, siteScope:vals.fScope }, function(res){
+if (res && res.ok){
+/* サーバーで保存が成功した時点でキャッシュにも即座に反映する（再取得を待たない） */
+mutateListCache(function(d){
+(d.addedItems || []).forEach(function(x){ if (x.key === a.key){ x.name = vals.fName; x.unit = vals.fUnit; x.reorderPoint = Number(vals.fStd || 0); x.siteScope = vals.fScope; } });
+});
+}
 refreshSoon();
 });
 }, null, { key:a.key, photoKey:a.photoKey || "", name:a.name,
@@ -2161,6 +2213,7 @@ openEditDialog(t().editItemTitle, [
    setOverride を呼ぶと行が作り直されて「変更済み」が残るので、代わりに
    clearOverride を呼ぶ（写真削除後に保存してもバッジが残らないようにする）。
    写真がある場合や、いずれかの項目が元の値と違う場合は今まで通り setOverride。 */
+invalidateListFetches();
 var pk = savedPhotoKeyFor(it.key);
 if (isDefaultBuiltin(it.key, vals.fName, vals.fUnit, vals.fStd, vals.fScope, pk)){
 var removedOv = overrideFor(it.key);
@@ -2170,12 +2223,16 @@ apiCall({ action:"clearOverride", key:it.key }, function(res){
 if (!res || !res.ok){
 /* サーバーでの取り消しに失敗したので表示を元に戻す */
 if (removedOv) state.api.overrides.push(removedOv);
+invalidateListFetches();
 buildAdmin(); if (state.view === "list") buildItems();
+/* 失敗がタイムアウトの場合、サーバー側では取り消しが後から反映されることがあるので、
+   サーバーの状態を取り直して表示を合わせ直す */
+refreshSoon();
 return;
 }
 mutateListCache(function(d){ d.overrides = (d.overrides || []).filter(function(o){ return o.key !== it.key; }); });
 refreshSoon();
-});
+}, 60000);
 return;
 }
 var ov = { key:it.key, name:vals.fName, unit:vals.fUnit, reorderPoint:Number(vals.fStd || 0), siteScope:vals.fScope, updatedAt:"", photoKey:savedPhotoKeyFor(it.key) };
@@ -2184,17 +2241,32 @@ state.api.overrides = state.api.overrides.map(function(o){ if (o.key === it.key)
 if (!found) state.api.overrides.push(ov);
 buildAdmin(); if (state.view === "list") buildItems();
 apiCall({ action:"setOverride", key:it.key, name:vals.fName, unit:vals.fUnit, reorder:vals.fStd, siteScope:vals.fScope }, function(res){
-refreshSoon();
+if (res && res.ok){
+/* サーバーで保存が成功した時点でキャッシュにも即座に反映する（再取得を待たない。
+   待つ作りだと保存直後の再読み込みで古い名前・バッジが出る） */
+mutateListCache(function(d){
+d.overrides = d.overrides || [];
+var done = false;
+d.overrides.forEach(function(o){ if (o.key === it.key){ o.name = vals.fName; o.unit = vals.fUnit; o.reorderPoint = Number(vals.fStd || 0); o.siteScope = vals.fScope; o.photoKey = savedPhotoKeyFor(it.key); done = true; } });
+if (!done) d.overrides.push({ key:it.key, name:vals.fName, unit:vals.fUnit, reorderPoint:Number(vals.fStd || 0), siteScope:vals.fScope, updatedAt:"", photoKey:savedPhotoKeyFor(it.key) });
 });
+}
+refreshSoon();
+}, 60000);
 }, hasOv ? function(){
 var removedOv = overrideFor(it.key);
 state.api.overrides = state.api.overrides.filter(function(o){ return o.key !== it.key; });
+invalidateListFetches();
 buildAdmin(); if (state.view === "list") buildItems();
 apiCall({ action:"clearOverride", key:it.key }, function(res){
 if (!res || !res.ok){
 /* サーバーでの取り消しに失敗したので表示を元に戻す */
 if (removedOv) state.api.overrides.push(removedOv);
+invalidateListFetches();
 buildAdmin(); if (state.view === "list") buildItems();
+/* 失敗がタイムアウトの場合、サーバー側では取り消しが後から反映されることがあるので、
+   サーバーの状態を取り直して表示を合わせ直す */
+refreshSoon();
 return;
 }
 /* サーバーで取り消しが成功した時点で、キャッシュからも即座に消す（再取得を待たない） */
@@ -2205,7 +2277,7 @@ var gone = true;
 (res2.overrides || []).forEach(function(o){ if (o.key === it.key) gone = false; });
 return gone;
 });
-});
+}, 60000);
 } : null, { key:it.key, photoKey:it.photoKey || "", name:it.name,
 meta:function(){ return { name:$("fName").value, unit:$("fUnit").value, reorder:$("fStd").value, siteScope:$("fScope").value }; },
 onLocalClear:function(){ state.api.overrides.forEach(function(o){ if (o.key === it.key) o.photoKey = ""; }); } });
@@ -2220,6 +2292,7 @@ if (!name) return;
 apiCall({ action:"addItem", name:name, unit:unit, reorder:std, siteScope:site }, function(res){
 if (res && res.ok){
 state.api.addedItems.push({ key:res.key, name:name, unit:unit, reorderPoint:std, siteScope:site, photoKey:"", createdAt:"" });
+invalidateListFetches();
 /* サーバーで追加が成功した時点でキャッシュにも即座に足す（再取得を待たない。
    待つ作りだと追加直後の再読み込みで品目が消えて見える） */
 mutateListCache(function(d){ d.addedItems = d.addedItems || []; d.addedItems.push({ key:res.key, name:name, unit:unit, reorderPoint:std, siteScope:site, photoKey:"", createdAt:"" }); });
