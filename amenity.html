@@ -343,7 +343,7 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <div class="admin-form">
 <label><span id="addNameLabel">品名</span><input id="addName" type="text"></label>
 <label><span id="addUnitLabel">単位</span><select id="addUnit"><option value="本">本</option><option value="個">個</option><option value="セット">セット</option><option value="足">足</option><option value="枚">枚</option><option value="ロール">ロール</option><option value="箱">箱</option><option value="袋">袋</option></select></label>
-<label><span id="addStdLabel">基準数</span><input id="addStd" type="number" value="10" min="0"></label>
+<label><span id="addStdLabel">基準数</span><input id="addStd" type="number" value="1" min="0"></label>
 <label><span id="addSiteLabel">対象の現場</span><select id="addSite"><option value="both">両方</option><option value="noie">ノイエ</option><option value="folq">フォルク</option></select></label>
 <button id="addBtn" class="primary"></button>
 </div>
@@ -580,6 +580,7 @@ var ITEM_NAMES = {};
 
 var UNIT_NAMES = {
 "本": { zh:"瓶", vi:"chai", tl:"bote", ne:"बोतल", th:"ขวด"},
+"個": { zh:"个", vi:"cái", tl:"piraso", ne:"वटा", th:"ชิ้น"},
 "セット": { zh:"套", vi:"bộ", tl:"set", ne:"सेट", th:"ชุด"},
 "足": { zh:"双", vi:"đôi", tl:"pares", ne:"जोडी", th:"คู่"},
 "枚": { zh:"张", vi:"cái", tl:"piraso", ne:"वटा", th:"ผืน"},
@@ -679,6 +680,7 @@ var ADMIN_PASS = "343";
 
 /* 日本語の文言を追加（他言語は日本語にフォールバック） */
 var EXTRA_JA = {
+appTitle:"アメニティ注文お願い",
 sendBtn:"注文をお願いする",
 sendNote:"ボタンを押すと、管理者に注文のお願いが届きます。",
 doneTitle:"注文のお願いを送りました",
@@ -764,9 +766,97 @@ sitePhotoEditTitle:"拠点の写真",
 photoSet:"写真を設定済み"
 };
 Object.keys(EXTRA_JA).forEach(function(k){ T.ja[k] = EXTRA_JA[k]; });
-/* 完了メッセージはメール版の文言が他言語に残っているので、全言語を日本語版で上書き */
-["doneTitle","doneNote"].forEach(function(k){
-Object.keys(T).forEach(function(lang){ T[lang][k] = EXTRA_JA[k]; });
+/* 従業員向け画面の文言（拠点選択・品目一覧・注文確認・完了画面・最近の注文）。
+   管理者画面は日本語のみが仕様。固有名詞と追加・改名した品目名は日本語のまま。 */
+var EXTRA = {
+zh: {
+appTitle:"用品订购申请",
+sendBtn:"提交订购申请",
+sendNote:"按下按钮后，订购申请将发送给管理员。",
+doneTitle:"已发送订购申请",
+doneNote:"已送达管理员。订购后将显示为已订购。",
+statusPending:"申请订购中",
+statusOrdered:"已订购",
+recentTitle:"最近的订购",
+lastOrder:"上次订购",
+alreadyPending:"申请中",
+loading:"正在加载…",
+listEmpty:"没有用品",
+loadErr:"无法加载订购列表",
+sendErr:"无法发送订购申请",
+sending:"正在发送…"
+},
+vi: {
+appTitle:"Đặt hàng vật dụng",
+sendBtn:"Gửi yêu cầu đặt hàng",
+sendNote:"Nhấn nút để gửi yêu cầu đặt hàng đến quản trị viên.",
+doneTitle:"Đã gửi yêu cầu đặt hàng",
+doneNote:"Đã gửi đến quản trị viên. Khi được đặt hàng sẽ hiển thị là đã đặt.",
+statusPending:"Đang chờ đặt hàng",
+statusOrdered:"Đã đặt hàng",
+recentTitle:"Đơn đặt hàng gần đây",
+lastOrder:"Lần đặt trước",
+alreadyPending:"Đang chờ",
+loading:"Đang tải…",
+listEmpty:"Không có mặt hàng",
+loadErr:"Không thể tải danh sách đặt hàng",
+sendErr:"Không thể gửi yêu cầu đặt hàng",
+sending:"Đang gửi…"
+},
+tl: {
+appTitle:"Pag-order ng Amenity",
+sendBtn:"Isumite ang hiling sa pag-order",
+sendNote:"Kapag pinindot ang button, makakarating ang hiling sa tagapangasiwa.",
+doneTitle:"Naipadala na ang hiling sa pag-order",
+doneNote:"Nakarating na sa tagapangasiwa. Kapag na-order na, magiging “Na-order na”.",
+statusPending:"Naghihintay ng pag-order",
+statusOrdered:"Na-order na",
+recentTitle:"Mga kamakailang order",
+lastOrder:"Huling order",
+alreadyPending:"Naghihintay",
+loading:"Naglo-load…",
+listEmpty:"Walang item",
+loadErr:"Hindi ma-load ang listahan ng order",
+sendErr:"Hindi maipadala ang hiling sa pag-order",
+sending:"Nagpapadala…"
+},
+ne: {
+appTitle:"सामग्री अर्डर अनुरोध",
+sendBtn:"अर्डर अनुरोध पठाउनुहोस्",
+sendNote:"बटन थिचेपछि अर्डर अनुरोध व्यवस्थापकलाई पुग्छ।",
+doneTitle:"अर्डर अनुरोध पठाइयो",
+doneNote:"व्यवस्थापकलाई पुग्यो। अर्डर गरिएपछि “अर्डर भयो” हुन्छ।",
+statusPending:"अर्डर अनुरोधमा",
+statusOrdered:"अर्डर भयो",
+recentTitle:"हालका अर्डरहरू",
+lastOrder:"अघिल्लो अर्डर",
+alreadyPending:"अनुरोधमा छ",
+loading:"लोड हुँदैछ…",
+listEmpty:"सामग्री छैन",
+loadErr:"अर्डर सूची लोड गर्न सकिएन",
+sendErr:"अर्डर अनुरोध पठाउन सकिएन",
+sending:"पठाउँदैछ…"
+},
+th: {
+appTitle:"ขอสั่งซื้อของใช้",
+sendBtn:"ส่งคำขอสั่งซื้อ",
+sendNote:"เมื่อกดปุ่ม คำขอสั่งซื้อจะถูกส่งถึงผู้ดูแล",
+doneTitle:"ส่งคำขอสั่งซื้อแล้ว",
+doneNote:"ส่งถึงผู้ดูแลแล้ว เมื่อสั่งซื้อแล้วจะแสดงว่า “สั่งซื้อแล้ว”",
+statusPending:"รอดำเนินการสั่งซื้อ",
+statusOrdered:"สั่งซื้อแล้ว",
+recentTitle:"คำสั่งซื้อล่าสุด",
+lastOrder:"สั่งซื้อครั้งล่าสุด",
+alreadyPending:"กำลังรอดำเนินการ",
+loading:"กำลังโหลด…",
+listEmpty:"ไม่มีรายการ",
+loadErr:"โหลดรายการสั่งซื้อไม่ได้",
+sendErr:"ส่งคำขอสั่งซื้อไม่ได้",
+sending:"กำลังส่ง…"
+}
+};
+Object.keys(EXTRA).forEach(function(lang){
+Object.keys(EXTRA[lang]).forEach(function(k){ T[lang][k] = EXTRA[lang][k]; });
 });
 
 function $(id){ return document.getElementById(id);}
@@ -893,6 +983,17 @@ overrides: data.overrides || [],
 sitePhotos: data.sitePhotos || { noie:"", folq:"" }
 }));
 } catch (e){ /* 保存できない環境では表示だけ諦める */ }
+}
+/* キャッシュだけを部分更新する（削除がサーバーで成功した直後に呼ぶ）。
+   list再取得の応答を待たずに、削除した項目をキャッシュから消す。
+   再読み込みしても削除したものが出ないようにする。失敗時は呼ばないこと。 */
+function mutateListCache(fn){
+try {
+var cached = loadListCache();
+if (!cached) return;
+fn(cached);
+saveListCache(cached);
+} catch (e){ /* ignore */ }
 }
 /* listを再取得して、応答そのもので変更が反映されたか確認する。まだなら5秒後に1回だけ再取得する。
    checkFn は応答を受け取って判定すること。楽観的なローカル状態で判定してはいけない。
@@ -1378,10 +1479,23 @@ del.className = "mini-btn";
 del.textContent = t().del;
 del.addEventListener("click", function(){
 openDeleteConfirm(t().confirmDelReqTitle, r.itemName + "（" + (SITES[r.site] ? SITES[r.site].name : r.site) + "）", t().del, function(){
+var removedReq = r;
+var wasSelected = !!state.selected[r.id];
 state.api.requests = state.api.requests.filter(function(x){ return x.id !== r.id; });
 delete state.selected[r.id];
 buildAdmin();
-apiCall({ action:"deleteRequest", id:r.id }, function(res){ refreshSoon(); });
+apiCall({ action:"deleteRequest", id:r.id }, function(res){
+if (res && res.ok){
+/* サーバーで削除が成功した時点で、キャッシュからも即座に消す（再取得を待たない） */
+mutateListCache(function(d){ d.requests = (d.requests || []).filter(function(x){ return x.id !== r.id; }); });
+} else {
+/* サーバーでの削除に失敗したので表示を元に戻す（キャッシュは変えない） */
+state.api.requests.push(removedReq);
+if (wasSelected) state.selected[r.id] = true;
+buildAdmin();
+}
+refreshSoon();
+});
 });
 });
 acts.appendChild(del);
@@ -1432,9 +1546,20 @@ del.className = "mini-btn";
 del.textContent = t().del;
 del.addEventListener("click", function(){
 openDeleteConfirm(t().confirmDelItemTitle, a.name, t().del, function(){
+var removedItem = a;
 state.api.addedItems = state.api.addedItems.filter(function(x){ return x.key !== a.key; });
 buildAdmin(); if (state.view === "list") buildItems();
-apiCall({ action:"deleteItem", key:a.key }, function(res){ refreshSoon(); });
+apiCall({ action:"deleteItem", key:a.key }, function(res){
+if (res && res.ok){
+/* サーバーで削除が成功した時点で、キャッシュからも即座に消す（再取得を待たない） */
+mutateListCache(function(d){ d.addedItems = (d.addedItems || []).filter(function(x){ return x.key !== a.key; }); });
+} else {
+/* サーバーでの削除に失敗したので表示を元に戻す（キャッシュは変えない） */
+state.api.addedItems.push(removedItem);
+buildAdmin(); if (state.view === "list") buildItems();
+}
+refreshSoon();
+});
 });
 });
 acts.appendChild(del);
@@ -1540,10 +1665,24 @@ del.disabled = !ids.length;
 del.addEventListener("click", function(){
 var targets = ids.slice();
 openDeleteConfirm(t().confirmDelBulkTitle, targets.length + t().confirmDelBulkMsg, t().del, function(){
+var removedReqs = state.api.requests.filter(function(x){ return targets.indexOf(x.id) >= 0; });
+var removedSel = {};
+targets.forEach(function(id){ if (state.selected[id]) removedSel[id] = true; });
 state.api.requests = state.api.requests.filter(function(x){ return targets.indexOf(x.id) < 0; });
 state.selected = {};
 buildAdmin();
-apiCall({ action:"bulkDeleteRequests", ids:targets.join(",") }, function(res){ refreshSoon(); });
+apiCall({ action:"bulkDeleteRequests", ids:targets.join(",") }, function(res){
+if (res && res.ok){
+/* サーバーで削除が成功した時点で、キャッシュからも即座に消す（再取得を待たない） */
+mutateListCache(function(d){ d.requests = (d.requests || []).filter(function(x){ return targets.indexOf(x.id) < 0; }); });
+} else {
+/* サーバーでの削除に失敗したので表示を元に戻す（キャッシュは変えない） */
+removedReqs.forEach(function(rr){ state.api.requests.push(rr); });
+Object.keys(removedSel).forEach(function(id){ state.selected[id] = true; });
+buildAdmin();
+}
+refreshSoon();
+});
 });
 });
 bar.appendChild(del);
@@ -1703,6 +1842,26 @@ var busy = _photoUploadsInFlight > 0;
 btn.disabled = busy;
 btn.textContent = busy ? t().photoUploadingSave : t().saveBtn;
 }
+/* 写真だけを消した結果、上書き内容が組み込みの元の値とすべて同じになったら
+   上書き行自体を消す（「変更済み」バッジが残らないようにする）。
+   名前・単位・基準数・対象の現場のいずれかを変えていた場合は上書き行を残す。 */
+function maybeClearDefaultOverride(key){
+if (!/^(noie|folq)\d+$/.test(key)) return;
+var ov = overrideFor(key);
+if (!ov) return;
+var base = null;
+ITEMS.forEach(function(b){ if (b.key === key) base = b; });
+if (!base) return;
+if (ov.name === base.name && ov.unit === base.unit && Number(ov.reorderPoint) === Number(base.std) && (ov.siteScope || base.site) === base.site){
+apiCall({ action:"clearOverride", key:key }, function(res2){
+if (res2 && res2.ok){
+state.api.overrides = state.api.overrides.filter(function(o){ return o.key !== key; });
+mutateListCache(function(d){ d.overrides = (d.overrides || []).filter(function(o){ return o.key !== key; }); });
+buildAdmin(); if (state.view === "list") buildItems();
+}
+});
+}
+}
 function buildPhotoEditBlock(box, photo){
 var wrap = document.createElement("div");
 wrap.className = "photo-edit";
@@ -1824,6 +1983,16 @@ state.api.addedItems.forEach(function(a){ if (a.key === photo.key) a.photoKey = 
 buildAdmin(); buildChoosePhotos(); if (state.view === "list") buildItems();
 return;
 }
+/* サーバーで削除が成功した時点で、キャッシュからも写真を即座に消す。
+   list再取得の応答を待っている間に再読み込みしても、削除した写真が出ないようにする。 */
+mutateListCache(function(d){
+var sm2 = photo.key.match(/^site-(noie|folq)$/);
+if (sm2){ if (d.sitePhotos) d.sitePhotos[sm2[1]] = ""; return; }
+if (/^(noie|folq)\d+$/.test(photo.key)){ (d.overrides || []).forEach(function(o){ if (o.key === photo.key) o.photoKey = ""; }); return; }
+(d.addedItems || []).forEach(function(a){ if (a.key === photo.key) a.photoKey = ""; });
+});
+/* 写真だけ消して上書きが元値と同じになったら、上書き行自体を消す（「変更済み」が残らないように） */
+maybeClearDefaultOverride(photo.key);
 verifyListChange(function(res2){ return photoKeyFromListData(res2, photo.key) === ""; }, function(ok){
 if (!ok){
 /* 確認が取れなかった。サーバー側の削除は成功しているはずなので、
@@ -1896,7 +2065,7 @@ closeEdit();
 onSave(vals);
 };
 }
-function closeEdit(){ $("editOverlay").hidden = true; }
+function closeEdit(){ $("editOverlay").hidden = true; $("editFields").innerHTML = ""; }
 $("editCancel").addEventListener("click", closeEdit);
 $("editOverlay").addEventListener("click", function(e){ if (e.target === $("editOverlay")) closeEdit(); });
 function openEditRequest(r){
@@ -2001,6 +2170,8 @@ if (removedOv) state.api.overrides.push(removedOv);
 buildAdmin(); if (state.view === "list") buildItems();
 return;
 }
+/* サーバーで取り消しが成功した時点で、キャッシュからも即座に消す（再取得を待たない） */
+mutateListCache(function(d){ d.overrides = (d.overrides || []).filter(function(o){ return o.key !== it.key; }); });
 verifyListChange(function(res2){
 if (!res2 || !res2.ok) return false;
 var gone = true;
@@ -2019,12 +2190,17 @@ var unit = $("addUnit").value;
 var std = parseInt($("addStd").value, 10) || 0;
 var site = $("addSite").value;
 if (!name) return;
-$("addName").value = "";
-$("addStd").value = "10";
-$("addUnit").value = "本";
 apiCall({ action:"addItem", name:name, unit:unit, reorder:std, siteScope:site }, function(res){
 if (res && res.ok){
 state.api.addedItems.push({ key:res.key, name:name, unit:unit, reorderPoint:std, siteScope:site, photoKey:"", createdAt:"" });
+/* サーバーで追加が成功した時点でキャッシュにも即座に足す（再取得を待たない。
+   待つ作りだと追加直後の再読み込みで品目が消えて見える） */
+mutateListCache(function(d){ d.addedItems = d.addedItems || []; d.addedItems.push({ key:res.key, name:name, unit:unit, reorderPoint:std, siteScope:site, photoKey:"", createdAt:"" }); });
+/* 追加が成功したときだけフォームを初期状態に戻す（失敗時は入力を残して再試行できるように） */
+$("addName").value = "";
+$("addStd").value = "1";
+$("addUnit").value = "本";
+$("addSite").value = "both";
 buildAdmin();
 $("addedTitle").scrollIntoView({ block:"start" });
 refreshSoon();
@@ -2065,7 +2241,7 @@ buildAdmin();
 } else {
 document.body.removeAttribute("data-site");
 $("headTitle").hidden = false;
-$("headTitle").textContent = "アメニティ注文お願い";
+$("headTitle").textContent = t().appTitle;
 $("headSite").hidden = true;
 }
 /* keep an open confirm sheet in the new language */
