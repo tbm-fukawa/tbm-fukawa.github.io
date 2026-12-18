@@ -749,6 +749,11 @@ photoUploading:"アップロード中…",
 photoUploaded:"写真をアップロードしました",
 photoFailed:"写真をアップロードできませんでした",
 photoVerifying:"確認中…",
+photoSending:"送信中…",
+photoSaving:"保存中…",
+photoFailChunk:"写真の送信で失敗しました",
+photoFailFinish:"写真の保存で失敗しました",
+photoFailVerify:"写真の確認で失敗しました",
 confirmDelPhotoTitle:"写真を削除しますか？"
 };
 Object.keys(EXTRA_JA).forEach(function(k){ T.ja[k] = EXTRA_JA[k]; });
@@ -797,7 +802,9 @@ state.selected = {};
 state.api = { requests: [], addedItems: [], overrides: [] };
 
 var _cbSeq = 0;
-function apiCall(params, cb){
+/* timeoutMs: 1回の呼び出しの制限時間（ミリ秒）。省略時は20秒。
+   finish はDrive操作を含むため長めに、チャンクは30秒にする。 */
+function apiCall(params, cb, timeoutMs){
 var name = "cb" + (++_cbSeq) + "_" + Date.now();
 var done = false;
 function finish(res){
@@ -816,7 +823,7 @@ s.id = name;
 s.src = API_URL + "?" + q + "&callback=" + name + "&_=" + Date.now();
 s.onerror = function(){ finish({ ok:false, error:"network" }); };
 document.body.appendChild(s);
-setTimeout(function(){ finish({ ok:false, error:"timeout" }); }, 20000);
+setTimeout(function(){ finish({ ok:false, error:"timeout" }); }, timeoutMs || 20000);
 }
 var _listSeq = 0;
 function refreshApi(cb){
@@ -1427,27 +1434,33 @@ reader.readAsDataURL(file);
 /* no-cors POSTは302リダイレクトでボディが落ちて届かないため使わない。
    縮小JPEGのbase64を約4000文字ずつJSONPで送り、finishで組み立てて保存する。
    成功は finish の ok と、その後の list での photoKey 確認の両方で判定する。
-   確認できない場合はアップロード全体を1回だけ再試行する。 */
+   確認できない場合はアップロード全体を1回だけ再試行する。
+   失敗時は stage（"chunk"送信／"finish"保存／"verify"確認）付きで返し、
+   画面には失敗した段階が分かる文言を出す。finish はDrive操作を含むため
+   制限時間を60秒、チャンクは30秒にする（listは20秒のまま）。 */
 function makePhotoUploadId(){
 return "U" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
 }
-function uploadPhotoInChunks(uploadId, key, meta, b64, cb){
+function uploadPhotoInChunks(uploadId, key, meta, b64, cb, onStage){
 var CHUNK = 4000;
 var total = Math.ceil(b64.length / CHUNK);
 var i = 0;
 function next(){
 if (i >= total){ finishStep(); return; }
+if (onStage) onStage("chunk");
 var chunk = b64.slice(i * CHUNK, (i + 1) * CHUNK);
 var idx = i; i++;
 apiCall({ action:"uploadPhotoChunk", uploadId:uploadId, index:idx, chunk:chunk }, function(res){
-if (!res || !res.ok){ cb({ ok:false, error:(res && res.error) || "chunk" }); return; }
+if (!res || !res.ok){ cb({ ok:false, stage:"chunk", error:(res && res.error) || "chunk" }); return; }
 next();
-});
+}, 30000);
 }
 function finishStep(){
+if (onStage) onStage("finish");
 apiCall({ action:"finishPhotoUpload", uploadId:uploadId, key:key, name:meta.name, unit:meta.unit, reorder:meta.reorder, siteScope:meta.siteScope, mime:"image/jpeg" }, function(res){
-cb(res || { ok:false, error:"finish" });
-});
+if (!res || !res.ok){ cb({ ok:false, stage:"finish", error:(res && res.error) || "finish" }); return; }
+cb(res);
+}, 60000);
 }
 next();
 }
@@ -1460,35 +1473,61 @@ var found = "";
 state.api.addedItems.forEach(function(a){ if (a.key === key) found = a.photoKey || ""; });
 return found;
 }
+/* listの応答そのものから photoKey を読む。グローバルの state は古い場合が
+   あるので判定には使わない（_listSeq ガードで応答が破棄されても、
+   受け取った応答そのものは正しいため）。 */
+function photoKeyFromListData(data, key){
+if (!data || !data.ok) return "";
+if (/^(noie|folq)\d+$/.test(key)){
+var found = "";
+(data.overrides || []).forEach(function(o){ if (o.key === key) found = o.photoKey || ""; });
+return found;
+}
+var f2 = "";
+(data.addedItems || []).forEach(function(a){ if (a.key === key) f2 = a.photoKey || ""; });
+return f2;
+}
 function verifyPhotoSaved(key, fileId, cb){
-refreshApi(function(){
-var pk = savedPhotoKeyFor(key);
-if (pk && (!fileId || pk === fileId)){ buildAdmin(); if (state.view === "list") buildItems(); cb(true); return; }
-setTimeout(function(){
-refreshApi(function(){
-var pk2 = savedPhotoKeyFor(key);
-var ok2 = !!(pk2 && (!fileId || pk2 === fileId));
-buildAdmin(); if (state.view === "list") buildItems();
-cb(ok2);
+function checkOnce(done){
+refreshApi(function(res){
+var pk = photoKeyFromListData(res, key);
+if (pk && (!fileId || pk === fileId)){ buildAdmin(); if (state.view === "list") buildItems(); done(true); return; }
+done(false);
 });
+}
+checkOnce(function(ok){
+if (ok){ cb(true); return; }
+setTimeout(function(){
+checkOnce(function(ok2){ cb(ok2); });
 }, 5000);
 });
 }
-function uploadPhotoWithRetry(key, meta, b64, cb){
+function uploadPhotoWithRetry(key, meta, b64, cb, onStage){
 var attempt = 0;
+var lastFail = { ok:false, stage:"chunk" };
 function tryOnce(){
 attempt++;
 var uploadId = makePhotoUploadId();
 uploadPhotoInChunks(uploadId, key, meta, b64, function(res){
-if (!res || !res.ok){ if (attempt < 2){ tryOnce(); } else { cb({ ok:false }); } return; }
+if (!res || !res.ok){ lastFail = { ok:false, stage:(res && res.stage) || "chunk", error:res && res.error }; if (attempt < 2){ tryOnce(); } else { cb(lastFail); } return; }
+if (onStage) onStage("verify");
 verifyPhotoSaved(key, res.fileId, function(verified){
 if (verified){ cb({ ok:true, fileId:res.fileId }); }
 else if (attempt < 2){ tryOnce(); }
-else { cb({ ok:false }); }
+else { cb({ ok:false, stage:"verify" }); }
 });
-});
+}, onStage);
 }
 tryOnce();
+}
+/* 失敗した段階が分かる文言にする。サーバーのエラー内容があればそれも付ける。 */
+function photoFailText(out){
+var base = t().photoFailed;
+if (out && out.stage === "chunk") base = t().photoFailChunk;
+else if (out && out.stage === "finish") base = t().photoFailFinish;
+else if (out && out.stage === "verify") base = t().photoFailVerify;
+if (out && out.error) base += "：" + out.error;
+return base;
 }
 function buildPhotoEditBlock(box, photo){
 var wrap = document.createElement("div");
@@ -1546,11 +1585,11 @@ var b64 = (res.dataUrl.split(",")[1] || "");
 if (!b64 || b64.length > 280000){ statusEl.textContent = t().photoFailed; return; }
 showPreview(res.dataUrl);
 var meta = photo.meta();
-statusEl.textContent = t().photoVerifying;
+statusEl.textContent = t().photoSending;
 uploadPhotoWithRetry(photo.key, meta, b64, function(out){
 if (!out || !out.ok){
 showPreview(currentPhotoKey ? photoUrlFor({ photoKey: currentPhotoKey }) : "");
-statusEl.textContent = t().photoFailed;
+statusEl.textContent = photoFailText(out);
 return;
 }
 currentPhotoKey = out.fileId;
@@ -1566,6 +1605,8 @@ state.api.addedItems.forEach(function(a){ if (a.key === photo.key) a.photoKey = 
 statusEl.textContent = t().photoUploaded;
 hasPhoto = true;
 refreshPhotoButtons();
+}, function(stage){
+statusEl.textContent = stage === "chunk" ? t().photoSending : stage === "finish" ? t().photoSaving : t().photoVerifying;
 });
 });
 });
