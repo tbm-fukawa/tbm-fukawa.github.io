@@ -759,7 +759,9 @@ photoDelFailed:"写真を削除できませんでした",
 photoDeleted:"写真を削除しました",
 photoVerifying:"確認中…",
 photoSending:"送信中…",
+photoSendingCount:"送信中",
 photoSaving:"保存中…",
+photoVerifyWarn:"写真の確認ができませんでした。もう一度お試しください",
 photoFailChunk:"写真の送信で失敗しました",
 photoFailFinish:"写真の保存で失敗しました",
 photoFailVerify:"写真の確認で失敗しました",
@@ -1535,6 +1537,7 @@ if (atu){
 var atim = document.createElement("img");
 atim.className = "admin-thumb";
 atim.src = atu;
+atim.loading = "lazy";
 atim.alt = "";
 atim.onerror = function(){ atim.replaceWith(photoPlaceholderEl(a.name)); };
 row.appendChild(atim);
@@ -1601,6 +1604,7 @@ if (pk){
 var im = document.createElement("img");
 im.className = "admin-thumb";
 im.src = driveThumbUrl(pk, 200);
+im.loading = "lazy";
 im.alt = "";
 im.onerror = function(){ im.replaceWith(photoPlaceholderEl(SITES[site].name)); };
 row.appendChild(im);
@@ -1720,7 +1724,7 @@ var reader = new FileReader();
 reader.onload = function(){
 var img = new Image();
 img.onload = function(){
-var max = 480;
+var max = 400;
 var w = img.width, h = img.height;
 if (w > max || h > max){
 var s = Math.min(max / w, max / h);
@@ -1735,7 +1739,7 @@ var r2 = new FileReader();
 r2.onload = function(){ cb({ blob: blob, dataUrl: r2.result }); };
 r2.onerror = function(){ cb(null); };
 r2.readAsDataURL(blob);
-}, "image/jpeg", 0.8);
+}, "image/jpeg", 0.75);
 };
 img.onerror = function(){ cb(null); };
 img.src = reader.result;
@@ -1748,26 +1752,46 @@ reader.readAsDataURL(file);
    縮小JPEGのbase64を約6000文字ずつJSONPで送り、finishで組み立てて保存する。
    （サーバー上限6000文字。URL全体で約6.3KB。もしライブでチャンク送信が
    失敗するようなら CHUNK を4000に戻すこと）
-   成功は finish の ok と、その後の list での photoKey 確認の両方で判定する。
-   確認できない場合はアップロード全体を1回だけ再試行する。
-   失敗時は stage（"chunk"送信／"finish"保存／"verify"確認）付きで返し、
-   画面には失敗した段階が分かる文言を出す。finish はDrive操作を含むため
-   制限時間を60秒、チャンクは30秒にする（listは20秒のまま）。 */
+   チャンクは4件ずつ並列で送る（1件ずつだと呼び出し1回あたり1〜2秒かかるため、
+   10件で15秒以上かかっていた。finish は index で並べ直すので順序は問わない。
+   1件失敗したらその件だけ1回送り直す）。
+   成功は finish の ok で判定する。finish が ok＋fileId を返した時点で、写真の
+   保存と photoKey の書き込みは済んでいる（失敗時は例外になり ok:false が返る）。
+   その後の list での確認は表示を止めずに裏で回す（確認が遅くても成功表示は
+   すぐに出る。裏の確認で photoKey が無ければ警告を出す）。
+   失敗時は stage（"chunk"送信／"finish"保存）付きで返し、画面には失敗した
+   段階が分かる文言を出す。finish はDrive操作を含むため制限時間を60秒、
+   チャンクは30秒にする（listは20秒のまま）。 */
 function makePhotoUploadId(){
 return "U" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
 }
 function uploadPhotoInChunks(uploadId, key, meta, b64, cb, onStage){
 var CHUNK = 6000;
 var total = Math.ceil(b64.length / CHUNK);
-var i = 0;
-function next(){
-if (i >= total){ finishStep(); return; }
-if (onStage) onStage("chunk");
-var chunk = b64.slice(i * CHUNK, (i + 1) * CHUNK);
-var idx = i; i++;
+var CONC = 4;
+var nextIdx = 0, done = 0, failed = false;
+var retried = {};
+function startNext(){
+if (failed) return;
+if (nextIdx >= total) return;
+sendOne(nextIdx++);
+}
+function sendOne(idx){
+if (failed) return;
+var chunk = b64.slice(idx * CHUNK, (idx + 1) * CHUNK);
 apiCall({ action:"uploadPhotoChunk", uploadId:uploadId, index:idx, chunk:chunk }, function(res){
-if (!res || !res.ok){ cb({ ok:false, stage:"chunk", error:(res && res.error) || "chunk" }); return; }
-next();
+if (failed) return;
+if (!res || !res.ok){
+/* 1回だけ送り直す（たまに失敗する呼び出しがあるため） */
+if (!retried[idx]){ retried[idx] = true; sendOne(idx); return; }
+failed = true;
+cb({ ok:false, stage:"chunk", error:(res && res.error) || "chunk" });
+return;
+}
+done++;
+if (onStage) onStage("chunk", done, total);
+if (done >= total){ finishStep(); return; }
+startNext();
 }, 30000);
 }
 function finishStep(){
@@ -1777,7 +1801,9 @@ if (!res || !res.ok){ cb({ ok:false, stage:"finish", error:(res && res.error) ||
 cb(res);
 }, 60000);
 }
-next();
+if (onStage) onStage("chunk", 0, total);
+var n = Math.min(CONC, total);
+for (var w = 0; w < n; w++) startNext();
 }
 function savedPhotoKeyFor(key){
 var sm = key.match(/^site-(noie|folq)$/);
@@ -1806,22 +1832,17 @@ var f2 = "";
 (data.addedItems || []).forEach(function(a){ if (a.key === key) f2 = a.photoKey || ""; });
 return f2;
 }
-function verifyPhotoSaved(key, fileId, cb){
-function checkOnce(done){
+/* finish 成功後の裏での確認：list を取り直して photoKey が fileId と
+   一致するか見る。判定は受け取った応答そのもので行う。応答が来ない・
+   遅い場合は何もしない（次の list 更新で突き合わせる）。一致しなければ
+   onWarn(fileId) を呼ぶ（アップロードの再試行はしない）。 */
+function confirmPhotoSavedInBackground(key, fileId, onWarn){
 refreshApi(function(res){
-var pk = photoKeyFromListData(res, key);
-if (pk && (!fileId || pk === fileId)){ buildAdmin(); buildChoosePhotos(); if (state.view === "list") buildItems(); done(true); return; }
-done(false);
+if (!res || !res.ok) return;
+if (photoKeyFromListData(res, key) !== fileId){ if (onWarn) onWarn(fileId); }
 }, { timeoutMs: 90000 });
 }
-checkOnce(function(ok){
-if (ok){ cb(true); return; }
-setTimeout(function(){
-checkOnce(function(ok2){ cb(ok2); });
-}, 5000);
-});
-}
-function uploadPhotoWithRetry(key, meta, b64, cb, onStage){
+function uploadPhotoWithRetry(key, meta, b64, cb, onStage, onWarn){
 var attempt = 0;
 var lastFail = { ok:false, stage:"chunk" };
 function tryOnce(){
@@ -1829,12 +1850,24 @@ attempt++;
 var uploadId = makePhotoUploadId();
 uploadPhotoInChunks(uploadId, key, meta, b64, function(res){
 if (!res || !res.ok){ lastFail = { ok:false, stage:(res && res.stage) || "chunk", error:res && res.error }; if (attempt < 2){ tryOnce(); } else { cb(lastFail); } return; }
-if (onStage) onStage("verify");
-verifyPhotoSaved(key, res.fileId, function(verified){
-if (verified){ cb({ ok:true, fileId:res.fileId }); }
-else if (attempt < 2){ tryOnce(); }
-else { cb({ ok:false, stage:"verify" }); }
+/* finish が ok＋fileId を返した時点で保存と photoKey 書き込みは済んでいるので、
+   キャッシュにも即座に反映し、成功をすぐ返す。list での確認は裏で回す。
+   （確認の list 取得は温まっていても約9秒かかるため、表示を止めない） */
+mutateListCache(function(d){
+var sm = key.match(/^site-(noie|folq)$/);
+if (sm){ if (!d.sitePhotos) d.sitePhotos = { noie:"", folq:"" }; d.sitePhotos[sm[1]] = res.fileId; return; }
+if (/^(noie|folq)\d+$/.test(key)){
+var found = false;
+(d.overrides || []).forEach(function(o){ if (o.key === key){ o.photoKey = res.fileId; found = true; } });
+if (!found){ (d.overrides = d.overrides || []).push({ key:key, name:meta.name, unit:meta.unit, reorderPoint:Number(meta.reorder || 0), siteScope:meta.siteScope, updatedAt:"", photoKey:res.fileId }); }
+return;
+}
+(d.addedItems || []).forEach(function(a){ if (a.key === key) a.photoKey = res.fileId; });
 });
+cb({ ok:true, fileId:res.fileId });
+/* cb() の中で保存ボタンのガード解除や楽観的更新が走るので、その後に
+   裏の確認を発行する（応答がガードで破棄されないように）。 */
+confirmPhotoSavedInBackground(key, res.fileId, onWarn);
 }, onStage);
 }
 tryOnce();
@@ -1983,8 +2016,15 @@ statusEl.textContent = t().photoUploaded;
 hasPhoto = true;
 refreshPhotoButtons();
 setPhotoSaveGuard(false);
-}, function(stage){
-statusEl.textContent = stage === "chunk" ? t().photoSending : stage === "finish" ? t().photoSaving : t().photoVerifying;
+}, function(stage, done, total){
+if (stage === "chunk"){
+statusEl.textContent = (typeof done === "number" && typeof total === "number") ? t().photoSendingCount + " " + done + "/" + total : t().photoSending;
+} else if (stage === "finish"){ statusEl.textContent = t().photoSaving; }
+else { statusEl.textContent = t().photoVerifying; }
+}, function(fileId){
+/* 裏の確認で photoKey が無かった場合だけ警告する。写真を消した後なら
+   photo.photoKey は空なので警告は出ない。 */
+if (photo.photoKey === fileId) statusEl.textContent = t().photoVerifyWarn;
 });
 });
 });
@@ -2171,6 +2211,7 @@ if (otu){
 var otim = document.createElement("img");
 otim.className = "admin-thumb";
 otim.src = otu;
+otim.loading = "lazy";
 otim.alt = "";
 otim.onerror = function(){ otim.replaceWith(photoPlaceholderEl(it.name)); };
 row.appendChild(otim);
