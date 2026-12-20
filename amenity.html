@@ -139,14 +139,24 @@ font-size:11px; font-weight:700; color:var(--sub);
 .item .last-order{color:var(--sub); font-size:12px; margin-top:2px;}
 .std{overflow-wrap:anywhere;}
 .req .iname{overflow-wrap:anywhere;}
-.recent-title{font-size:18px; font-weight:800; margin:16px 0 8px;}
-#recentTitle[hidden], #recentList[hidden], #pendingCount[hidden]{display:none;}
 .pending-count{display:inline-block; font-size:14px; font-weight:800; color:#8a5a00; background:#fdf0d5; padding:6px 12px; border-radius:999px; margin:2px 0 4px;}
 .order-btn{
 flex:none; min-height:44px; min-width:76px; padding:10px 16px; border-radius:999px;
 background:var(--btn); color:var(--btn-ink); font-size:15px; font-weight:800;
 }
 .order-btn:active{opacity:.75;}
+
+/* ---------- site tabs (order / fulfill / history) ---------- */
+.site-tabs{display:flex; gap:8px; padding:10px 0 4px;}
+.site-tab-btn{
+flex:1; min-height:48px; border-radius:999px;
+border:1.5px solid var(--line); background:var(--surface);
+font-size:15.5px; font-weight:800;
+}
+.site-tab-btn.on{background:var(--btn); color:var(--btn-ink); border-color:var(--btn);}
+#paneOrder[hidden], #paneFulfill[hidden], #paneHistory[hidden]{display:none;}
+.fulfill-add{width:100%; margin:12px 0 4px;}
+.req .reorder{color:var(--sub); font-size:13px; margin-top:2px;}
 
 /* ---------- sheet (confirm / done) ---------- */
 .scrim{
@@ -180,13 +190,6 @@ border:1.5px solid var(--line); border-radius:14px; background:var(--bg);
 color:var(--ink); font:inherit; font-size:16px; line-height:1.55;
 }
 .sheet .mail-note{color:var(--sub); font-size:13.5px; line-height:1.65; margin:14px 0 0;}
-/* ---------- order photo (confirm sheet, optional) ---------- */
-.order-photo{margin-top:20px;}
-.order-photo .photo-label{font-size:14px; font-weight:700;}
-.order-photo .photo-preview{width:96px; height:96px; border-radius:14px; overflow:hidden; background:var(--chip); margin-top:8px;}
-.order-photo .photo-preview[hidden]{display:none;}
-.order-photo .photo-preview img{width:100%; height:100%; object-fit:cover; display:block;}
-.order-photo .photo-btns{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
 .sheet .actions{margin-top:22px; display:flex; flex-direction:column; gap:10px;}
 .primary{
 min-height:56px; border-radius:999px; background:var(--btn); color:var(--btn-ink);
@@ -216,29 +219,11 @@ min-height:48px; padding:11px 26px; border-radius:999px;
 background:#fff; color:#111; font-weight:800; font-size:15px;
 }
 
-/* ---------- admin ---------- */
-.admin-btn{flex:none; min-height:44px; padding:9px 12px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); font-size:14px; font-weight:700;}
-#view-admin[hidden]{display:none;}
-.admin-head{display:flex; align-items:center; gap:12px; padding:20px 0 8px;}
-.admin-head h1{flex:1; font-size:24px; font-weight:800; margin:0;}
-.admin-head .ghost.small{min-height:44px; padding:9px 16px; font-size:14px;}
-.admin-filter{display:flex; gap:8px; padding:8px 0 4px;}
-.filter-chip{min-height:44px; padding:9px 16px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); font-size:14px; font-weight:700;}
-.filter-chip.on{background:var(--btn); color:var(--btn-ink); border-color:var(--btn);}
-#view-admin h2{font-size:18px; font-weight:800; margin:22px 0 10px;}
 .req{display:flex; align-items:flex-start; gap:12px; padding:14px 16px;}
 .req + .req{border-top:1px solid var(--line);}
 .req .meta{flex:1; min-width:0;}
 .status-chip{display:inline-flex; margin-top:6px; font-size:12px; font-weight:800; padding:4px 10px; border-radius:999px; background:#fdf0d5; color:#8a5a00;}
 .status-chip.ordered{background:#e7f3ec; color:#1e7d46;}
-.req-acts{display:flex; flex-direction:column; gap:8px; flex:none;}
-.mini-btn{min-height:44px; padding:9px 14px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); font-size:13.5px; font-weight:700;}
-.mini-btn.primary-mini{background:var(--btn); color:var(--btn-ink); border-color:var(--btn);}
-.req-check{flex:none; width:26px; height:26px; margin-top:10px; accent-color:var(--btn);}
-.bulk-bar{display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:10px 12px; margin:10px 0 4px;}
-.bulk-bar[hidden]{display:none;}
-.bulk-bar .count{flex:1; font-size:14px; font-weight:800;}
-.mini-btn:disabled{opacity:.45;}
 #editOverlay, #confirmOverlay{position:fixed; inset:0; z-index:95; background:rgba(0,0,0,.48); display:flex; align-items:center; justify-content:center; padding:20px;}
 #editOverlay[hidden], #confirmOverlay[hidden]{display:none;}
 #confirmOverlay .pass-card p{font-size:15.5px; line-height:1.55; margin:0; color:var(--sub);}
@@ -246,34 +231,13 @@ background:#fff; color:#111; font-weight:800; font-size:15px;
 #editOverlay .pass-card input, #editOverlay .pass-card select, #editOverlay .pass-card textarea{min-height:52px; padding:11px 13px; border:1.5px solid var(--line); border-radius:12px; background:var(--bg); color:var(--ink); font:inherit; font-size:16px;}
 #editOverlay .pass-card textarea{min-height:84px; resize:vertical;}
 .empty{padding:18px 16px; color:var(--sub); font-size:14.5px;}
-.admin-form{background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:18px 16px; display:flex; flex-direction:column; gap:14px;}
-.admin-form label{font-size:14px; font-weight:700; display:flex; flex-direction:column; gap:6px;}
-.admin-form input, .admin-form select{min-height:52px; padding:11px 13px; border:1.5px solid var(--line); border-radius:12px; background:var(--bg); color:var(--ink); font:inherit; font-size:16px;}
 .photo-ph{flex:none; width:48px; height:48px; border-radius:12px; background:var(--chip); display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:800; color:var(--sub);}
-.req .admin-thumb{flex:none; width:48px; height:48px; border-radius:12px; object-fit:cover;}
-/* ---------- edit dialog: photo ---------- */
-.photo-edit{margin-top:14px; border-top:1px solid var(--line); padding-top:14px;}
-.photo-edit .photo-label{font-size:14px; font-weight:700;}
-.photo-edit .photo-preview{width:96px; height:96px; border-radius:14px; overflow:hidden; background:var(--chip); margin-top:8px; display:flex; align-items:center; justify-content:center; color:var(--sub); font-size:13.5px; font-weight:700;}
-.photo-edit .photo-preview img{width:100%; height:100%; object-fit:cover; display:block;}
-.photo-edit .photo-preview .photo-ph{width:100%; height:100%; border-radius:0;}
-.photo-edit .photo-btns{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
-.photo-edit .photo-status{font-size:13.5px; color:var(--sub); min-height:18px; margin-top:8px;}
-#passInput{width:100%; min-height:56px; padding:13px 14px; border:1.5px solid var(--line); border-radius:14px; background:var(--bg); color:var(--ink); font:inherit; font-size:20px; text-align:center; letter-spacing:.5em;}
-#passErr{color:#c0392b; font-size:14px; min-height:20px; margin:10px 0 0;}
 
-/* ---------- admin passcode overlay (centered) ---------- */
-#passOverlay{
-position:fixed; inset:0; z-index:90; background:rgba(0,0,0,.48);
-display:flex; align-items:center; justify-content:center; padding:20px;
-}
-#passOverlay[hidden]{display:none;}
 .pass-card{
 width:100%; max-width:420px; background:var(--surface);
 border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 }
 .pass-card h2{font-size:21px; font-weight:800; margin:0 0 8px;}
-.pass-card #passHint{font-size:15.5px; line-height:1.55; margin:0 0 16px; color:var(--sub);}
 .pass-card .actions{margin-top:18px; display:flex; flex-direction:column; gap:10px;}
 </style>
 </head>
@@ -287,7 +251,6 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <div class="name"><span class="dot"></span><span id="headSiteName"></span></div>
 <div class="full" id="headSiteFull"></div>
 </div>
-<button id="adminBtn" class="admin-btn">管理者</button>
 <div class="lang-box">
 <button id="langBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Language">
 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg>
@@ -330,36 +293,21 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <span class="site-chip"><span class="dot"></span><span id="chipSite"></span></span>
 <button id="switchBtn"></button>
 </div>
+<div class="site-tabs" id="siteTabs" role="tablist">
+<button id="tabBtnOrder" class="site-tab-btn on" role="tab" aria-selected="true">注文</button>
+<button id="tabBtnFulfill" class="site-tab-btn" role="tab" aria-selected="false">発注</button>
+<button id="tabBtnHistory" class="site-tab-btn" role="tab" aria-selected="false">履歴</button>
+</div>
+<div id="paneOrder">
 <div class="items" id="items"></div>
-<h2 class="recent-title" id="recentTitle" hidden></h2>
-<div class="items" id="recentList" hidden></div>
-</section>
-
-<!-- admin view -->
-<section id="view-admin" hidden>
-<div class="admin-head">
-<h1 id="adminTitleText">管理者</h1>
-<button id="adminBackBtn" class="ghost small"></button>
 </div>
-<div class="admin-filter" id="adminFilter"></div>
-<div class="bulk-bar" id="bulkBar" hidden></div>
-<h2 id="reqTitle"></h2>
-<div class="pending-count" id="pendingCount" hidden></div>
-<div class="items" id="reqList"></div>
-<h2 id="addTitle"></h2>
-<div class="admin-form">
-<label><span id="addNameLabel">品名</span><input id="addName" type="text"></label>
-<label><span id="addUnitLabel">単位</span><select id="addUnit"><option value="本">本</option><option value="個">個</option><option value="セット">セット</option><option value="足">足</option><option value="枚">枚</option><option value="ロール">ロール</option><option value="箱">箱</option><option value="袋">袋</option></select></label>
-<label><span id="addStdLabel">基準数</span><input id="addStd" type="number" value="1" min="0"></label>
-<label><span id="addSiteLabel">対象の現場</span><select id="addSite"><option value="both">両方</option><option value="noie">ノイエ</option><option value="folq">フォルク</option></select></label>
-<button id="addBtn" class="primary"></button>
+<div id="paneFulfill" hidden>
+<button id="fulfillAddItemBtn" class="primary fulfill-add">品目を追加</button>
+<div class="items" id="fulfillList"></div>
 </div>
-<h2 id="addedTitle"></h2>
-<div class="items" id="addedList"></div>
-<h2 id="sitePhotoTitle"></h2>
-<div class="items" id="sitePhotoList"></div>
-<h2 id="origTitle"></h2>
-<div class="items" id="origList"></div>
+<div id="paneHistory" hidden>
+<div class="items" id="historyList"></div>
+</div>
 </section>
 </main>
 
@@ -379,15 +327,6 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <p class="question" id="sheetQuestion"></p>
 <label for="memo" id="memoLabel"></label>
 <textarea id="memo"></textarea>
-<div class="order-photo" id="orderPhotoBlock">
-<div class="photo-label" id="orderPhotoLabel"></div>
-<div class="photo-preview" id="orderPhotoPreview" hidden><img id="orderPhotoImg" alt=""></div>
-<div class="photo-btns">
-<button type="button" class="mini-btn" id="orderPhotoBtn"></button>
-<button type="button" class="mini-btn" id="orderPhotoRemoveBtn" hidden></button>
-</div>
-<input type="file" id="orderPhotoFile" accept="image/*" hidden>
-</div>
 <p class="mail-note" id="mailNote"></p>
 <div class="actions">
 <button class="primary" id="mailBtn"></button>
@@ -415,20 +354,6 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <button class="close-x" id="lightboxClose"></button>
 </div>
 
-<!-- admin passcode (centered dialog) -->
-<div id="passOverlay" hidden>
-<div class="pass-card" role="dialog" aria-modal="true" aria-labelledby="passTitle">
-<h2 id="passTitle"></h2>
-<p id="passHint"></p>
-<input id="passInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
-<p id="passErr"></p>
-<div class="actions">
-<button class="primary" id="passOk"></button>
-<button class="ghost" id="passCancel"></button>
-</div>
-</div>
-</div>
-
 <!-- edit dialog (centered) -->
 <div id="editOverlay" hidden>
 <div class="pass-card" role="dialog" aria-modal="true" aria-labelledby="editTitle">
@@ -436,7 +361,6 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <div id="editFields"></div>
 <div class="actions">
 <button class="primary" id="editSave"></button>
-<button class="ghost" id="editReset" hidden></button>
 <button class="ghost" id="editCancel"></button>
 </div>
 </div>
@@ -687,12 +611,11 @@ back:"กลับไปรายการ", again:"เปิดอีเมล�
 }
 };
 
-var state = { lang:"ja", site:null, item:null, lastMailto:"", orderPhoto:null };
+var state = { lang:"ja", site:null, item:null, lastMailto:"" };
 
 "use strict";
 /* 注文データの保存先（Google Apps Script ウェブアプリ） */
 var API_URL = "https://script.google.com/macros/s/AKfycbxPxvF19sw3uhJQXo73V9o6Dhulx8c8E1FR5ytF6WOhDFS4XEgBt85Yb3KYUdOGC7qH/exec";
-var ADMIN_PASS = "343";
 
 /* 日本語の文言を追加（他言語は日本語にフォールバック） */
 var EXTRA_JA = {
@@ -702,90 +625,33 @@ sendNote:"ボタンを押すと、管理者に注文のお願いが届きます�
 doneTitle:"注文のお願いを送りました",
 doneNote:"管理者に届きました。発注されたら注文済みになります。",
 back:"一覧に戻る",
-adminBtn:"管理者",
-passTitle:"管理者用",
-passHint:"パスコードを入力してください",
-passWrong:"パスコードが違います",
-passOk:"開く",
-adminTitle:"管理者",
-reqTitle:"注文一覧",
-reqEmpty:"注文はありません",
 listEmpty:"品目がありません",
 loading:"読み込み中…",
 statusPending:"注文依頼中",
 statusOrdered:"注文済み",
-markOrdered:"注文済みにする",
 del:"削除",
 addTitle:"品目を追加",
 addName:"品名",
-addUnit:"単位",
-addStd:"基準数",
-addSite:"対象の現場",
-addBoth:"両方",
-addBtn:"追加する",
-addedTitle:"追加した品目",
 allSites:"両方",
-backToChoose:"拠点選択に戻る",
 sending:"送信中…",
 loadErr:"注文一覧を読み込めませんでした",
 sendErr:"注文を送信できませんでした",
-edit:"編集",
-editReqTitle:"注文を編集",
-editItemTitle:"品目を編集",
-memoLbl:"メモ",
-siteLbl:"現場",
-statusLbl:"ステータス",
-itemNameLbl:"品名",
 unitLbl:"単位",
 stdLbl:"基準数",
 siteScopeLbl:"対象の現場",
 saveBtn:"保存する",
 saving:"保存中…",
-bulkOrdered:"選択分を注文済みにする",
-bulkDelete:"選択分を削除する",
-selectAll:"すべて選択",
-clearSel:"選択を解除",
-selectedSuffix:"件選択中",
-selectReq:"この注文を選択",
 confirmDelReqTitle:"注文を削除しますか？",
 confirmDelItemTitle:"品目を削除しますか？",
-confirmDelBulkTitle:"選択した注文を削除しますか？",
-confirmDelBulkMsg:"件の注文を削除します。",
-recentTitle:"最近の注文",
 lastOrder:"前回注文",
 alreadyPending:"依頼中です",
-pendingCount:"依頼中",
-pendingCountSuffix:"件",
-addedEmpty:"追加した品目はありません",
-origTitle:"元の品目",
-resetBtn:"元に戻す",
-overriddenMark:"変更済み",
-photoLabel:"写真",
-photoAdd:"写真を追加",
-photoChange:"写真を変更",
-photoDelete:"写真を削除",
-photoNone:"写真なし",
-photoUploading:"アップロード中…",
-photoUploadingSave:"写真をアップロード中です",
-photoDeleting:"削除中…",
-photoDeletingSave:"写真を削除中です",
-photoUploaded:"写真をアップロードしました",
-photoFailed:"写真をアップロードできませんでした",
-photoDelFailed:"写真を削除できませんでした",
-photoDeleted:"写真を削除しました",
-photoVerifying:"確認中…",
-photoSending:"送信中…",
-photoSendingCount:"送信中",
-photoSaving:"保存中…",
-photoVerifyWarn:"写真の確認ができませんでした。もう一度お試しください",
-photoFailChunk:"写真の送信で失敗しました",
-photoFailFinish:"写真の保存で失敗しました",
-photoFailVerify:"写真の確認で失敗しました",
-confirmDelPhotoTitle:"写真を削除しますか？",
-sitePhotoTitle:"拠点の写真",
-sitePhotoEditTitle:"拠点の写真",
-photoSet:"写真を設定済み",
-orderPhotoLabel:"写真（任意）"
+tab_order:"注文",
+tab_fulfill:"発注",
+tab_history:"履歴",
+fulfillEmpty:"依頼中の注文はありません",
+historyEmpty:"注文の履歴はありません",
+fulfillAddItem:"品目を追加",
+markOrdered:"注文済みにする"
 };
 Object.keys(EXTRA_JA).forEach(function(k){ T.ja[k] = EXTRA_JA[k]; });
 /* 従業員向け画面の文言（拠点選択・品目一覧・注文確認・完了画面・最近の注文）。
@@ -799,7 +665,6 @@ doneTitle:"已发送订购申请",
 doneNote:"已送达管理员。订购后将显示为已订购。",
 statusPending:"申请订购中",
 statusOrdered:"已订购",
-recentTitle:"最近的订购",
 lastOrder:"上次订购",
 alreadyPending:"申请中",
 loading:"正在加载…",
@@ -816,7 +681,6 @@ doneTitle:"Đã gửi yêu cầu đặt hàng",
 doneNote:"Đã gửi đến quản trị viên. Khi được đặt hàng sẽ hiển thị là đã đặt.",
 statusPending:"Đang chờ đặt hàng",
 statusOrdered:"Đã đặt hàng",
-recentTitle:"Đơn đặt hàng gần đây",
 lastOrder:"Lần đặt trước",
 alreadyPending:"Đang chờ",
 loading:"Đang tải…",
@@ -833,7 +697,6 @@ doneTitle:"Naipadala na ang hiling sa pag-order",
 doneNote:"Nakarating na sa tagapangasiwa. Kapag na-order na, magiging “Na-order na”.",
 statusPending:"Naghihintay ng pag-order",
 statusOrdered:"Na-order na",
-recentTitle:"Mga kamakailang order",
 lastOrder:"Huling order",
 alreadyPending:"Naghihintay",
 loading:"Naglo-load…",
@@ -850,7 +713,6 @@ doneTitle:"अर्डर अनुरोध पठाइयो",
 doneNote:"व्यवस्थापकलाई पुग्यो। अर्डर गरिएपछि “अर्डर भयो” हुन्छ।",
 statusPending:"अर्डर अनुरोधमा",
 statusOrdered:"अर्डर भयो",
-recentTitle:"हालका अर्डरहरू",
 lastOrder:"अघिल्लो अर्डर",
 alreadyPending:"अनुरोधमा छ",
 loading:"लोड हुँदैछ…",
@@ -867,7 +729,6 @@ doneTitle:"ส่งคำขอสั่งซื้อแล้ว",
 doneNote:"ส่งถึงผู้ดูแลแล้ว เมื่อสั่งซื้อแล้วจะแสดงว่า “สั่งซื้อแล้ว”",
 statusPending:"รอดำเนินการสั่งซื้อ",
 statusOrdered:"สั่งซื้อแล้ว",
-recentTitle:"คำสั่งซื้อล่าสุด",
 lastOrder:"สั่งซื้อครั้งล่าสุด",
 alreadyPending:"กำลังรอดำเนินการ",
 loading:"กำลังโหลด…",
@@ -915,9 +776,7 @@ return ph;
 
 /* ---------- API (JSONP) ---------- */
 state.view = "choose";
-state.adminUnlocked = false;
-state.adminSite = "all";
-state.selected = {};
+state.tab = "order";
 state.api = { requests: [], addedItems: [], overrides: [], sitePhotos: { noie:"", folq:"" } };
 
 var _cbSeq = 0;
@@ -1026,28 +885,6 @@ fn(cached);
 saveListCache(cached);
 } catch (e){ /* ignore */ }
 }
-/* listを再取得して、応答そのもので変更が反映されたか確認する。まだなら5秒後に1回だけ再取得する。
-   checkFn は応答を受け取って判定すること。楽観的なローカル状態で判定してはいけない。
-   （削除直後はローカルが既に空なので、取得がタイムアウトしても成功に見えてしまい、
-   キャッシュに削除前の写真が残って再読み込みで復活する）。
-   確認の取得は長めの制限時間（90秒）で取る。応答の反映は _listSeq／_mutSeq ガードに任せる
-   （発行後に別の変更が入った古い応答が、新しい状態を上書きしないようにする）。 */
-function verifyListChange(checkFn, cb){
-function once(done){
-refreshApi(function(res){
-var ok = !!(res && res.ok && checkFn(res));
-buildAdmin(); buildChoosePhotos(); if (state.view === "list") buildItems();
-done(ok);
-}, { timeoutMs: 90000 });
-}
-once(function(ok){
-if (ok){ if (cb) cb(true); return; }
-setTimeout(function(){
-once(function(ok2){ if (cb) cb(ok2); });
-}, 5000);
-});
-}
-
 /* ---------- site selection: card photos ---------- */
 /* 拠点写真があるカードだけ左にサムネイルを出す。ないカードは今まで通り文字だけ。 */
 function buildChoosePhotos(){
@@ -1118,6 +955,7 @@ document.querySelectorAll("[data-choose]").forEach(function(card){
 card.addEventListener("click", function(){
 state.site = card.getAttribute("data-choose");
 state.view = "list";
+state.tab = "order";
 render();
 window.scrollTo(0,0);
 });
@@ -1128,6 +966,10 @@ state.view = "choose";
 render();
 window.scrollTo(0,0);
 });
+$("tabBtnOrder").addEventListener("click", function(){ switchSiteTab("order"); });
+$("tabBtnFulfill").addEventListener("click", function(){ switchSiteTab("fulfill"); });
+$("tabBtnHistory").addEventListener("click", function(){ switchSiteTab("history"); });
+$("fulfillAddItemBtn").addEventListener("click", openAddItemDialog);
 
 /* ---------- item list ---------- */
 /* ---------- 初期品目の上書き ---------- */
@@ -1180,7 +1022,7 @@ var l = document.createElement("div");
 l.className = "empty";
 l.textContent = state.apiLoadFailed ? t().loadErr : t().loading;
 box.appendChild(l);
-buildRecentOrders();
+buildFulfillList(); buildHistoryList();
 return;
 }
 if (!allItems().length){
@@ -1188,7 +1030,7 @@ var e = document.createElement("div");
 e.className = "empty";
 e.textContent = t().listEmpty;
 box.appendChild(e);
-buildRecentOrders();
+buildFulfillList(); buildHistoryList();
 return;
 }
 allItems().forEach(function(item){
@@ -1252,54 +1094,167 @@ order.addEventListener("click", function(){ openConfirm(item);});
 row.appendChild(meta); row.appendChild(order);
 box.appendChild(row);
 });
-buildRecentOrders();
+buildFulfillList(); buildHistoryList();
 }
 
-/* ---------- recent orders (staff view) ---------- */
-function buildRecentOrders(){
-var title = $("recentTitle"), box = $("recentList");
-var reqs = state.api.requests.filter(function(r){ return r.site === state.site; }).slice(0,5);
-if (!state.apiLoaded || !reqs.length){ title.hidden = true; box.hidden = true; box.innerHTML = ""; return; }
-title.hidden = false; box.hidden = false;
-title.textContent = t().recentTitle;
+/* ---------- site tabs (order / fulfill / history) ---------- */
+function switchSiteTab(name){
+state.tab = name;
+$("tabBtnOrder").classList.toggle("on", name === "order");
+$("tabBtnFulfill").classList.toggle("on", name === "fulfill");
+$("tabBtnHistory").classList.toggle("on", name === "history");
+$("tabBtnOrder").setAttribute("aria-selected", name === "order" ? "true" : "false");
+$("tabBtnFulfill").setAttribute("aria-selected", name === "fulfill" ? "true" : "false");
+$("tabBtnHistory").setAttribute("aria-selected", name === "history" ? "true" : "false");
+$("paneOrder").hidden = name !== "order";
+$("paneFulfill").hidden = name !== "fulfill";
+$("paneHistory").hidden = name !== "history";
+if (name === "fulfill") buildFulfillList();
+if (name === "history") buildHistoryList();
+}
+/* 基準値：初期品目は ITEMS の既定値または上書きの reorderPoint、
+   追加品目はその reorderPoint。見つからなければ 0。 */
+function reorderPointFor(itemKey){
+if (!itemKey) return 0;
+if (itemKey.indexOf("added:") === 0){
+var ak = itemKey.slice(6), found = 0;
+state.api.addedItems.forEach(function(a){ if (a.key === ak) found = Number(a.reorderPoint) || 0; });
+return found;
+}
+var o = overrideFor(itemKey);
+if (o) return Number(o.reorderPoint) || 0;
+var base = null;
+ITEMS.forEach(function(b){ if (b.key === itemKey) base = b; });
+return base ? (Number(base.std) || 0) : 0;
+}
+function siteRequests(){
+return state.api.requests.filter(function(r){ return r.site === state.site; });
+}
+function sortedReqs(reqs){
+return reqs.slice().sort(function(a, b){
+var da = a.datetime || "", db = b.datetime || "";
+return da < db ? 1 : da > db ? -1 : 0;
+});
+}
+function emptyListEl(text){
+var e = document.createElement("div");
+e.className = "empty";
+e.textContent = text;
+return e;
+}
+function buildFulfillList(){
+var box = $("fulfillList");
+if (!box) return;
 box.innerHTML = "";
+if (!state.apiLoaded){
+box.appendChild(emptyListEl(state.apiLoadFailed ? t().loadErr : t().loading));
+return;
+}
+var reqs = sortedReqs(siteRequests().filter(function(r){ return r.status !== "注文済み"; }));
+if (!reqs.length){
+box.appendChild(emptyListEl(t().fulfillEmpty));
+return;
+}
 reqs.forEach(function(r){
 var row = document.createElement("div");
 row.className = "req";
-if (r.photoKey){
-var th = document.createElement("img");
-th.className = "admin-thumb";
-th.src = driveThumbUrl(r.photoKey, 200);
-th.loading = "lazy";
-th.alt = "";
-th.style.cursor = "pointer";
-th.onerror = function(){ th.style.display = "none"; };
-th.addEventListener("click", function(){ openLightbox({ photoKey:r.photoKey, name:r.itemName }); });
-row.appendChild(th);
-}
 var info = document.createElement("div");
 info.className = "meta";
-var name = document.createElement("div");
-name.className = "iname";
-name.textContent = r.itemName;
+var title = document.createElement("div");
+title.className = "iname";
+title.textContent = r.itemName;
+var sub = document.createElement("div");
+sub.className = "std";
+sub.textContent = (r.datetime || "") + (r.memo ? "　" + r.memo : "");
+var rp = document.createElement("div");
+rp.className = "reorder";
+rp.textContent = t().standard + "：" + reorderPointFor(r.itemKey);
+var chip = document.createElement("span");
+chip.className = "status-chip pending";
+chip.textContent = t().statusPending;
+info.appendChild(title); info.appendChild(sub); info.appendChild(rp); info.appendChild(chip);
+var acts = document.createElement("div");
+acts.className = "req-acts";
+var done = document.createElement("button");
+done.className = "mini-btn primary-mini";
+done.textContent = t().markOrdered;
+done.addEventListener("click", function(){
+r.status = "注文済み";
+invalidateListFetches();
+buildItems();
+apiCall({ action:"setStatus", id:r.id, status:"注文済み" }, function(res){ refreshTabsSoon(); });
+});
+acts.appendChild(done);
+var del = document.createElement("button");
+del.className = "mini-btn";
+del.textContent = t().del;
+del.addEventListener("click", function(){
+openDeleteConfirm(t().confirmDelReqTitle, r.itemName + "（" + (SITES[r.site] ? SITES[r.site].name : r.site) + "）", t().del, function(){
+var removedReq = r;
+state.api.requests = state.api.requests.filter(function(x){ return x.id !== r.id; });
+invalidateListFetches();
+buildItems();
+apiCall({ action:"deleteRequest", id:r.id }, function(res){
+if (res && res.ok){
+mutateListCache(function(d){ d.requests = (d.requests || []).filter(function(x){ return x.id !== r.id; }); });
+} else {
+state.api.requests.push(removedReq);
+invalidateListFetches();
+buildItems();
+}
+refreshTabsSoon();
+});
+});
+});
+acts.appendChild(del);
+row.appendChild(info); row.appendChild(acts);
+box.appendChild(row);
+});
+}
+function buildHistoryList(){
+var box = $("historyList");
+if (!box) return;
+box.innerHTML = "";
+if (!state.apiLoaded){
+box.appendChild(emptyListEl(state.apiLoadFailed ? t().loadErr : t().loading));
+return;
+}
+var reqs = sortedReqs(siteRequests());
+if (!reqs.length){
+box.appendChild(emptyListEl(t().historyEmpty));
+return;
+}
+reqs.forEach(function(r){
+var row = document.createElement("div");
+row.className = "req";
+var info = document.createElement("div");
+info.className = "meta";
+var title = document.createElement("div");
+title.className = "iname";
+title.textContent = r.itemName;
 var sub = document.createElement("div");
 sub.className = "std";
 sub.textContent = (r.datetime || "") + (r.memo ? "　" + r.memo : "");
 var chip = document.createElement("span");
 chip.className = "status-chip " + (r.status === "注文済み" ? "ordered" : "pending");
 chip.textContent = r.status === "注文済み" ? t().statusOrdered : t().statusPending;
-info.appendChild(name); info.appendChild(sub); info.appendChild(chip);
+info.appendChild(title); info.appendChild(sub); info.appendChild(chip);
 row.appendChild(info);
 box.appendChild(row);
 });
 }
-
+/* 発注タブまわりの書き込み後に list を取り直す（4秒後・90秒タイムアウト）。 */
+var _tabsRefreshTimer = null;
+function refreshTabsSoon(){
+if (_tabsRefreshTimer) clearTimeout(_tabsRefreshTimer);
+_tabsRefreshTimer = setTimeout(function(){
+_tabsRefreshTimer = null;
+refreshApi(function(){ if (state.view === "list") buildItems(); }, { timeoutMs: 90000 });
+}, 4000);
+}
 /* ---------- confirm sheet + send to API ---------- */
 function openConfirm(item){
 state.item = item;
-resetOrderPhoto();
-$("orderPhotoLabel").textContent = t().orderPhotoLabel;
-$("orderPhotoRemoveBtn").textContent = t().photoDelete;
 $("sheetConfirm").hidden = false;
 $("sheetDone").hidden = true;
 var sheetUrl = photoUrlFor(item);
@@ -1325,82 +1280,22 @@ $("mailBtn").textContent = t().sendBtn;
 $("cancelBtn").textContent = t().cancel;
 $("scrim").hidden = false;
 }
-function closeSheet(){ $("scrim").hidden = true; resetOrderPhoto(); }
+function closeSheet(){ $("scrim").hidden = true; }
 $("cancelBtn").addEventListener("click", closeSheet);
 $("scrim").addEventListener("click", function(e){ if (e.target === $("scrim")) closeSheet();});
 $("sheetPhotoBtn").addEventListener("click", function(){ if (state.item) openLightbox(state.item);});
 
-/* ---------- order photo (confirm sheet, optional) ---------- */
-/* 確認画面を開くたびにリセットし、閉じたら破棄する。写真は任意。
-   選択時はプレビューだけ作り、縮小・アップロードは送信時に行う。 */
-function resetOrderPhoto(){
-state.orderPhoto = null;
-var f = $("orderPhotoFile");
-if (f) f.value = "";
-var pv = $("orderPhotoPreview");
-if (pv) pv.hidden = true;
-var im = $("orderPhotoImg");
-if (im) im.removeAttribute("src");
-var rm = $("orderPhotoRemoveBtn");
-if (rm){ rm.hidden = true; rm.disabled = false; }
-var pb = $("orderPhotoBtn");
-if (pb){ pb.disabled = false; pb.textContent = t().photoAdd; }
-}
-function showOrderPhotoPreview(){
-var op = state.orderPhoto;
-if (!op){ resetOrderPhoto(); return; }
-var im = $("orderPhotoImg");
-if (im){ im.src = op.dataUrl; im.alt = ""; }
-var pv = $("orderPhotoPreview");
-if (pv) pv.hidden = false;
-var rm = $("orderPhotoRemoveBtn");
-if (rm) rm.hidden = false;
-var pb = $("orderPhotoBtn");
-if (pb) pb.textContent = t().photoChange;
-}
-$("orderPhotoBtn").addEventListener("click", function(){ $("orderPhotoFile").click(); });
-$("orderPhotoRemoveBtn").addEventListener("click", function(){ resetOrderPhoto(); });
-$("orderPhotoFile").addEventListener("change", function(){
-var f = $("orderPhotoFile").files && $("orderPhotoFile").files[0];
-$("orderPhotoFile").value = "";
-if (!f) return;
-var rd = new FileReader();
-rd.onload = function(){
-state.orderPhoto = { file:f, dataUrl:rd.result };
-showOrderPhotoPreview();
-};
-rd.onerror = function(){ /* プレビューが作れなければ写真なしのまま */ };
-rd.readAsDataURL(f);
-});
-
 $("mailBtn").addEventListener("click", function(){
 var btn = $("mailBtn");
 btn.disabled = true;
-$("orderPhotoBtn").disabled = true;
-$("orderPhotoRemoveBtn").disabled = true;
 btn.textContent = t().sending;
 $("mailNote").style.color = "";
 $("mailNote").textContent = t().sendNote;
 var item = state.item;
 var memo = $("memo").value.trim();
-var op = state.orderPhoto;
-function failNote(msg){
+apiCall({ action:"createRequest", site: state.site, itemKey: item.key, itemName: item.name, memo: memo }, function(res){
 btn.disabled = false;
-$("orderPhotoBtn").disabled = false;
-$("orderPhotoRemoveBtn").disabled = false;
-btn.textContent = t().sendBtn;
-$("mailNote").textContent = msg;
-$("mailNote").style.color = "#c0392b";
-}
-function sendRequest(photoKey){
-var params = { action:"createRequest", site: state.site, itemKey: item.key, itemName: item.name, memo: memo };
-if (photoKey) params.photoKey = photoKey;
-apiCall(params, function(res){
-btn.disabled = false;
-$("orderPhotoBtn").disabled = false;
-$("orderPhotoRemoveBtn").disabled = false;
 if (res && res.ok){
-resetOrderPhoto();
 $("sheetConfirm").hidden = true;
 $("sheetDone").hidden = false;
 $("doneTitle").textContent = t().doneTitle;
@@ -1413,24 +1308,6 @@ btn.textContent = t().sendBtn;
 $("mailNote").textContent = t().sendErr;
 $("mailNote").style.color = "#c0392b";
 }
-});
-}
-if (!op){ sendRequest(""); return; }
-/* 写真あり：縮小してから注文用アップロードで fileId を得て、photoKey 付きで注文する。
-   写真のアップロードに失敗したら注文は作らない（確認画面は開いたまま）。 */
-$("mailNote").textContent = t().photoUploading;
-shrinkImageFile(op.file, function(res){
-if (!res){ failNote(t().photoFailed); return; }
-var b64 = (res.dataUrl.split(",")[1] || "");
-if (!b64 || b64.length > 280000){ failNote(t().photoFailed); return; }
-uploadOrderPhotoWithRetry(b64, function(out){
-if (!out || !out.ok){ failNote(photoFailText(out)); return; }
-sendRequest(out.fileId);
-}, function(stage, done, total){
-if (stage === "chunk"){
-$("mailNote").textContent = (typeof done === "number" && typeof total === "number") ? t().photoSendingCount + " " + done + "/" + total : t().photoSending;
-} else if (stage === "finish"){ $("mailNote").textContent = t().photoSaving; }
-});
 });
 });
 $("backBtn").addEventListener("click", closeSheet);
@@ -1449,43 +1326,6 @@ $("lightbox").hidden = false;
 $("lightboxClose").addEventListener("click", function(){ $("lightbox").hidden = true;});
 $("lightbox").addEventListener("click", function(e){ if (e.target === $("lightbox")) $("lightbox").hidden = true;});
 
-/* ---------- admin ---------- */
-$("adminBtn").addEventListener("click", function(){
-if (state.adminUnlocked){ showAdmin(); return; }
-$("passInput").value = "";
-$("passErr").textContent = "";
-$("passTitle").textContent = t().passTitle;
-$("passHint").textContent = t().passHint;
-$("passOk").textContent = t().passOk;
-$("passCancel").textContent = t().cancel;
-$("passOverlay").hidden = false;
-setTimeout(function(){ $("passInput").focus(); }, 100);
-});
-function closePass(){ $("passOverlay").hidden = true; }
-$("passOverlay").addEventListener("click", function(e){ if (e.target === $("passOverlay")) closePass(); });
-$("passOk").addEventListener("click", function(){
-if ($("passInput").value.trim() === ADMIN_PASS){
-closePass();
-state.adminUnlocked = true;
-showAdmin();
-} else {
-$("passErr").textContent = t().passWrong;
-}
-});
-$("passInput").addEventListener("keydown", function(e){
-if (e.key === "Enter") $("passOk").click();
-});
-$("passCancel").addEventListener("click", closePass);
-
-var _refreshTimer = null;
-function refreshSoon(){
-if (_refreshTimer) clearTimeout(_refreshTimer);
-_refreshTimer = setTimeout(function(){
-_refreshTimer = null;
-refreshApi(function(){ buildAdmin(); if (state.view === "list") buildItems(); }, { timeoutMs: 90000 });
-}, 4000);
-}
-
 var _deleteConfirmFn = null;
 function openDeleteConfirm(title, msg, okLabel, fn){
 $("confirmTitle").textContent = title;
@@ -1500,793 +1340,7 @@ $("confirmOk").addEventListener("click", function(){ var fn = _deleteConfirmFn; 
 $("confirmCancel").addEventListener("click", closeDeleteConfirm);
 $("confirmOverlay").addEventListener("click", function(e){ if (e.target === $("confirmOverlay")) closeDeleteConfirm(); });
 
-function showAdmin(){
-state.view = "admin";
-render();
-refreshApi(function(){ buildAdmin(); });
-}
-$("adminBackBtn").addEventListener("click", function(){
-state.view = "choose";
-state.site = null;
-render();
-window.scrollTo(0,0);
-});
-
-function buildAdmin(){
-$("adminTitleText").textContent = t().adminTitle;
-$("reqTitle").textContent = t().reqTitle;
-$("addTitle").textContent = t().addTitle;
-$("addedTitle").textContent = t().addedTitle;
-$("origTitle").textContent = t().origTitle;
-$("adminBackBtn").textContent = t().backToChoose;
-$("addBtn").textContent = t().addBtn;
-$("addNameLabel").textContent = t().addName;
-$("addUnitLabel").textContent = t().addUnit;
-$("addStdLabel").textContent = t().addStd;
-$("addSiteLabel").textContent = t().addSite;
-
-var f = $("adminFilter");
-f.innerHTML = "";
-[["all", t().allSites], ["noie", SITES.noie.name], ["folq", SITES.folq.name]].forEach(function(pair){
-var b = document.createElement("button");
-b.className = "filter-chip" + (state.adminSite === pair[0] ? " on" : "");
-b.textContent = pair[1];
-b.addEventListener("click", function(){ state.adminSite = pair[0]; buildAdmin(); });
-f.appendChild(b);
-});
-
-var box = $("reqList");
-box.innerHTML = "";
-var reqs = state.api.requests.filter(function(r){
-return state.adminSite === "all" || r.site === state.adminSite;
-});
-var pendN = reqs.filter(function(r){ return r.status !== "注文済み"; }).length;
-var pc = $("pendingCount");
-if (pendN > 0){ pc.hidden = false; pc.textContent = t().pendingCount + " " + pendN + t().pendingCountSuffix; }
-else { pc.hidden = true; pc.textContent = ""; }
-if (!reqs.length){
-var e = document.createElement("div");
-e.className = "empty";
-e.textContent = state.apiLoaded ? t().reqEmpty : t().loading;
-box.appendChild(e);
-}
-reqs.forEach(function(r){
-var row = document.createElement("div");
-row.className = "req";
-var chk = document.createElement("input");
-chk.type = "checkbox";
-chk.className = "req-check";
-chk.checked = !!state.selected[r.id];
-chk.setAttribute("aria-label", t().selectReq);
-chk.addEventListener("change", function(){
-if (chk.checked) state.selected[r.id] = true; else delete state.selected[r.id];
-updateBulkBar();
-});
-row.appendChild(chk);
-if (r.photoKey){
-var rth = document.createElement("img");
-rth.className = "admin-thumb";
-rth.src = driveThumbUrl(r.photoKey, 200);
-rth.loading = "lazy";
-rth.alt = "";
-rth.style.cursor = "pointer";
-rth.onerror = function(){ rth.style.display = "none"; };
-rth.addEventListener("click", function(){ openLightbox({ photoKey:r.photoKey, name:r.itemName }); });
-row.appendChild(rth);
-}
-var info = document.createElement("div");
-info.className = "meta";
-var title = document.createElement("div");
-title.className = "iname";
-title.textContent = r.itemName + "（" + (SITES[r.site] ? SITES[r.site].name : r.site) + "）";
-var sub = document.createElement("div");
-sub.className = "std";
-sub.textContent = (r.datetime || "") + (r.memo ? "　" + r.memo : "");
-var chip = document.createElement("span");
-chip.className = "status-chip " + (r.status === "注文済み" ? "ordered" : "pending");
-chip.textContent = r.status === "注文済み" ? t().statusOrdered : t().statusPending;
-info.appendChild(title); info.appendChild(sub); info.appendChild(chip);
-/* 行の文字部分をタップしても選択できる（26pxのチェックボックスだけだと押しにくい） */
-info.style.cursor = "pointer";
-info.addEventListener("click", function(){
-chk.checked = !chk.checked;
-if (chk.checked) state.selected[r.id] = true; else delete state.selected[r.id];
-updateBulkBar();
-});
-var acts = document.createElement("div");
-acts.className = "req-acts";
-if (r.status !== "注文済み"){
-var done = document.createElement("button");
-done.className = "mini-btn primary-mini";
-done.textContent = t().markOrdered;
-done.addEventListener("click", function(){
-r.status = "注文済み";
-invalidateListFetches();
-buildAdmin();
-apiCall({ action:"setStatus", id:r.id, status:"注文済み" }, function(res){ refreshSoon(); });
-});
-acts.appendChild(done);
-}
-var edit = document.createElement("button");
-edit.className = "mini-btn";
-edit.textContent = t().edit;
-edit.addEventListener("click", function(){ openEditRequest(r); });
-acts.appendChild(edit);
-var del = document.createElement("button");
-del.className = "mini-btn";
-del.textContent = t().del;
-del.addEventListener("click", function(){
-openDeleteConfirm(t().confirmDelReqTitle, r.itemName + "（" + (SITES[r.site] ? SITES[r.site].name : r.site) + "）", t().del, function(){
-var removedReq = r;
-var wasSelected = !!state.selected[r.id];
-state.api.requests = state.api.requests.filter(function(x){ return x.id !== r.id; });
-invalidateListFetches();
-delete state.selected[r.id];
-buildAdmin();
-apiCall({ action:"deleteRequest", id:r.id }, function(res){
-if (res && res.ok){
-/* サーバーで削除が成功した時点で、キャッシュからも即座に消す（再取得を待たない） */
-mutateListCache(function(d){ d.requests = (d.requests || []).filter(function(x){ return x.id !== r.id; }); });
-} else {
-/* サーバーでの削除に失敗したので表示を元に戻す（キャッシュは変えない） */
-state.api.requests.push(removedReq);
-invalidateListFetches();
-if (wasSelected) state.selected[r.id] = true;
-buildAdmin();
-}
-refreshSoon();
-});
-});
-});
-acts.appendChild(del);
-row.appendChild(info); row.appendChild(acts);
-box.appendChild(row);
-});
-
-var abox = $("addedList");
-abox.innerHTML = "";
-if (!state.api.addedItems.length){
-var ae = document.createElement("div");
-ae.className = "empty";
-ae.textContent = state.apiLoaded ? t().addedEmpty : t().loading;
-abox.appendChild(ae);
-}
-state.api.addedItems.forEach(function(a){
-var row = document.createElement("div");
-row.className = "req";
-var atu = photoUrlFor(a);
-if (atu){
-var atim = document.createElement("img");
-atim.className = "admin-thumb";
-atim.src = atu;
-atim.loading = "lazy";
-atim.alt = "";
-atim.onerror = function(){ atim.replaceWith(photoPlaceholderEl(a.name)); };
-row.appendChild(atim);
-} else {
-row.appendChild(photoPlaceholderEl(a.name));
-}
-var info = document.createElement("div");
-info.className = "meta";
-var title = document.createElement("div");
-title.className = "iname";
-title.textContent = a.name;
-var sub = document.createElement("div");
-sub.className = "std";
-sub.textContent = t().standard + " " + a.reorderPoint + " " + a.unit + "　" + (a.siteScope === "both" ? t().allSites : (SITES[a.siteScope] ? SITES[a.siteScope].name : a.siteScope));
-info.appendChild(title); info.appendChild(sub);
-var acts = document.createElement("div");
-acts.className = "req-acts";
-var editA = document.createElement("button");
-editA.className = "mini-btn";
-editA.textContent = t().edit;
-editA.addEventListener("click", function(){ openEditItem(a); });
-acts.appendChild(editA);
-var del = document.createElement("button");
-del.className = "mini-btn";
-del.textContent = t().del;
-del.addEventListener("click", function(){
-openDeleteConfirm(t().confirmDelItemTitle, a.name, t().del, function(){
-var removedItem = a;
-state.api.addedItems = state.api.addedItems.filter(function(x){ return x.key !== a.key; });
-invalidateListFetches();
-buildAdmin(); if (state.view === "list") buildItems();
-apiCall({ action:"deleteItem", key:a.key }, function(res){
-if (res && res.ok){
-/* サーバーで削除が成功した時点で、キャッシュからも即座に消す（再取得を待たない） */
-mutateListCache(function(d){ d.addedItems = (d.addedItems || []).filter(function(x){ return x.key !== a.key; }); });
-} else {
-/* サーバーでの削除に失敗したので表示を元に戻す（キャッシュは変えない） */
-state.api.addedItems.push(removedItem);
-invalidateListFetches();
-buildAdmin(); if (state.view === "list") buildItems();
-}
-refreshSoon();
-});
-});
-});
-acts.appendChild(del);
-row.appendChild(info); row.appendChild(acts);
-abox.appendChild(row);
-});
-buildSitePhotoSection();
-buildOrigList();
-updateBulkBar();
-}
-
-function buildSitePhotoSection(){
-$("sitePhotoTitle").textContent = t().sitePhotoTitle;
-var box = $("sitePhotoList");
-box.innerHTML = "";
-["noie", "folq"].forEach(function(site){
-var row = document.createElement("div");
-row.className = "req";
-var pk = (state.api.sitePhotos && state.api.sitePhotos[site]) || "";
-if (pk){
-var im = document.createElement("img");
-im.className = "admin-thumb";
-im.src = driveThumbUrl(pk, 200);
-im.loading = "lazy";
-im.alt = "";
-im.onerror = function(){ im.replaceWith(photoPlaceholderEl(SITES[site].name)); };
-row.appendChild(im);
-} else {
-row.appendChild(photoPlaceholderEl(SITES[site].name));
-}
-var info = document.createElement("div");
-info.className = "meta";
-var title = document.createElement("div");
-title.className = "iname";
-title.textContent = SITES[site].name;
-var sub = document.createElement("div");
-sub.className = "std";
-sub.textContent = pk ? t().photoSet : t().photoNone;
-info.appendChild(title); info.appendChild(sub);
-var acts = document.createElement("div");
-acts.className = "req-acts";
-var edit = document.createElement("button");
-edit.className = "mini-btn";
-edit.textContent = t().edit;
-edit.addEventListener("click", function(){ openEditSitePhoto(site); });
-acts.appendChild(edit);
-row.appendChild(info); row.appendChild(acts);
-box.appendChild(row);
-});
-}
-/* 拠点写真の編集：品目写真と同じ写真ブロックを使う。写真は選択時に即アップロード
-   されるので、ダイアログの「保存する」は閉じるだけ。 */
-function openEditSitePhoto(site){
-var pk = (state.api.sitePhotos && state.api.sitePhotos[site]) || "";
-openEditDialog(t().sitePhotoEditTitle + "（" + SITES[site].name + "）", [], function(){}, null,
-{ key:"site-" + site, photoKey:pk, name:SITES[site].name,
-meta:function(){ return { name:"", unit:"", reorder:0, siteScope:"both" }; },
-onLocalClear:function(){ if (state.api.sitePhotos) state.api.sitePhotos[site] = ""; } });
-}
-
-function selectedReqIds(){
-return Object.keys(state.selected).filter(function(id){ return state.selected[id]; });
-}
-function updateBulkBar(){
-var bar = $("bulkBar");
-var reqs = state.api.requests.filter(function(r){ return state.adminSite === "all" || r.site === state.adminSite; });
-bar.innerHTML = "";
-if (!reqs.length){ bar.hidden = true; return; }
-bar.hidden = false;
-var all = document.createElement("button");
-all.className = "mini-btn";
-all.textContent = t().selectAll;
-all.addEventListener("click", function(){
-reqs.forEach(function(r){ state.selected[r.id] = true; });
-buildAdmin();
-});
-bar.appendChild(all);
-var ids = selectedReqIds();
-var c = document.createElement("span");
-c.className = "count";
-c.textContent = ids.length + t().selectedSuffix;
-bar.appendChild(c);
-var done = document.createElement("button");
-done.className = "mini-btn primary-mini";
-done.textContent = t().bulkOrdered;
-done.disabled = !ids.length;
-done.addEventListener("click", function(){
-var targets = ids.slice();
-targets.forEach(function(id){
-var r = state.api.requests.find(function(x){ return x.id === id; });
-if (r) r.status = "注文済み";
-});
-state.selected = {};
-buildAdmin();
-apiCall({ action:"bulkSetStatus", ids:targets.join(","), status:"注文済み" }, function(res){
-refreshSoon();
-});
-});
-bar.appendChild(done);
-var del = document.createElement("button");
-del.className = "mini-btn";
-del.textContent = t().bulkDelete;
-del.disabled = !ids.length;
-del.addEventListener("click", function(){
-var targets = ids.slice();
-openDeleteConfirm(t().confirmDelBulkTitle, targets.length + t().confirmDelBulkMsg, t().del, function(){
-var removedReqs = state.api.requests.filter(function(x){ return targets.indexOf(x.id) >= 0; });
-var removedSel = {};
-targets.forEach(function(id){ if (state.selected[id]) removedSel[id] = true; });
-state.api.requests = state.api.requests.filter(function(x){ return targets.indexOf(x.id) < 0; });
-invalidateListFetches();
-state.selected = {};
-buildAdmin();
-apiCall({ action:"bulkDeleteRequests", ids:targets.join(",") }, function(res){
-if (res && res.ok){
-/* サーバーで削除が成功した時点で、キャッシュからも即座に消す（再取得を待たない） */
-mutateListCache(function(d){ d.requests = (d.requests || []).filter(function(x){ return targets.indexOf(x.id) < 0; }); });
-} else {
-/* サーバーでの削除に失敗したので表示を元に戻す（キャッシュは変えない） */
-removedReqs.forEach(function(rr){ state.api.requests.push(rr); });
-invalidateListFetches();
-Object.keys(removedSel).forEach(function(id){ state.selected[id] = true; });
-buildAdmin();
-}
-refreshSoon();
-});
-});
-});
-bar.appendChild(del);
-var clear = document.createElement("button");
-clear.className = "mini-btn";
-clear.textContent = t().clearSel;
-clear.disabled = !ids.length;
-clear.addEventListener("click", function(){ state.selected = {}; buildAdmin(); });
-bar.appendChild(clear);
-}
-
-/* ---------- photo upload (chunked JSONP) ---------- */
-function shrinkImageFile(file, cb){
-var reader = new FileReader();
-reader.onload = function(){
-var img = new Image();
-img.onload = function(){
-var max = 400;
-var w = img.width, h = img.height;
-if (w > max || h > max){
-var s = Math.min(max / w, max / h);
-w = Math.round(w * s); h = Math.round(h * s);
-}
-var cv = document.createElement("canvas");
-cv.width = w; cv.height = h;
-cv.getContext("2d").drawImage(img, 0, 0, w, h);
-cv.toBlob(function(blob){
-if (!blob){ cb(null); return; }
-var r2 = new FileReader();
-r2.onload = function(){ cb({ blob: blob, dataUrl: r2.result }); };
-r2.onerror = function(){ cb(null); };
-r2.readAsDataURL(blob);
-}, "image/jpeg", 0.75);
-};
-img.onerror = function(){ cb(null); };
-img.src = reader.result;
-};
-reader.onerror = function(){ cb(null); };
-reader.readAsDataURL(file);
-}
-/* ---------- photo upload (chunked JSONP) ---------- */
-/* no-cors POSTは302リダイレクトでボディが落ちて届かないため使わない。
-   縮小JPEGのbase64を約6000文字ずつJSONPで送り、finishで組み立てて保存する。
-   （サーバー上限6000文字。URL全体で約6.3KB。もしライブでチャンク送信が
-   失敗するようなら CHUNK を4000に戻すこと）
-   チャンクは4件ずつ並列で送る（1件ずつだと呼び出し1回あたり1〜2秒かかるため、
-   10件で15秒以上かかっていた。finish は index で並べ直すので順序は問わない。
-   1件失敗したらその件だけ1回送り直す）。
-   成功は finish の ok で判定する。finish が ok＋fileId を返した時点で、写真の
-   保存と photoKey の書き込みは済んでいる（失敗時は例外になり ok:false が返る）。
-   その後の list での確認は表示を止めずに裏で回す（確認が遅くても成功表示は
-   すぐに出る。裏の確認で photoKey が無ければ警告を出す）。
-   失敗時は stage（"chunk"送信／"finish"保存）付きで返し、画面には失敗した
-   段階が分かる文言を出す。finish はDrive操作を含むため制限時間を60秒、
-   チャンクは30秒にする（listは20秒のまま）。 */
-function makePhotoUploadId(){
-return "U" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
-}
-function uploadPhotoInChunks(uploadId, key, meta, b64, cb, onStage){
-var CHUNK = 6000;
-var total = Math.ceil(b64.length / CHUNK);
-var CONC = 4;
-var nextIdx = 0, done = 0, failed = false;
-var retried = {};
-function startNext(){
-if (failed) return;
-if (nextIdx >= total) return;
-sendOne(nextIdx++);
-}
-function sendOne(idx){
-if (failed) return;
-var chunk = b64.slice(idx * CHUNK, (idx + 1) * CHUNK);
-apiCall({ action:"uploadPhotoChunk", uploadId:uploadId, index:idx, chunk:chunk }, function(res){
-if (failed) return;
-if (!res || !res.ok){
-/* 1回だけ送り直す（たまに失敗する呼び出しがあるため） */
-if (!retried[idx]){ retried[idx] = true; sendOne(idx); return; }
-failed = true;
-cb({ ok:false, stage:"chunk", error:(res && res.error) || "chunk" });
-return;
-}
-done++;
-if (onStage) onStage("chunk", done, total);
-if (done >= total){ finishStep(); return; }
-startNext();
-}, 30000);
-}
-function finishStep(){
-if (onStage) onStage("finish");
-apiCall({ action:"finishPhotoUpload", uploadId:uploadId, key:key, name:meta.name, unit:meta.unit, reorder:meta.reorder, siteScope:meta.siteScope, mime:"image/jpeg" }, function(res){
-if (!res || !res.ok){ cb({ ok:false, stage:"finish", error:(res && res.error) || "finish" }); return; }
-cb(res);
-}, 60000);
-}
-if (onStage) onStage("chunk", 0, total);
-var n = Math.min(CONC, total);
-for (var w = 0; w < n; w++) startNext();
-}
-/* ---------- order photo upload (chunked JSONP) ---------- */
-/* 注文時の写真添付用。品目写真用の uploadPhotoInChunks と同じ流儀
-   （6000文字チャンクを4並列、1件失敗したらその件だけ1回送り直す、
-   チャンク30秒・finish 60秒、進捗 onStage("chunk", done, total) / ("finish")、
-   失敗は {ok:false, stage:"chunk"|"finish", error}）だが、finish は
-   注文用 finishOrderPhotoUpload（uploadId / mime のみ）を呼ぶ。
-   品目キー・meta は送らないので、シートには何も書かれず fileId だけ返る。 */
-function uploadOrderPhotoInChunks(uploadId, b64, cb, onStage){
-var CHUNK = 6000;
-var total = Math.ceil(b64.length / CHUNK);
-var CONC = 4;
-var nextIdx = 0, done = 0, failed = false;
-var retried = {};
-function startNext(){
-if (failed) return;
-if (nextIdx >= total) return;
-sendOne(nextIdx++);
-}
-function sendOne(idx){
-if (failed) return;
-var chunk = b64.slice(idx * CHUNK, (idx + 1) * CHUNK);
-apiCall({ action:"uploadOrderPhotoChunk", uploadId:uploadId, index:idx, chunk:chunk }, function(res){
-if (failed) return;
-if (!res || !res.ok){
-/* 1回だけ送り直す（たまに失敗する呼び出しがあるため） */
-if (!retried[idx]){ retried[idx] = true; sendOne(idx); return; }
-failed = true;
-cb({ ok:false, stage:"chunk", error:(res && res.error) || "chunk" });
-return;
-}
-done++;
-if (onStage) onStage("chunk", done, total);
-if (done >= total){ finishStep(); return; }
-startNext();
-}, 30000);
-}
-function finishStep(){
-if (onStage) onStage("finish");
-apiCall({ action:"finishOrderPhotoUpload", uploadId:uploadId, mime:"image/jpeg" }, function(res){
-if (!res || !res.ok){ cb({ ok:false, stage:"finish", error:(res && res.error) || "finish" }); return; }
-cb(res);
-}, 60000);
-}
-if (onStage) onStage("chunk", 0, total);
-var n = Math.min(CONC, total);
-for (var w = 0; w < n; w++) startNext();
-}
-/* 品目写真の uploadPhotoWithRetry と同じく、失敗したら新しい uploadId で
-   1回だけ全体をやり直す（2回目も失敗したら stage 付きで返す）。 */
-function uploadOrderPhotoWithRetry(b64, cb, onStage){
-var attempt = 0;
-var lastFail = { ok:false, stage:"chunk" };
-function tryOnce(){
-attempt++;
-var uploadId = makePhotoUploadId();
-uploadOrderPhotoInChunks(uploadId, b64, function(res){
-if (!res || !res.ok){ lastFail = { ok:false, stage:(res && res.stage) || "chunk", error:res && res.error }; if (attempt < 2){ tryOnce(); } else { cb(lastFail); } return; }
-cb({ ok:true, fileId:res.fileId });
-}, onStage);
-}
-tryOnce();
-}
-function savedPhotoKeyFor(key){
-var sm = key.match(/^site-(noie|folq)$/);
-if (sm){ return (state.api.sitePhotos && state.api.sitePhotos[sm[1]]) || ""; }
-if (/^(noie|folq)\d+$/.test(key)){
-var o = overrideFor(key);
-return o ? (o.photoKey || "") : "";
-}
-var found = "";
-state.api.addedItems.forEach(function(a){ if (a.key === key) found = a.photoKey || ""; });
-return found;
-}
-/* listの応答そのものから photoKey を読む。グローバルの state は古い場合が
-   あるので判定には使わない（_listSeq ガードで応答が破棄されても、
-   受け取った応答そのものは正しいため）。 */
-function photoKeyFromListData(data, key){
-if (!data || !data.ok) return "";
-var sm = key.match(/^site-(noie|folq)$/);
-if (sm){ var sp = data.sitePhotos || {}; return sp[sm[1]] || ""; }
-if (/^(noie|folq)\d+$/.test(key)){
-var found = "";
-(data.overrides || []).forEach(function(o){ if (o.key === key) found = o.photoKey || ""; });
-return found;
-}
-var f2 = "";
-(data.addedItems || []).forEach(function(a){ if (a.key === key) f2 = a.photoKey || ""; });
-return f2;
-}
-/* finish 成功後の裏での確認：list を取り直して photoKey が fileId と
-   一致するか見る。判定は受け取った応答そのもので行う。応答が来ない・
-   遅い場合は何もしない（次の list 更新で突き合わせる）。一致しなければ
-   onWarn(fileId) を呼ぶ（アップロードの再試行はしない）。 */
-function confirmPhotoSavedInBackground(key, fileId, onWarn){
-refreshApi(function(res){
-if (!res || !res.ok) return;
-if (photoKeyFromListData(res, key) !== fileId){ if (onWarn) onWarn(fileId); }
-}, { timeoutMs: 90000 });
-}
-function uploadPhotoWithRetry(key, meta, b64, cb, onStage, onWarn){
-var attempt = 0;
-var lastFail = { ok:false, stage:"chunk" };
-function tryOnce(){
-attempt++;
-var uploadId = makePhotoUploadId();
-uploadPhotoInChunks(uploadId, key, meta, b64, function(res){
-if (!res || !res.ok){ lastFail = { ok:false, stage:(res && res.stage) || "chunk", error:res && res.error }; if (attempt < 2){ tryOnce(); } else { cb(lastFail); } return; }
-/* finish が ok＋fileId を返した時点で保存と photoKey 書き込みは済んでいるので、
-   キャッシュにも即座に反映し、成功をすぐ返す。list での確認は裏で回す。
-   （確認の list 取得は温まっていても約9秒かかるため、表示を止めない） */
-mutateListCache(function(d){
-var sm = key.match(/^site-(noie|folq)$/);
-if (sm){ if (!d.sitePhotos) d.sitePhotos = { noie:"", folq:"" }; d.sitePhotos[sm[1]] = res.fileId; return; }
-if (/^(noie|folq)\d+$/.test(key)){
-var found = false;
-(d.overrides || []).forEach(function(o){ if (o.key === key){ o.photoKey = res.fileId; found = true; } });
-if (!found){ (d.overrides = d.overrides || []).push({ key:key, name:meta.name, unit:meta.unit, reorderPoint:Number(meta.reorder || 0), siteScope:meta.siteScope, updatedAt:"", photoKey:res.fileId }); }
-return;
-}
-(d.addedItems || []).forEach(function(a){ if (a.key === key) a.photoKey = res.fileId; });
-});
-cb({ ok:true, fileId:res.fileId });
-/* cb() の中で保存ボタンのガード解除や楽観的更新が走るので、その後に
-   裏の確認を発行する（応答がガードで破棄されないように）。 */
-confirmPhotoSavedInBackground(key, res.fileId, onWarn);
-}, onStage);
-}
-tryOnce();
-}
-/* 失敗した段階が分かる文言にする。サーバーのエラー内容があればそれも付ける。 */
-function photoFailText(out){
-var base = t().photoFailed;
-if (out && out.stage === "chunk") base = t().photoFailChunk;
-else if (out && out.stage === "finish") base = t().photoFailFinish;
-else if (out && out.stage === "verify") base = t().photoFailVerify;
-if (out && out.error) base += "：" + out.error;
-return base;
-}
-/* ---------- photo upload/delete: save button guard ---------- */
-/* 写真アップロード中・削除中は編集ダイアログの「保存する」を押せないようにする。
-   アップロード完了前に保存して写真が付かない事故や、削除完了前に保存して
-   古い写真キーで上書き行が作り直される事故を防ぐ。
-   カウンタ式なので、万が一操作が重なっても最後の1件が終わるまで復帰しない。 */
-var _photoUploadsInFlight = 0;
-var _photoDeletesInFlight = 0;
-function updatePhotoSaveGuard(){
-var btn = $("editSave");
-if (!btn) return;
-var busy = _photoUploadsInFlight > 0 || _photoDeletesInFlight > 0;
-btn.disabled = busy;
-btn.textContent = busy ? (_photoDeletesInFlight > 0 ? t().photoDeletingSave : t().photoUploadingSave) : t().saveBtn;
-}
-function setPhotoSaveGuard(on){
-_photoUploadsInFlight += on ? 1 : -1;
-if (_photoUploadsInFlight < 0) _photoUploadsInFlight = 0;
-updatePhotoSaveGuard();
-}
-function setPhotoDeleteGuard(on){
-_photoDeletesInFlight += on ? 1 : -1;
-if (_photoDeletesInFlight < 0) _photoDeletesInFlight = 0;
-updatePhotoSaveGuard();
-}
-/* 組み込み品目の内容が元の値とすべて同じで写真もないかどうか。
-   名前・単位・基準数・対象の現場を組み込みの元の値と比べる。
-   写真がある場合は false（上書き行が必要）。 */
-function isDefaultBuiltin(key, name, unit, std, siteScope, photoKey){
-if (photoKey) return false;
-var base = null;
-ITEMS.forEach(function(b){ if (b.key === key) base = b; });
-if (!base) return false;
-return name === base.name && unit === base.unit && Number(std) === Number(base.std) && (siteScope || base.site) === base.site;
-}
-/* 写真だけを消した結果、上書き内容が組み込みの元の値とすべて同じになったら
-   上書き行自体を消す（「変更済み」バッジが残らないようにする）。
-   名前・単位・基準数・対象の現場のいずれかを変えていた場合は上書き行を残す。 */
-function maybeClearDefaultOverride(key){
-if (!/^(noie|folq)\d+$/.test(key)) return;
-var ov = overrideFor(key);
-if (!ov) return;
-if (!isDefaultBuiltin(key, ov.name, ov.unit, ov.reorderPoint, ov.siteScope, ov.photoKey)) return;
-apiCall({ action:"clearOverride", key:key }, function(res2){
-if (res2 && res2.ok){
-state.api.overrides = state.api.overrides.filter(function(o){ return o.key !== key; });
-invalidateListFetches();
-mutateListCache(function(d){ d.overrides = (d.overrides || []).filter(function(o){ return o.key !== key; }); });
-buildAdmin(); if (state.view === "list") buildItems();
-}
-}, 60000);
-}
-function buildPhotoEditBlock(box, photo){
-var wrap = document.createElement("div");
-wrap.className = "photo-edit";
-var lab = document.createElement("div");
-lab.className = "photo-label";
-lab.textContent = t().photoLabel;
-wrap.appendChild(lab);
-var prev = document.createElement("div");
-prev.className = "photo-preview";
-function showPreview(url){
-prev.innerHTML = "";
-if (url){
-var im = document.createElement("img");
-im.src = url;
-im.alt = "";
-im.onerror = function(){ showPreview(""); };
-prev.appendChild(im);
-} else {
-prev.textContent = t().photoNone;
-}
-}
-showPreview(photo.photoKey ? photoUrlFor({ photoKey: photo.photoKey }) : "");
-/* 注文の写真は表示のみ（変更・削除なし）。ボタン類を作らずにここで返す。 */
-if (photo.readOnly){
-wrap.appendChild(prev);
-box.appendChild(wrap);
-return;
-}
-var btns = document.createElement("div");
-btns.className = "photo-btns";
-var pickBtn = document.createElement("button");
-pickBtn.type = "button";
-pickBtn.className = "mini-btn";
-var delBtn = document.createElement("button");
-delBtn.type = "button";
-delBtn.className = "mini-btn";
-delBtn.textContent = t().photoDelete;
-var fileInput = document.createElement("input");
-fileInput.type = "file";
-fileInput.accept = "image/*";
-fileInput.style.display = "none";
-var statusEl = document.createElement("div");
-statusEl.className = "photo-status";
-var hasPhoto = !!photo.photoKey;
-var currentPhotoKey = photo.photoKey || "";
-function refreshPhotoButtons(){
-pickBtn.textContent = hasPhoto ? t().photoChange : t().photoAdd;
-delBtn.style.display = hasPhoto ? "" : "none";
-}
-refreshPhotoButtons();
-pickBtn.addEventListener("click", function(){ fileInput.click(); });
-fileInput.addEventListener("change", function(){
-var f = fileInput.files && fileInput.files[0];
-fileInput.value = "";
-if (!f) return;
-statusEl.textContent = t().photoUploading;
-shrinkImageFile(f, function(res){
-if (!res){ statusEl.textContent = t().photoFailed; return; }
-var b64 = (res.dataUrl.split(",")[1] || "");
-if (!b64 || b64.length > 280000){ statusEl.textContent = t().photoFailed; return; }
-showPreview(res.dataUrl);
-var meta = photo.meta();
-statusEl.textContent = t().photoSending;
-setPhotoSaveGuard(true);
-uploadPhotoWithRetry(photo.key, meta, b64, function(out){
-if (!out || !out.ok){
-showPreview(currentPhotoKey ? photoUrlFor({ photoKey: currentPhotoKey }) : "");
-statusEl.textContent = photoFailText(out);
-setPhotoSaveGuard(false);
-return;
-}
-currentPhotoKey = out.fileId;
-photo.photoKey = out.fileId;
-invalidateListFetches();
-/* ローカル状態にも写真を反映（この後の保存時の楽観的更新で消えないように） */
-var sm = photo.key.match(/^site-(noie|folq)$/);
-if (sm){
-if (!state.api.sitePhotos) state.api.sitePhotos = { noie:"", folq:"" };
-state.api.sitePhotos[sm[1]] = out.fileId;
-} else if (/^(noie|folq)\d+$/.test(photo.key)){
-var ov = overrideFor(photo.key);
-if (ov){ ov.photoKey = out.fileId; }
-else { state.api.overrides.push({ key:photo.key, name:meta.name, unit:meta.unit, reorderPoint:Number(meta.reorder || 0), siteScope:meta.siteScope, updatedAt:"", photoKey:out.fileId }); }
-} else {
-state.api.addedItems.forEach(function(a){ if (a.key === photo.key) a.photoKey = out.fileId; });
-}
-statusEl.textContent = t().photoUploaded;
-hasPhoto = true;
-refreshPhotoButtons();
-setPhotoSaveGuard(false);
-}, function(stage, done, total){
-if (stage === "chunk"){
-statusEl.textContent = (typeof done === "number" && typeof total === "number") ? t().photoSendingCount + " " + done + "/" + total : t().photoSending;
-} else if (stage === "finish"){ statusEl.textContent = t().photoSaving; }
-else { statusEl.textContent = t().photoVerifying; }
-}, function(fileId){
-/* 裏の確認で photoKey が無かった場合だけ警告する。写真を消した後なら
-   photo.photoKey は空なので警告は出ない。 */
-if (photo.photoKey === fileId) statusEl.textContent = t().photoVerifyWarn;
-});
-});
-});
-delBtn.addEventListener("click", function(){
-openDeleteConfirm(t().confirmDelPhotoTitle, photo.name, t().del, function(){
-var prevPhotoKey = photo.photoKey || "";
-hasPhoto = false;
-currentPhotoKey = "";
-photo.photoKey = "";
-showPreview("");
-refreshPhotoButtons();
-statusEl.textContent = "";
-if (photo.onLocalClear) photo.onLocalClear();
-invalidateListFetches();
-buildAdmin();
-/* 削除が終わるまで「保存する」を押せないようにする。削除中に保存すると、
-   古い写真キーで上書き行が作り直されて「変更済み」が残るため。 */
-setPhotoDeleteGuard(true);
-statusEl.textContent = t().photoDeleting;
-apiCall({ action:"deletePhoto", key:photo.key }, function(res){
-setPhotoDeleteGuard(false);
-if (!res || !res.ok){
-/* サーバーでの削除に失敗したので、表示もキャッシュも変えずに元に戻す */
-photo.photoKey = prevPhotoKey;
-currentPhotoKey = prevPhotoKey;
-hasPhoto = !!prevPhotoKey;
-showPreview(prevPhotoKey ? photoUrlFor({ photoKey: prevPhotoKey }) : "");
-refreshPhotoButtons();
-statusEl.textContent = t().photoDelFailed;
-var sm = photo.key.match(/^site-(noie|folq)$/);
-if (sm){
-if (!state.api.sitePhotos) state.api.sitePhotos = { noie:"", folq:"" };
-state.api.sitePhotos[sm[1]] = prevPhotoKey;
-} else if (/^(noie|folq)\d+$/.test(photo.key)){
-var ov = overrideFor(photo.key);
-if (ov) ov.photoKey = prevPhotoKey;
-} else {
-state.api.addedItems.forEach(function(a){ if (a.key === photo.key) a.photoKey = prevPhotoKey; });
-}
-buildAdmin(); buildChoosePhotos(); if (state.view === "list") buildItems();
-return;
-}
-/* サーバーで削除が成功した時点で、キャッシュからも写真を即座に消す。
-   list再取得の応答を待っている間に再読み込みしても、削除した写真が出ないようにする。 */
-statusEl.textContent = t().photoDeleted;
-mutateListCache(function(d){
-var sm2 = photo.key.match(/^site-(noie|folq)$/);
-if (sm2){ if (d.sitePhotos) d.sitePhotos[sm2[1]] = ""; return; }
-if (/^(noie|folq)\d+$/.test(photo.key)){ (d.overrides || []).forEach(function(o){ if (o.key === photo.key) o.photoKey = ""; }); return; }
-(d.addedItems || []).forEach(function(a){ if (a.key === photo.key) a.photoKey = ""; });
-});
-/* 写真だけ消して上書きが元値と同じになったら、上書き行自体を消す（「変更済み」が残らないように） */
-maybeClearDefaultOverride(photo.key);
-verifyListChange(function(res2){ return photoKeyFromListData(res2, photo.key) === ""; }, function(ok){
-if (!ok){
-/* 確認が取れなかった。サーバー側の削除は成功しているはずなので、
-   表示をサーバーの状態に合わせ直す（キャッシュは新しい応答でのみ更新される） */
-refreshApi(function(){ buildAdmin(); buildChoosePhotos(); if (state.view === "list") buildItems(); });
-}
-});
-}, 60000);
-});
-});
-btns.appendChild(pickBtn); btns.appendChild(delBtn);
-wrap.appendChild(prev);
-wrap.appendChild(btns);
-wrap.appendChild(fileInput);
-wrap.appendChild(statusEl);
-box.appendChild(wrap);
-}
-
-function openEditDialog(title, fields, onSave, onReset, photo){
+function openEditDialog(title, fields, onSave){
 $("editTitle").textContent = title;
 var box = $("editFields");
 box.innerHTML = "";
@@ -2317,20 +1371,9 @@ inp.id = f.id;
 lab.appendChild(inp);
 box.appendChild(lab);
 });
-if (photo) buildPhotoEditBlock(box, photo);
-/* 写真のアップロード・削除が進行中なら保存ボタンを押せないままにしておく。
-   ここで無条件に有効化すると、進行中の操作と保存が競合する。 */
-updatePhotoSaveGuard();
+$("editSave").disabled = false;
+$("editSave").textContent = t().saveBtn;
 $("editCancel").textContent = t().cancel;
-var resetBtn = $("editReset");
-if (onReset){
-resetBtn.hidden = false;
-resetBtn.textContent = t().resetBtn;
-resetBtn.onclick = function(){ closeEdit(); onReset(); };
-} else {
-resetBtn.hidden = true;
-resetBtn.onclick = null;
-}
 $("editOverlay").hidden = false;
 $("editSave").onclick = function(){
 $("editSave").disabled = true;
@@ -2344,184 +1387,21 @@ onSave(vals);
 function closeEdit(){ $("editOverlay").hidden = true; $("editFields").innerHTML = ""; }
 $("editCancel").addEventListener("click", closeEdit);
 $("editOverlay").addEventListener("click", function(e){ if (e.target === $("editOverlay")) closeEdit(); });
-function openEditRequest(r){
-openEditDialog(t().editReqTitle, [
-{ id:"fMemo", label:t().memoLbl, type:"textarea", value:r.memo || "" },
-{ id:"fSite", label:t().siteLbl, type:"select", value:r.site, options:[["noie", SITES.noie.name],["folq", SITES.folq.name]] },
-{ id:"fStatus", label:t().statusLbl, type:"select", value:r.status, options:[["注文依頼中", t().statusPending],["注文済み", t().statusOrdered]] }
+/* ---------- add item (kept for the order tab) ---------- */
+/* 品目追加ダイアログ。発注タブから openAddItemDialog() を呼ぶ。
+   引数なし。追加に成功したら一覧を再描画し、4秒後にサーバーから取り直す。 */
+function openAddItemDialog(){
+openEditDialog(t().addTitle, [
+{ id:"fName", label:t().addName, type:"text", value:"" },
+{ id:"fUnit", label:t().unitLbl, type:"select", value:"本", options:[["本","本"],["個","個"],["セット","セット"],["足","足"],["枚","枚"],["ロール","ロール"],["箱","箱"],["袋","袋"]] },
+{ id:"fStd", label:t().stdLbl, type:"number", value:"1", inputmode:"numeric" },
+{ id:"fScope", label:t().siteScopeLbl, type:"select", value:"both", options:[["both", t().allSites],["noie", SITES.noie.name],["folq", SITES.folq.name]] }
 ], function(vals){
-r.memo = vals.fMemo; r.site = vals.fSite; r.status = vals.fStatus;
-invalidateListFetches();
-buildAdmin();
-apiCall({ action:"updateRequest", id:r.id, memo:vals.fMemo, site:vals.fSite, status:vals.fStatus }, function(res){
-if (res && res.ok){
-/* サーバーで保存が成功した時点でキャッシュにも即座に反映する（再取得を待たない） */
-mutateListCache(function(d){
-(d.requests || []).forEach(function(x){ if (x.id === r.id){ x.memo = vals.fMemo; x.site = vals.fSite; x.status = vals.fStatus; } });
-});
-}
-refreshSoon();
-});
-}, null, { key:"", photoKey:r.photoKey || "", name:r.itemName, readOnly:true });
-}
-function openEditItem(a){
-openEditDialog(t().editItemTitle, [
-{ id:"fName", label:t().itemNameLbl, type:"text", value:a.name },
-{ id:"fUnit", label:t().unitLbl, type:"select", value:a.unit, options:[["本","本"],["個","個"],["セット","セット"],["足","足"],["枚","枚"],["ロール","ロール"],["箱","箱"],["袋","袋"]] },
-{ id:"fStd", label:t().stdLbl, type:"number", value:String(a.reorderPoint), inputmode:"numeric" },
-{ id:"fScope", label:t().siteScopeLbl, type:"select", value:a.siteScope, options:[["both", t().allSites],["noie", SITES.noie.name],["folq", SITES.folq.name]] }
-], function(vals){
-a.name = vals.fName; a.unit = vals.fUnit; a.reorderPoint = Number(vals.fStd || 0); a.siteScope = vals.fScope;
-invalidateListFetches();
-buildAdmin(); if (state.view === "list") buildItems();
-apiCall({ action:"updateItem", key:a.key, name:vals.fName, unit:vals.fUnit, reorder:vals.fStd, siteScope:vals.fScope }, function(res){
-if (res && res.ok){
-/* サーバーで保存が成功した時点でキャッシュにも即座に反映する（再取得を待たない） */
-mutateListCache(function(d){
-(d.addedItems || []).forEach(function(x){ if (x.key === a.key){ x.name = vals.fName; x.unit = vals.fUnit; x.reorderPoint = Number(vals.fStd || 0); x.siteScope = vals.fScope; } });
-});
-}
-refreshSoon();
-});
-}, null, { key:a.key, photoKey:a.photoKey || "", name:a.name,
-meta:function(){ return { name:$("fName").value, unit:$("fUnit").value, reorder:$("fStd").value, siteScope:$("fScope").value }; },
-onLocalClear:function(){ a.photoKey = ""; } });
-}
-
-
-function buildOrigList(){
-var box = $("origList");
-box.innerHTML = "";
-ITEMS.forEach(function(b){
-var it = effectiveBuiltin(b);
-var row = document.createElement("div");
-row.className = "req";
-var otu = photoUrlFor(it);
-if (otu){
-var otim = document.createElement("img");
-otim.className = "admin-thumb";
-otim.src = otu;
-otim.loading = "lazy";
-otim.alt = "";
-otim.onerror = function(){ otim.replaceWith(photoPlaceholderEl(it.name)); };
-row.appendChild(otim);
-} else {
-row.appendChild(photoPlaceholderEl(it.name));
-}
-var info = document.createElement("div");
-info.className = "meta";
-var title = document.createElement("div");
-title.className = "iname";
-title.textContent = it.name;
-var sub = document.createElement("div");
-sub.className = "std";
-sub.textContent = t().standard + " " + it.std + " " + it.unit + "　" + (it.siteScope === "both" ? t().allSites : (SITES[it.siteScope] ? SITES[it.siteScope].name : it.siteScope));
-info.appendChild(title); info.appendChild(sub);
-if (it.overridden){
-var mark = document.createElement("span");
-mark.className = "status-chip ordered";
-mark.textContent = t().overriddenMark;
-info.appendChild(mark);
-}
-var acts = document.createElement("div");
-acts.className = "req-acts";
-var edit = document.createElement("button");
-edit.className = "mini-btn";
-edit.textContent = t().edit;
-edit.addEventListener("click", function(){ openEditBuiltin(it); });
-acts.appendChild(edit);
-row.appendChild(info); row.appendChild(acts);
-box.appendChild(row);
-});
-}
-function openEditBuiltin(it){
-var hasOv = !!overrideFor(it.key);
-openEditDialog(t().editItemTitle, [
-{ id:"fName", label:t().itemNameLbl, type:"text", value:it.name },
-{ id:"fUnit", label:t().unitLbl, type:"select", value:it.unit, options:[["本","本"],["個","個"],["セット","セット"],["足","足"],["枚","枚"],["ロール","ロール"],["箱","箱"],["袋","袋"]] },
-{ id:"fStd", label:t().stdLbl, type:"number", value:String(it.std), inputmode:"numeric" },
-{ id:"fScope", label:t().siteScopeLbl, type:"select", value:it.siteScope, options:[["both", t().allSites],["noie", SITES.noie.name],["folq", SITES.folq.name]] }
-], function(vals){
-/* 保存する内容が組み込みの元の値とすべて同じで写真もなければ、上書き行は不要。
-   setOverride を呼ぶと行が作り直されて「変更済み」が残るので、代わりに
-   clearOverride を呼ぶ（写真削除後に保存してもバッジが残らないようにする）。
-   写真がある場合や、いずれかの項目が元の値と違う場合は今まで通り setOverride。 */
-invalidateListFetches();
-var pk = savedPhotoKeyFor(it.key);
-if (isDefaultBuiltin(it.key, vals.fName, vals.fUnit, vals.fStd, vals.fScope, pk)){
-var removedOv = overrideFor(it.key);
-state.api.overrides = state.api.overrides.filter(function(o){ return o.key !== it.key; });
-buildAdmin(); if (state.view === "list") buildItems();
-apiCall({ action:"clearOverride", key:it.key }, function(res){
-if (!res || !res.ok){
-/* サーバーでの取り消しに失敗したので表示を元に戻す */
-if (removedOv) state.api.overrides.push(removedOv);
-invalidateListFetches();
-buildAdmin(); if (state.view === "list") buildItems();
-/* 失敗がタイムアウトの場合、サーバー側では取り消しが後から反映されることがあるので、
-   サーバーの状態を取り直して表示を合わせ直す */
-refreshSoon();
-return;
-}
-mutateListCache(function(d){ d.overrides = (d.overrides || []).filter(function(o){ return o.key !== it.key; }); });
-refreshSoon();
-}, 60000);
-return;
-}
-var ov = { key:it.key, name:vals.fName, unit:vals.fUnit, reorderPoint:Number(vals.fStd || 0), siteScope:vals.fScope, updatedAt:"", photoKey:savedPhotoKeyFor(it.key) };
-var found = false;
-state.api.overrides = state.api.overrides.map(function(o){ if (o.key === it.key){ found = true; return ov; } return o; });
-if (!found) state.api.overrides.push(ov);
-buildAdmin(); if (state.view === "list") buildItems();
-apiCall({ action:"setOverride", key:it.key, name:vals.fName, unit:vals.fUnit, reorder:vals.fStd, siteScope:vals.fScope }, function(res){
-if (res && res.ok){
-/* サーバーで保存が成功した時点でキャッシュにも即座に反映する（再取得を待たない。
-   待つ作りだと保存直後の再読み込みで古い名前・バッジが出る） */
-mutateListCache(function(d){
-d.overrides = d.overrides || [];
-var done = false;
-d.overrides.forEach(function(o){ if (o.key === it.key){ o.name = vals.fName; o.unit = vals.fUnit; o.reorderPoint = Number(vals.fStd || 0); o.siteScope = vals.fScope; o.photoKey = savedPhotoKeyFor(it.key); done = true; } });
-if (!done) d.overrides.push({ key:it.key, name:vals.fName, unit:vals.fUnit, reorderPoint:Number(vals.fStd || 0), siteScope:vals.fScope, updatedAt:"", photoKey:savedPhotoKeyFor(it.key) });
-});
-}
-refreshSoon();
-}, 60000);
-}, hasOv ? function(){
-var removedOv = overrideFor(it.key);
-state.api.overrides = state.api.overrides.filter(function(o){ return o.key !== it.key; });
-invalidateListFetches();
-buildAdmin(); if (state.view === "list") buildItems();
-apiCall({ action:"clearOverride", key:it.key }, function(res){
-if (!res || !res.ok){
-/* サーバーでの取り消しに失敗したので表示を元に戻す */
-if (removedOv) state.api.overrides.push(removedOv);
-invalidateListFetches();
-buildAdmin(); if (state.view === "list") buildItems();
-/* 失敗がタイムアウトの場合、サーバー側では取り消しが後から反映されることがあるので、
-   サーバーの状態を取り直して表示を合わせ直す */
-refreshSoon();
-return;
-}
-/* サーバーで取り消しが成功した時点で、キャッシュからも即座に消す（再取得を待たない） */
-mutateListCache(function(d){ d.overrides = (d.overrides || []).filter(function(o){ return o.key !== it.key; }); });
-verifyListChange(function(res2){
-if (!res2 || !res2.ok) return false;
-var gone = true;
-(res2.overrides || []).forEach(function(o){ if (o.key === it.key) gone = false; });
-return gone;
-});
-}, 60000);
-} : null, { key:it.key, photoKey:it.photoKey || "", name:it.name,
-meta:function(){ return { name:$("fName").value, unit:$("fUnit").value, reorder:$("fStd").value, siteScope:$("fScope").value }; },
-onLocalClear:function(){ state.api.overrides.forEach(function(o){ if (o.key === it.key) o.photoKey = ""; }); } });
-}
-
-$("addBtn").addEventListener("click", function(){
-var name = $("addName").value.trim();
-var unit = $("addUnit").value;
-var std = parseInt($("addStd").value, 10) || 0;
-var site = $("addSite").value;
+var name = (vals.fName || "").trim();
 if (!name) return;
+var unit = vals.fUnit;
+var std = parseInt(vals.fStd, 10) || 0;
+var site = vals.fScope;
 apiCall({ action:"addItem", name:name, unit:unit, reorder:std, siteScope:site }, function(res){
 if (res && res.ok){
 state.api.addedItems.push({ key:res.key, name:name, unit:unit, reorderPoint:std, siteScope:site, photoKey:"", createdAt:"" });
@@ -2529,31 +1409,24 @@ invalidateListFetches();
 /* サーバーで追加が成功した時点でキャッシュにも即座に足す（再取得を待たない。
    待つ作りだと追加直後の再読み込みで品目が消えて見える） */
 mutateListCache(function(d){ d.addedItems = d.addedItems || []; d.addedItems.push({ key:res.key, name:name, unit:unit, reorderPoint:std, siteScope:site, photoKey:"", createdAt:"" }); });
-/* 追加が成功したときだけフォームを初期状態に戻す（失敗時は入力を残して再試行できるように） */
-$("addName").value = "";
-$("addStd").value = "1";
-$("addUnit").value = "本";
-$("addSite").value = "both";
-buildAdmin();
-$("addedTitle").scrollIntoView({ block:"start" });
-refreshSoon();
+if (state.view === "list") buildItems();
+setTimeout(function(){ refreshApi(function(){ if (state.view === "list") buildItems(); }, { timeoutMs: 90000 }); }, 4000);
 }
 });
 });
+}
 
 /* ---------- render ---------- */
 function render(){
 document.documentElement.lang = state.lang;
 var cur = LANGS.filter(function(l){ return l.code === state.lang;})[0];
 $("langBtnLabel").textContent = cur? cur.label: "日本語";
-$("adminBtn").textContent = t().adminBtn;
 $("chooseTitle").textContent = t().chooseTitle;
 $("chooseHint").textContent = t().chooseHint;
 buildChoosePhotos();
 
 $("view-choose").hidden = state.view !== "choose";
 $("view-list").hidden = state.view !== "list";
-$("view-admin").hidden = state.view !== "admin";
 
 if (state.view === "list" && state.site){
 document.body.setAttribute("data-site", state.site);
@@ -2564,13 +1437,12 @@ $("headSiteName").textContent = SITES[state.site].name;
 $("headSiteFull").textContent = SITES[state.site].full;
 $("chipSite").textContent = t().sitePrefix + SITES[state.site].name;
 $("switchBtn").textContent = t().switchSite;
+$("tabBtnOrder").textContent = t().tab_order;
+$("tabBtnFulfill").textContent = t().tab_fulfill;
+$("tabBtnHistory").textContent = t().tab_history;
+$("fulfillAddItemBtn").textContent = t().fulfillAddItem;
+switchSiteTab(state.tab || "order");
 buildItems();
-} else if (state.view === "admin"){
-document.body.removeAttribute("data-site");
-$("headTitle").hidden = false;
-$("headTitle").textContent = t().adminTitle;
-$("headSite").hidden = true;
-buildAdmin();
 } else {
 document.body.removeAttribute("data-site");
 $("headTitle").hidden = false;
@@ -2580,10 +1452,8 @@ $("headSite").hidden = true;
 /* keep an open confirm sheet in the new language */
 if (!$("scrim").hidden && state.item &&!$("sheetConfirm").hidden){
 var memo = $("memo").value;
-var op = state.orderPhoto;
 openConfirm(state.item);
 $("memo").value = memo;
-if (op){ state.orderPhoto = op; showOrderPhotoPreview(); }
 }
 }
 
