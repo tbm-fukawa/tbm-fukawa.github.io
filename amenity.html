@@ -156,6 +156,16 @@ font-size:15.5px; font-weight:800;
 .site-tab-btn.on{background:var(--btn); color:var(--btn-ink); border-color:var(--btn);}
 #paneOrder[hidden], #paneFulfill[hidden], #paneHistory[hidden]{display:none;}
 .fulfill-add{width:100%; margin:12px 0 4px;}
+.fulfill-sec-title{font-size:17px; font-weight:800; margin:22px 0 0;}
+.cat-chips{display:flex; gap:8px; flex-wrap:wrap; padding:12px 0 4px;}
+.cat-chip{min-height:44px; padding:8px 14px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); font-size:14px; font-weight:700;}
+.cat-chip.on{background:var(--btn); color:var(--btn-ink); border-color:var(--btn);}
+.edit-btn{flex:none; min-height:44px; padding:10px 16px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); font-size:14px; font-weight:700;}
+/* 発注タブの依頼行のボタン（注文済みにする／削除）。ここがないと素の文字だけになり押せない */
+.req-acts{flex:none; display:flex; flex-direction:column; gap:8px;}
+.mini-btn{min-height:44px; padding:10px 14px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); font-size:14px; font-weight:700;}
+.mini-btn.primary-mini{background:var(--btn); color:var(--btn-ink); border-color:var(--btn);}
+.mini-btn:active{opacity:.75;}
 .req .reorder{color:var(--sub); font-size:13px; margin-top:2px;}
 
 /* ---------- sheet (confirm / done) ---------- */
@@ -299,11 +309,15 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <button id="tabBtnHistory" class="site-tab-btn" role="tab" aria-selected="false">履歴</button>
 </div>
 <div id="paneOrder">
+<div class="cat-chips" id="orderCatChips"></div>
 <div class="items" id="items"></div>
 </div>
 <div id="paneFulfill" hidden>
 <button id="fulfillAddItemBtn" class="primary fulfill-add">品目を追加</button>
 <div class="items" id="fulfillList"></div>
+<h2 class="fulfill-sec-title" id="fulfillItemsTitle">アメニティ項目</h2>
+<div class="cat-chips" id="fulfillCatChips"></div>
+<div class="items" id="fulfillItems"></div>
 </div>
 <div id="paneHistory" hidden>
 <div class="items" id="historyList"></div>
@@ -361,6 +375,7 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <div id="editFields"></div>
 <div class="actions">
 <button class="primary" id="editSave"></button>
+<button class="ghost" id="editRevert" hidden></button>
 <button class="ghost" id="editCancel"></button>
 </div>
 </div>
@@ -611,7 +626,7 @@ back:"กลับไปรายการ", again:"เปิดอีเมล�
 }
 };
 
-var state = { lang:"ja", site:null, item:null, lastMailto:"" };
+var state = { lang:"ja", site:null, item:null, lastMailto:"", catFilter:"all" };
 
 "use strict";
 /* 注文データの保存先（Google Apps Script ウェブアプリ） */
@@ -651,7 +666,19 @@ tab_history:"履歴",
 fulfillEmpty:"依頼中の注文はありません",
 historyEmpty:"注文の履歴はありません",
 fulfillAddItem:"品目を追加",
-markOrdered:"注文済みにする"
+markOrdered:"注文済みにする",
+fulfillItemsTitle:"アメニティ項目",
+editItem:"編集する",
+revertOverride:"元に戻す",
+editErrTitle:"保存できませんでした",
+editErr:"品目の保存に失敗しました。もう一度お試しください。",
+cat_all:"すべて",
+cat_bath:"バス・洗面",
+cat_toilet:"トイレ・紙類",
+cat_kitchen:"キッチン",
+cat_food:"食品・飲み物",
+cat_clean:"清掃用品",
+cat_other:"その他"
 };
 Object.keys(EXTRA_JA).forEach(function(k){ T.ja[k] = EXTRA_JA[k]; });
 /* 従業員向け画面の文言（拠点選択・品目一覧・注文確認・完了画面・最近の注文）。
@@ -956,6 +983,7 @@ card.addEventListener("click", function(){
 state.site = card.getAttribute("data-choose");
 state.view = "list";
 state.tab = "order";
+state.catFilter = "all";
 render();
 window.scrollTo(0,0);
 });
@@ -963,6 +991,7 @@ window.scrollTo(0,0);
 $("switchBtn").addEventListener("click", function(){
 state.site = null;
 state.view = "choose";
+state.catFilter = "all";
 render();
 window.scrollTo(0,0);
 });
@@ -991,7 +1020,7 @@ if (it.siteScope === "both" || it.siteScope === state.site) list.push(it);
 });
 state.api.addedItems.forEach(function(a){
 if (a.siteScope === "both" || a.siteScope === state.site){
-list.push({ key:"added:" + a.key, name:a.name, unit:a.unit, std:a.reorderPoint, added:true, photoKey:a.photoKey || "" });
+list.push({ key:"added:" + a.key, name:a.name, unit:a.unit, std:a.reorderPoint, siteScope:a.siteScope || "both", added:true, photoKey:a.photoKey || "" });
 }
 });
 return list;
@@ -1013,6 +1042,11 @@ return state.api.requests.some(function(r){
 return r.site === state.site && r.itemKey === itemKey && r.status !== "注文済み";
 });
 }
+/* 一覧4つ（注文・発注の依頼・発注の項目・履歴）をまとめて再描画する。
+   buildItems() は注文タブの一覧だけを描く。他の一覧も要る呼び出し元は
+   こちらを使うこと。buildItems() の中に他の一覧の再描画を埋め込むと、
+   描画のたびに4一覧すべてを作り直して遅くなる。 */
+function buildAllLists(){ buildItems(); buildFulfillList(); buildFulfillItems(); buildHistoryList(); }
 function buildItems(){
 var box = $("items");
 box.innerHTML = "";
@@ -1022,18 +1056,17 @@ var l = document.createElement("div");
 l.className = "empty";
 l.textContent = state.apiLoadFailed ? t().loadErr : t().loading;
 box.appendChild(l);
-buildFulfillList(); buildHistoryList();
 return;
 }
-if (!allItems().length){
+var items = filteredItems();
+if (!items.length){
 var e = document.createElement("div");
 e.className = "empty";
 e.textContent = t().listEmpty;
 box.appendChild(e);
-buildFulfillList(); buildHistoryList();
 return;
 }
-allItems().forEach(function(item){
+items.forEach(function(item){
 var row = document.createElement("div");
 row.className = "item";
 
@@ -1094,7 +1127,6 @@ order.addEventListener("click", function(){ openConfirm(item);});
 row.appendChild(meta); row.appendChild(order);
 box.appendChild(row);
 });
-buildFulfillList(); buildHistoryList();
 }
 
 /* ---------- site tabs (order / fulfill / history) ---------- */
@@ -1110,6 +1142,7 @@ $("paneOrder").hidden = name !== "order";
 $("paneFulfill").hidden = name !== "fulfill";
 $("paneHistory").hidden = name !== "history";
 if (name === "fulfill") buildFulfillList();
+if (name === "fulfill") buildFulfillItems();
 if (name === "history") buildHistoryList();
 }
 /* 基準値：初期品目は ITEMS の既定値または上書きの reorderPoint、
@@ -1181,7 +1214,7 @@ done.textContent = t().markOrdered;
 done.addEventListener("click", function(){
 r.status = "注文済み";
 invalidateListFetches();
-buildItems();
+buildAllLists();
 apiCall({ action:"setStatus", id:r.id, status:"注文済み" }, function(res){ refreshTabsSoon(); });
 });
 acts.appendChild(done);
@@ -1193,14 +1226,14 @@ openDeleteConfirm(t().confirmDelReqTitle, r.itemName + "（" + (SITES[r.site] ? 
 var removedReq = r;
 state.api.requests = state.api.requests.filter(function(x){ return x.id !== r.id; });
 invalidateListFetches();
-buildItems();
+buildAllLists();
 apiCall({ action:"deleteRequest", id:r.id }, function(res){
 if (res && res.ok){
 mutateListCache(function(d){ d.requests = (d.requests || []).filter(function(x){ return x.id !== r.id; }); });
 } else {
 state.api.requests.push(removedReq);
 invalidateListFetches();
-buildItems();
+buildAllLists();
 }
 refreshTabsSoon();
 });
@@ -1243,13 +1276,217 @@ row.appendChild(info);
 box.appendChild(row);
 });
 }
+/* ---------- カテゴリー（品名のキーワード判定。シート・APIの変更なし） ---------- */
+/* 先頭は「すべて」。どれにも当てはまらないものは「その他」。 */
+var CATEGORIES = [
+{key:"all", label:"すべて"},
+{key:"bath", label:"バス・洗面"},
+{key:"toilet", label:"トイレ・紙類"},
+{key:"kitchen", label:"キッチン"},
+{key:"food", label:"食品・飲み物"},
+{key:"clean", label:"清掃用品"},
+{key:"other", label:"その他"}
+];
+function itemCategory(item){
+var n = (item && item.name) || "";
+if (/シャンプー|コンディショナー|コンデショナー|ボディーソープ|歯ブラシ|コーム|化粧水|シャワーキャップ|ボディタオル|カミソリ|ベビーソープ|ハンドソープ|お尻ふき|ウェットティッシュ/.test(n)) return "bath";
+if (/トイレットペーパー|ティッシュ|トイレ|サニタリー|おむつ/.test(n)) return "toilet";
+if (/醤油|サラダ油|オリーブ|胡椒|コーヒー|シュガー|ミルク|工芸茶|ハーブティ|塩$/.test(n)) return "food";
+if (/キッチンペーパー|ふきん|フキン|スポンジ|サランラップ|ラップ|アルミホイル|食器用洗剤|食洗|油処理|固めるテンプル|紙皿|グリル受け皿|割りばし|油受け|排水/.test(n)) return "kitchen";
+if (/ファブリーズ|リセッシュ|殺虫|融雪|虫よけ|消毒|洗剤ジェル|洗濯ジェル|塩素|塩化カルシウム|コロコロ|ゴミ袋|ごみ袋|軍手|エプロン|清掃|ペット消臭/.test(n)) return "clean";
+return "other";
+}
+/* 現在の現場の全品目を、カテゴリーのフィルターで絞ったもの。 */
+function filteredItems(){
+var items = allItems();
+if (state.catFilter && state.catFilter !== "all"){
+items = items.filter(function(it){ return itemCategory(it) === state.catFilter; });
+}
+return items;
+}
+/* 絞り込み中に追加・編集した品目がフィルターで隠れて「消えた」ように見えないよう、
+   対象の品目が現在の絞り込みに含まれなければフィルターを「すべて」に戻す。
+   対象の現場を変えて品目が別現場へ移った場合は戻らない（仕様通り）。 */
+function ensureVisibleAfterEdit(item){
+if (state.catFilter && state.catFilter !== "all" && itemCategory(item) !== state.catFilter){
+state.catFilter = "all";
+buildCatChips();
+}
+}
+function buildCatChips(){
+[["orderCatChips"], ["fulfillCatChips"]].forEach(function(pair){
+var box = $(pair[0]);
+if (!box) return;
+box.innerHTML = "";
+CATEGORIES.forEach(function(c){
+var b = document.createElement("button");
+b.className = "cat-chip" + (state.catFilter === c.key ? " on" : "");
+b.setAttribute("data-cat", c.key);
+b.textContent = c.label;
+b.addEventListener("click", function(){
+state.catFilter = c.key;
+buildCatChips();
+buildItems();
+buildFulfillItems();
+});
+box.appendChild(b);
+});
+});
+}
+/* ---------- 発注タブ：アメニティ項目一覧＋編集 ---------- */
+function buildFulfillItems(){
+var box = $("fulfillItems");
+if (!box) return;
+box.innerHTML = "";
+if (!state.apiLoaded){
+box.appendChild(emptyListEl(state.apiLoadFailed ? t().loadErr : t().loading));
+return;
+}
+var items = filteredItems();
+if (!items.length){
+box.appendChild(emptyListEl(t().listEmpty));
+return;
+}
+items.forEach(function(item){
+var row = document.createElement("div");
+row.className = "item";
+row.setAttribute("data-key", item.key);
+var thumbUrl = photoUrlFor(item);
+if (thumbUrl){
+var photoBtn = document.createElement("button");
+photoBtn.className = "photo-btn";
+photoBtn.setAttribute("aria-label", itemName(item));
+var img = document.createElement("img");
+img.src = thumbUrl;
+img.alt = itemName(item);
+img.loading = "lazy";
+img.onerror = function(){ photoBtn.replaceWith(photoPlaceholderEl(itemName(item))); };
+photoBtn.appendChild(img);
+photoBtn.addEventListener("click", function(){ openLightbox(item);});
+row.appendChild(photoBtn);
+} else {
+row.appendChild(photoPlaceholderEl(itemName(item)));
+}
+var meta = document.createElement("div");
+meta.className = "meta";
+var name = document.createElement("div");
+name.className = "iname";
+name.textContent = itemName(item);
+var std = document.createElement("div");
+std.className = "std";
+std.textContent = stdText(item);
+meta.appendChild(name); meta.appendChild(std);
+var edit = document.createElement("button");
+edit.className = "edit-btn";
+edit.textContent = t().editItem;
+edit.addEventListener("click", function(){ openEditItemDialog(item); });
+row.appendChild(meta); row.appendChild(edit);
+box.appendChild(row);
+});
+}
+function showEditError(){
+openDeleteConfirm(t().editErrTitle, t().editErr, t().close, function(){});
+}
+/* 品目編集ダイアログ。初期品目は setOverride、追加品目は updateItem。
+   保存は楽観的にローカル状態を更新し、失敗したら元に戻す（削除フローと同じ型）。 */
+function openEditItemDialog(item){
+var isAdded = item.key.indexOf("added:") === 0;
+var rawKey = isAdded ? item.key.slice(6) : item.key;
+var hasOverride = !isAdded && !!overrideFor(item.key);
+openEditDialog(t().editItem, [
+{ id:"eName", label:t().addName, type:"text", value:item.name },
+{ id:"eUnit", label:t().unitLbl, type:"select", value:item.unit, options:[["本","本"],["個","個"],["セット","セット"],["足","足"],["枚","枚"],["ロール","ロール"],["箱","箱"],["袋","袋"]] },
+{ id:"eStd", label:t().stdLbl, type:"number", value:String(item.std), inputmode:"numeric" },
+{ id:"eScope", label:t().siteScopeLbl, type:"select", value:item.siteScope || "both", options:[["both", t().allSites],["noie", SITES.noie.name],["folq", SITES.folq.name]] }
+], function(vals){
+var name = (vals.eName || "").trim();
+if (!name) return;
+var unit = vals.eUnit;
+var std = parseInt(vals.eStd, 10) || 0;
+var scope = vals.eScope;
+function rebuildAll(){ buildItems(); buildFulfillList(); buildFulfillItems(); }
+if (isAdded){
+var prev = null;
+state.api.addedItems.forEach(function(a){ if (a.key === rawKey) prev = { name:a.name, unit:a.unit, reorderPoint:a.reorderPoint, siteScope:a.siteScope }; });
+state.api.addedItems.forEach(function(a){ if (a.key === rawKey){ a.name = name; a.unit = unit; a.reorderPoint = std; a.siteScope = scope; } });
+ensureVisibleAfterEdit({ name:name });
+invalidateListFetches();
+rebuildAll();
+apiCall({ action:"updateItem", key:rawKey, name:name, unit:unit, reorder:std, siteScope:scope }, function(res){
+if (res && res.ok){
+mutateListCache(function(d){ (d.addedItems || []).forEach(function(a){ if (a.key === rawKey){ a.name = name; a.unit = unit; a.reorderPoint = std; a.siteScope = scope; } }); });
+refreshTabsSoon();
+} else {
+if (prev) state.api.addedItems.forEach(function(a){ if (a.key === rawKey){ a.name = prev.name; a.unit = prev.unit; a.reorderPoint = prev.reorderPoint; a.siteScope = prev.siteScope; } });
+invalidateListFetches();
+rebuildAll();
+showEditError();
+}
+});
+} else {
+var prevOv = overrideFor(item.key);
+var prevCopy = prevOv ? { key:prevOv.key, name:prevOv.name, unit:prevOv.unit, reorderPoint:prevOv.reorderPoint, siteScope:prevOv.siteScope, updatedAt:prevOv.updatedAt || "", photoKey:prevOv.photoKey || "" } : null;
+var newOv = { key:item.key, name:name, unit:unit, reorderPoint:std, siteScope:scope, updatedAt:"", photoKey:prevCopy ? prevCopy.photoKey : "" };
+var replaced = false;
+state.api.overrides.forEach(function(o, i){ if (o.key === item.key){ state.api.overrides[i] = newOv; replaced = true; } });
+if (!replaced) state.api.overrides.push(newOv);
+ensureVisibleAfterEdit({ name:name });
+invalidateListFetches();
+rebuildAll();
+apiCall({ action:"setOverride", key:item.key, name:name, unit:unit, reorder:std, siteScope:scope }, function(res){
+if (res && res.ok){
+mutateListCache(function(d){
+d.overrides = d.overrides || [];
+var done = false;
+d.overrides.forEach(function(o, i){ if (o.key === item.key){ d.overrides[i] = { key:item.key, name:name, unit:unit, reorderPoint:std, siteScope:scope, updatedAt:"", photoKey:prevCopy ? prevCopy.photoKey : "" }; done = true; } });
+if (!done) d.overrides.push({ key:item.key, name:name, unit:unit, reorderPoint:std, siteScope:scope, updatedAt:"", photoKey:"" });
+});
+refreshTabsSoon();
+} else {
+state.api.overrides = state.api.overrides.filter(function(o){ return o.key !== item.key; });
+if (prevCopy) state.api.overrides.push(prevCopy);
+invalidateListFetches();
+rebuildAll();
+showEditError();
+}
+});
+}
+});
+/* 元に戻す：初期品目で上書きがある場合だけ出す。追加品目には出さない。 */
+var rev = $("editRevert");
+if (hasOverride){
+rev.hidden = false;
+rev.textContent = t().revertOverride;
+rev.onclick = function(){
+closeEdit();
+apiCall({ action:"clearOverride", key:item.key }, function(res){
+if (res && res.ok){
+state.api.overrides = state.api.overrides.filter(function(o){ return o.key !== item.key; });
+/* 元に戻った品名が今の絞り込みに含まれなければフィルターを戻す */
+var base = null;
+ITEMS.forEach(function(b){ if (b.key === item.key) base = b; });
+if (base) ensureVisibleAfterEdit(base);
+invalidateListFetches();
+buildAllLists();
+mutateListCache(function(d){ d.overrides = (d.overrides || []).filter(function(o){ return o.key !== item.key; }); });
+refreshTabsSoon();
+} else {
+showEditError();
+}
+});
+};
+} else {
+rev.hidden = true;
+rev.onclick = null;
+}
+}
 /* 発注タブまわりの書き込み後に list を取り直す（4秒後・90秒タイムアウト）。 */
 var _tabsRefreshTimer = null;
 function refreshTabsSoon(){
 if (_tabsRefreshTimer) clearTimeout(_tabsRefreshTimer);
 _tabsRefreshTimer = setTimeout(function(){
 _tabsRefreshTimer = null;
-refreshApi(function(){ if (state.view === "list") buildItems(); }, { timeoutMs: 90000 });
+refreshApi(function(){ if (state.view === "list") buildAllLists(); }, { timeoutMs: 90000 });
 }, 4000);
 }
 /* ---------- confirm sheet + send to API ---------- */
@@ -1302,7 +1539,7 @@ $("doneTitle").textContent = t().doneTitle;
 $("doneNote").textContent = t().doneNote;
 $("doneStatusChip").textContent = t().statusPending;
 $("backBtn").textContent = t().back;
-refreshApi(function(){ if (state.view === "list") buildItems(); }, { timeoutMs: 90000 });
+refreshApi(function(){ if (state.view === "list") buildAllLists(); }, { timeoutMs: 90000 });
 } else {
 btn.textContent = t().sendBtn;
 $("mailNote").textContent = t().sendErr;
@@ -1384,7 +1621,7 @@ closeEdit();
 onSave(vals);
 };
 }
-function closeEdit(){ $("editOverlay").hidden = true; $("editFields").innerHTML = ""; }
+function closeEdit(){ $("editOverlay").hidden = true; $("editFields").innerHTML = ""; var rev = $("editRevert"); if (rev){ rev.hidden = true; rev.onclick = null; } }
 $("editCancel").addEventListener("click", closeEdit);
 $("editOverlay").addEventListener("click", function(e){ if (e.target === $("editOverlay")) closeEdit(); });
 /* ---------- add item (kept for the order tab) ---------- */
@@ -1405,12 +1642,14 @@ var site = vals.fScope;
 apiCall({ action:"addItem", name:name, unit:unit, reorder:std, siteScope:site }, function(res){
 if (res && res.ok){
 state.api.addedItems.push({ key:res.key, name:name, unit:unit, reorderPoint:std, siteScope:site, photoKey:"", createdAt:"" });
+ensureVisibleAfterEdit({ name:name });
 invalidateListFetches();
 /* サーバーで追加が成功した時点でキャッシュにも即座に足す（再取得を待たない。
    待つ作りだと追加直後の再読み込みで品目が消えて見える） */
 mutateListCache(function(d){ d.addedItems = d.addedItems || []; d.addedItems.push({ key:res.key, name:name, unit:unit, reorderPoint:std, siteScope:site, photoKey:"", createdAt:"" }); });
 if (state.view === "list") buildItems();
-setTimeout(function(){ refreshApi(function(){ if (state.view === "list") buildItems(); }, { timeoutMs: 90000 }); }, 4000);
+if (state.view === "list") buildFulfillItems();
+setTimeout(function(){ refreshApi(function(){ if (state.view === "list") buildAllLists(); }, { timeoutMs: 90000 }); }, 4000);
 }
 });
 });
@@ -1441,6 +1680,8 @@ $("tabBtnOrder").textContent = t().tab_order;
 $("tabBtnFulfill").textContent = t().tab_fulfill;
 $("tabBtnHistory").textContent = t().tab_history;
 $("fulfillAddItemBtn").textContent = t().fulfillAddItem;
+$("fulfillItemsTitle").textContent = t().fulfillItemsTitle;
+buildCatChips();
 switchSiteTab(state.tab || "order");
 buildItems();
 } else {
@@ -1463,12 +1704,12 @@ $("memo").value = memo;
    （キャッシュが古いままだと、削除した写真が再読み込み後も残って見える） */
 function initialListLoad(){
 refreshApi(function(res){
-buildChoosePhotos(); if (state.view === "list") buildItems();
+buildChoosePhotos(); if (state.view === "list") buildAllLists();
 if (!res || !res.ok){
 setTimeout(function(){
 refreshApi(function(res2){
 if (!res2 || !res2.ok){ state.apiLoadFailed = true; }
-buildChoosePhotos(); if (state.view === "list") buildItems();
+buildChoosePhotos(); if (state.view === "list") buildAllLists();
 }, { timeoutMs: 90000 });
 }, 5000);
 }
