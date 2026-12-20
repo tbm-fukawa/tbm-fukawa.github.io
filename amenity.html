@@ -180,6 +180,13 @@ border:1.5px solid var(--line); border-radius:14px; background:var(--bg);
 color:var(--ink); font:inherit; font-size:16px; line-height:1.55;
 }
 .sheet .mail-note{color:var(--sub); font-size:13.5px; line-height:1.65; margin:14px 0 0;}
+/* ---------- order photo (confirm sheet, optional) ---------- */
+.order-photo{margin-top:20px;}
+.order-photo .photo-label{font-size:14px; font-weight:700;}
+.order-photo .photo-preview{width:96px; height:96px; border-radius:14px; overflow:hidden; background:var(--chip); margin-top:8px;}
+.order-photo .photo-preview[hidden]{display:none;}
+.order-photo .photo-preview img{width:100%; height:100%; object-fit:cover; display:block;}
+.order-photo .photo-btns{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
 .sheet .actions{margin-top:22px; display:flex; flex-direction:column; gap:10px;}
 .primary{
 min-height:56px; border-radius:999px; background:var(--btn); color:var(--btn-ink);
@@ -372,6 +379,15 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <p class="question" id="sheetQuestion"></p>
 <label for="memo" id="memoLabel"></label>
 <textarea id="memo"></textarea>
+<div class="order-photo" id="orderPhotoBlock">
+<div class="photo-label" id="orderPhotoLabel"></div>
+<div class="photo-preview" id="orderPhotoPreview" hidden><img id="orderPhotoImg" alt=""></div>
+<div class="photo-btns">
+<button type="button" class="mini-btn" id="orderPhotoBtn"></button>
+<button type="button" class="mini-btn" id="orderPhotoRemoveBtn" hidden></button>
+</div>
+<input type="file" id="orderPhotoFile" accept="image/*" hidden>
+</div>
 <p class="mail-note" id="mailNote"></p>
 <div class="actions">
 <button class="primary" id="mailBtn"></button>
@@ -671,7 +687,7 @@ back:"กลับไปรายการ", again:"เปิดอีเมล�
 }
 };
 
-var state = { lang:"ja", site:null, item:null, lastMailto:""};
+var state = { lang:"ja", site:null, item:null, lastMailto:"", orderPhoto:null };
 
 "use strict";
 /* 注文データの保存先（Google Apps Script ウェブアプリ） */
@@ -768,7 +784,8 @@ photoFailVerify:"写真の確認で失敗しました",
 confirmDelPhotoTitle:"写真を削除しますか？",
 sitePhotoTitle:"拠点の写真",
 sitePhotoEditTitle:"拠点の写真",
-photoSet:"写真を設定済み"
+photoSet:"写真を設定済み",
+orderPhotoLabel:"写真（任意）"
 };
 Object.keys(EXTRA_JA).forEach(function(k){ T.ja[k] = EXTRA_JA[k]; });
 /* 従業員向け画面の文言（拠点選択・品目一覧・注文確認・完了画面・最近の注文）。
@@ -1249,6 +1266,17 @@ box.innerHTML = "";
 reqs.forEach(function(r){
 var row = document.createElement("div");
 row.className = "req";
+if (r.photoKey){
+var th = document.createElement("img");
+th.className = "admin-thumb";
+th.src = driveThumbUrl(r.photoKey, 200);
+th.loading = "lazy";
+th.alt = "";
+th.style.cursor = "pointer";
+th.onerror = function(){ th.style.display = "none"; };
+th.addEventListener("click", function(){ openLightbox({ photoKey:r.photoKey, name:r.itemName }); });
+row.appendChild(th);
+}
 var info = document.createElement("div");
 info.className = "meta";
 var name = document.createElement("div");
@@ -1269,6 +1297,9 @@ box.appendChild(row);
 /* ---------- confirm sheet + send to API ---------- */
 function openConfirm(item){
 state.item = item;
+resetOrderPhoto();
+$("orderPhotoLabel").textContent = t().orderPhotoLabel;
+$("orderPhotoRemoveBtn").textContent = t().photoDelete;
 $("sheetConfirm").hidden = false;
 $("sheetDone").hidden = true;
 var sheetUrl = photoUrlFor(item);
@@ -1294,20 +1325,82 @@ $("mailBtn").textContent = t().sendBtn;
 $("cancelBtn").textContent = t().cancel;
 $("scrim").hidden = false;
 }
-function closeSheet(){ $("scrim").hidden = true;}
+function closeSheet(){ $("scrim").hidden = true; resetOrderPhoto(); }
 $("cancelBtn").addEventListener("click", closeSheet);
 $("scrim").addEventListener("click", function(e){ if (e.target === $("scrim")) closeSheet();});
 $("sheetPhotoBtn").addEventListener("click", function(){ if (state.item) openLightbox(state.item);});
 
+/* ---------- order photo (confirm sheet, optional) ---------- */
+/* 確認画面を開くたびにリセットし、閉じたら破棄する。写真は任意。
+   選択時はプレビューだけ作り、縮小・アップロードは送信時に行う。 */
+function resetOrderPhoto(){
+state.orderPhoto = null;
+var f = $("orderPhotoFile");
+if (f) f.value = "";
+var pv = $("orderPhotoPreview");
+if (pv) pv.hidden = true;
+var im = $("orderPhotoImg");
+if (im) im.removeAttribute("src");
+var rm = $("orderPhotoRemoveBtn");
+if (rm){ rm.hidden = true; rm.disabled = false; }
+var pb = $("orderPhotoBtn");
+if (pb){ pb.disabled = false; pb.textContent = t().photoAdd; }
+}
+function showOrderPhotoPreview(){
+var op = state.orderPhoto;
+if (!op){ resetOrderPhoto(); return; }
+var im = $("orderPhotoImg");
+if (im){ im.src = op.dataUrl; im.alt = ""; }
+var pv = $("orderPhotoPreview");
+if (pv) pv.hidden = false;
+var rm = $("orderPhotoRemoveBtn");
+if (rm) rm.hidden = false;
+var pb = $("orderPhotoBtn");
+if (pb) pb.textContent = t().photoChange;
+}
+$("orderPhotoBtn").addEventListener("click", function(){ $("orderPhotoFile").click(); });
+$("orderPhotoRemoveBtn").addEventListener("click", function(){ resetOrderPhoto(); });
+$("orderPhotoFile").addEventListener("change", function(){
+var f = $("orderPhotoFile").files && $("orderPhotoFile").files[0];
+$("orderPhotoFile").value = "";
+if (!f) return;
+var rd = new FileReader();
+rd.onload = function(){
+state.orderPhoto = { file:f, dataUrl:rd.result };
+showOrderPhotoPreview();
+};
+rd.onerror = function(){ /* プレビューが作れなければ写真なしのまま */ };
+rd.readAsDataURL(f);
+});
+
 $("mailBtn").addEventListener("click", function(){
 var btn = $("mailBtn");
 btn.disabled = true;
+$("orderPhotoBtn").disabled = true;
+$("orderPhotoRemoveBtn").disabled = true;
 btn.textContent = t().sending;
+$("mailNote").style.color = "";
+$("mailNote").textContent = t().sendNote;
 var item = state.item;
 var memo = $("memo").value.trim();
-apiCall({ action:"createRequest", site: state.site, itemKey: item.key, itemName: item.name, memo: memo }, function(res){
+var op = state.orderPhoto;
+function failNote(msg){
 btn.disabled = false;
+$("orderPhotoBtn").disabled = false;
+$("orderPhotoRemoveBtn").disabled = false;
+btn.textContent = t().sendBtn;
+$("mailNote").textContent = msg;
+$("mailNote").style.color = "#c0392b";
+}
+function sendRequest(photoKey){
+var params = { action:"createRequest", site: state.site, itemKey: item.key, itemName: item.name, memo: memo };
+if (photoKey) params.photoKey = photoKey;
+apiCall(params, function(res){
+btn.disabled = false;
+$("orderPhotoBtn").disabled = false;
+$("orderPhotoRemoveBtn").disabled = false;
 if (res && res.ok){
+resetOrderPhoto();
 $("sheetConfirm").hidden = true;
 $("sheetDone").hidden = false;
 $("doneTitle").textContent = t().doneTitle;
@@ -1321,6 +1414,24 @@ $("mailNote").textContent = t().sendErr;
 $("mailNote").style.color = "#c0392b";
 }
 });
+}
+if (!op){ sendRequest(""); return; }
+/* 写真あり：縮小してから注文用アップロードで fileId を得て、photoKey 付きで注文する。
+   写真のアップロードに失敗したら注文は作らない（確認画面は開いたまま）。 */
+$("mailNote").textContent = t().photoUploading;
+shrinkImageFile(op.file, function(res){
+if (!res){ failNote(t().photoFailed); return; }
+var b64 = (res.dataUrl.split(",")[1] || "");
+if (!b64 || b64.length > 280000){ failNote(t().photoFailed); return; }
+uploadOrderPhotoWithRetry(b64, function(out){
+if (!out || !out.ok){ failNote(photoFailText(out)); return; }
+sendRequest(out.fileId);
+}, function(stage, done, total){
+if (stage === "chunk"){
+$("mailNote").textContent = (typeof done === "number" && typeof total === "number") ? t().photoSendingCount + " " + done + "/" + total : t().photoSending;
+} else if (stage === "finish"){ $("mailNote").textContent = t().photoSaving; }
+});
+});
 });
 $("backBtn").addEventListener("click", closeSheet);
 
@@ -1331,7 +1442,7 @@ if (!u) return;
 $("lightboxImg").src = u;
 $("lightboxImg").alt = itemName(item);
 $("lightboxImg").onerror = function(){ $("lightbox").hidden = true; };
-$("lightboxCap").textContent = itemName(item) + "　" + stdText(item);
+$("lightboxCap").textContent = item.std != null ? itemName(item) + "　" + stdText(item) : itemName(item);
 $("lightboxClose").textContent = t().close;
 $("lightbox").hidden = false;
 }
@@ -1452,6 +1563,17 @@ if (chk.checked) state.selected[r.id] = true; else delete state.selected[r.id];
 updateBulkBar();
 });
 row.appendChild(chk);
+if (r.photoKey){
+var rth = document.createElement("img");
+rth.className = "admin-thumb";
+rth.src = driveThumbUrl(r.photoKey, 200);
+rth.loading = "lazy";
+rth.alt = "";
+rth.style.cursor = "pointer";
+rth.onerror = function(){ rth.style.display = "none"; };
+rth.addEventListener("click", function(){ openLightbox({ photoKey:r.photoKey, name:r.itemName }); });
+row.appendChild(rth);
+}
 var info = document.createElement("div");
 info.className = "meta";
 var title = document.createElement("div");
@@ -1805,6 +1927,68 @@ if (onStage) onStage("chunk", 0, total);
 var n = Math.min(CONC, total);
 for (var w = 0; w < n; w++) startNext();
 }
+/* ---------- order photo upload (chunked JSONP) ---------- */
+/* 注文時の写真添付用。品目写真用の uploadPhotoInChunks と同じ流儀
+   （6000文字チャンクを4並列、1件失敗したらその件だけ1回送り直す、
+   チャンク30秒・finish 60秒、進捗 onStage("chunk", done, total) / ("finish")、
+   失敗は {ok:false, stage:"chunk"|"finish", error}）だが、finish は
+   注文用 finishOrderPhotoUpload（uploadId / mime のみ）を呼ぶ。
+   品目キー・meta は送らないので、シートには何も書かれず fileId だけ返る。 */
+function uploadOrderPhotoInChunks(uploadId, b64, cb, onStage){
+var CHUNK = 6000;
+var total = Math.ceil(b64.length / CHUNK);
+var CONC = 4;
+var nextIdx = 0, done = 0, failed = false;
+var retried = {};
+function startNext(){
+if (failed) return;
+if (nextIdx >= total) return;
+sendOne(nextIdx++);
+}
+function sendOne(idx){
+if (failed) return;
+var chunk = b64.slice(idx * CHUNK, (idx + 1) * CHUNK);
+apiCall({ action:"uploadOrderPhotoChunk", uploadId:uploadId, index:idx, chunk:chunk }, function(res){
+if (failed) return;
+if (!res || !res.ok){
+/* 1回だけ送り直す（たまに失敗する呼び出しがあるため） */
+if (!retried[idx]){ retried[idx] = true; sendOne(idx); return; }
+failed = true;
+cb({ ok:false, stage:"chunk", error:(res && res.error) || "chunk" });
+return;
+}
+done++;
+if (onStage) onStage("chunk", done, total);
+if (done >= total){ finishStep(); return; }
+startNext();
+}, 30000);
+}
+function finishStep(){
+if (onStage) onStage("finish");
+apiCall({ action:"finishOrderPhotoUpload", uploadId:uploadId, mime:"image/jpeg" }, function(res){
+if (!res || !res.ok){ cb({ ok:false, stage:"finish", error:(res && res.error) || "finish" }); return; }
+cb(res);
+}, 60000);
+}
+if (onStage) onStage("chunk", 0, total);
+var n = Math.min(CONC, total);
+for (var w = 0; w < n; w++) startNext();
+}
+/* 品目写真の uploadPhotoWithRetry と同じく、失敗したら新しい uploadId で
+   1回だけ全体をやり直す（2回目も失敗したら stage 付きで返す）。 */
+function uploadOrderPhotoWithRetry(b64, cb, onStage){
+var attempt = 0;
+var lastFail = { ok:false, stage:"chunk" };
+function tryOnce(){
+attempt++;
+var uploadId = makePhotoUploadId();
+uploadOrderPhotoInChunks(uploadId, b64, function(res){
+if (!res || !res.ok){ lastFail = { ok:false, stage:(res && res.stage) || "chunk", error:res && res.error }; if (attempt < 2){ tryOnce(); } else { cb(lastFail); } return; }
+cb({ ok:true, fileId:res.fileId });
+}, onStage);
+}
+tryOnce();
+}
 function savedPhotoKeyFor(key){
 var sm = key.match(/^site-(noie|folq)$/);
 if (sm){ return (state.api.sitePhotos && state.api.sitePhotos[sm[1]]) || ""; }
@@ -1954,6 +2138,12 @@ prev.textContent = t().photoNone;
 }
 }
 showPreview(photo.photoKey ? photoUrlFor({ photoKey: photo.photoKey }) : "");
+/* 注文の写真は表示のみ（変更・削除なし）。ボタン類を作らずにここで返す。 */
+if (photo.readOnly){
+wrap.appendChild(prev);
+box.appendChild(wrap);
+return;
+}
 var btns = document.createElement("div");
 btns.className = "photo-btns";
 var pickBtn = document.createElement("button");
@@ -2172,7 +2362,7 @@ mutateListCache(function(d){
 }
 refreshSoon();
 });
-});
+}, null, { key:"", photoKey:r.photoKey || "", name:r.itemName, readOnly:true });
 }
 function openEditItem(a){
 openEditDialog(t().editItemTitle, [
@@ -2390,8 +2580,10 @@ $("headSite").hidden = true;
 /* keep an open confirm sheet in the new language */
 if (!$("scrim").hidden && state.item &&!$("sheetConfirm").hidden){
 var memo = $("memo").value;
+var op = state.orderPhoto;
 openConfirm(state.item);
 $("memo").value = memo;
+if (op){ state.orderPhoto = op; showOrderPhotoPreview(); }
 }
 }
 
