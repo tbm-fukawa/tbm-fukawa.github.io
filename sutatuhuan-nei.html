@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>スタッフ案内</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700;900&family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Sans+Thai:wght@400;500;700;900&family=Noto+Sans+Devanagari:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f4f6f5;
+        --surface: #ffffff;
+        --surface-2: #eef3f1;
+        --ink: #17211d;
+        --muted: #5c6b64;
+        --line: #dce5e0;
+        --accent: #0b7a55;
+        --accent-ink: #ffffff;
+        --accent-soft: #e2f2ea;
+        --warn: #b45309;
+        --warn-soft: #fdf0dd;
+        --soon: #66736c;
+        --soon-soft: #edf0ee;
+        --shadow: 0 1px 2px rgba(23, 33, 29, .05), 0 8px 24px rgba(23, 33, 29, .06);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101613;
+          --surface: #1a211d;
+          --surface-2: #222b26;
+          --ink: #eef3f0;
+          --muted: #a7b5ad;
+          --line: #2e3a34;
+          --accent: #2fbf8f;
+          --accent-ink: #0a1f16;
+          --accent-soft: #173529;
+          --warn: #f2b26b;
+          --warn-soft: #3a2a16;
+          --soon: #a7b5ad;
+          --soon-soft: #242d28;
+          --shadow: none;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Noto Sans", "Noto Sans JP", "Noto Sans SC", "Noto Sans Thai",
+          "Noto Sans Devanagari", "Hiragino Kaku Gothic ProN", "Hiragino Sans", sans-serif;
+        line-height: 1.6;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 20px 16px 40px;
+      }
+
+      /* ヘッダー：タイトル＋右上に言語ボタン */
+      .head {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+      }
+      .head .titles { flex: 1; min-width: 0; }
+      .site {
+        margin: 0 0 2px;
+        font-size: 12.5px;
+        font-weight: 700;
+        letter-spacing: .14em;
+        color: var(--accent);
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(24px, 6.5vw, 32px);
+        font-weight: 900;
+        line-height: 1.25;
+      }
+      .updated {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .lang-wrap { position: relative; flex: none; }
+      .lang-btn {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 44px;
+        padding: 8px 12px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        box-shadow: var(--shadow);
+        color: var(--ink);
+        font: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .lang-btn:active { background: var(--surface-2); }
+      .lang-btn .chev { color: var(--muted); transition: transform .15s ease; }
+      .lang-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
+      @media (prefers-reduced-motion: reduce) { .lang-btn .chev { transition: none; } }
+      .lang-menu {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        z-index: 20;
+        min-width: 190px;
+        margin: 0;
+        padding: 6px;
+        list-style: none;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        box-shadow: 0 12px 32px rgba(23, 33, 29, .16);
+      }
+      .lang-menu[hidden] { display: none; }
+      .lang-menu button {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 46px;
+        padding: 8px 12px;
+        background: none;
+        border: 0;
+        border-radius: 10px;
+        color: var(--ink);
+        font: inherit;
+        font-size: 15.5px;
+        font-weight: 500;
+        text-align: left;
+        cursor: pointer;
+      }
+      .lang-menu button:active { background: var(--surface-2); }
+      @media (hover: hover) { .lang-menu button:hover { background: var(--surface-2); } }
+      .lang-menu button .check { flex: none; width: 18px; color: var(--accent); visibility: hidden; }
+      .lang-menu button[aria-checked="true"] { font-weight: 900; color: var(--accent); }
+      .lang-menu button[aria-checked="true"] .check { visibility: visible; }
+
+      /* 横タブ */
+      .tabs {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        gap: 4px;
+        margin: 18px -16px 0;
+        padding: 8px 16px;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+      }
+      .tab {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        min-height: 58px;
+        padding: 8px 2px;
+        background: none;
+        border: 0;
+        border-radius: 14px;
+        color: var(--muted);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.3;
+        text-align: center;
+        cursor: pointer;
+        position: relative;
+      }
+      .tab .label { overflow-wrap: anywhere; }
+      .tab .dot {
+        position: absolute;
+        top: 7px;
+        right: calc(50% - 20px);
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--warn);
+      }
+      .tab[aria-selected="true"] {
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-weight: 900;
+      }
+      .tab:active { background: var(--surface-2); }
+      .tab[aria-selected="true"]:active { background: var(--accent-soft); }
+
+      /* パネル */
+      .panel { padding-top: 18px; }
+      .panel[hidden] { display: none; }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        padding: 20px;
+      }
+      .card-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
+      }
+      .card-head .icon { color: var(--warn); flex: none; }
+      .card h2 { margin: 0; font-size: 18px; font-weight: 900; line-height: 1.4; }
+      .card p { margin: 0; color: var(--muted); font-size: 15px; }
+      .alert {
+        margin-top: 12px;
+        background: var(--warn-soft);
+        border-radius: 12px;
+        padding: 14px 16px;
+      }
+      .alert h3 {
+        margin: 0 0 8px;
+        font-size: 15.5px;
+        font-weight: 900;
+        color: var(--warn);
+      }
+      .alert ul {
+        margin: 0;
+        padding-left: 1.3em;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .alert li { margin: 4px 0; }
+      .alert .check {
+        margin: 10px 0 0;
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      .soon-card { text-align: center; padding: 30px 20px; }
+      .soon-card .big-icon {
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 12px;
+        border-radius: 18px;
+        display: grid;
+        place-items: center;
+        background: var(--soon-soft);
+        color: var(--soon);
+      }
+      .soon-card h2 { margin: 0 0 8px; }
+      .chip {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1;
+        padding: 6px 11px;
+        border-radius: 999px;
+        background: var(--soon-soft);
+        color: var(--soon);
+        white-space: nowrap;
+      }
+      .soon-card p { margin-top: 12px; }
+
+      .order-card { text-align: center; padding: 30px 20px; }
+      .order-card .big-icon {
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 12px;
+        border-radius: 18px;
+        display: grid;
+        place-items: center;
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+      .order-card h2 { margin: 0 0 6px; }
+      .order-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 56px;
+        margin-top: 18px;
+        padding: 14px 20px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-radius: 16px;
+        font-size: 17px;
+        font-weight: 900;
+        text-decoration: none;
+      }
+      .order-btn:active { opacity: .85; }
+      .icon svg, .big-icon svg, .tab svg, .lang-btn svg { display: block; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="head">
+        <div class="titles">
+          <p class="site" data-i18n="site">ノイエ・フォルク</p>
+          <h1 data-i18n="title">スタッフ案内</h1>
+          <p class="updated"><span data-i18n="updated">更新日</span>：2026/12/28</p>
+        </div>
+        <div class="lang-wrap">
+          <button class="lang-btn" id="lang-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="言語 / Language">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+            <span id="lang-current">日本語</span>
+            <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <ul class="lang-menu" id="lang-menu" role="menu" hidden>
+            <li><button type="button" role="menuitemradio" aria-checked="true" data-lang="ja"><span class="check" aria-hidden="true">✓</span>日本語</button></li>
+            <li><button type="button" role="menuitemradio" aria-checked="false" data-lang="en"><span class="check" aria-hidden="true">✓</span>English</button></li>
+            <li><button type="button" role="menuitemradio" aria-checked="false" data-lang="th"><span class="check" aria-hidden="true">✓</span>ไทย</button></li>
+            <li><button type="button" role="menuitemradio" aria-checked="false" data-lang="vi"><span class="check" aria-hidden="true">✓</span>Tiếng Việt</button></li>
+            <li><button type="button" role="menuitemradio" aria-checked="false" data-lang="ne"><span class="check" aria-hidden="true">✓</span>नेपाली</button></li>
+            <li><button type="button" role="menuitemradio" aria-checked="false" data-lang="zh"><span class="check" aria-hidden="true">✓</span>中文</button></li>
+            <li><button type="button" role="menuitemradio" aria-checked="false" data-lang="fil"><span class="check" aria-hidden="true">✓</span>Filipino</button></li>
+          </ul>
+        </div>
+      </header>
+
+      <div class="tabs" role="tablist" aria-label="スタッフ案内">
+        <button class="tab" type="button" role="tab" id="tab-notices" aria-controls="panel-notices" aria-selected="true" data-tab="notices">
+          <span class="dot" aria-hidden="true"></span>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+          <span class="label" data-i18n="tabNotices">お知らせ</span>
+        </button>
+        <button class="tab" type="button" role="tab" id="tab-shift" aria-controls="panel-shift" aria-selected="false" data-tab="shift">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <span class="label" data-i18n="tabShift">シフト</span>
+        </button>
+        <button class="tab" type="button" role="tab" id="tab-amenity" aria-controls="panel-amenity" aria-selected="false" data-tab="amenity">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span class="label" data-i18n="tabAmenity">アメニティ</span>
+        </button>
+        <button class="tab" type="button" role="tab" id="tab-manual" aria-controls="panel-manual" aria-selected="false" data-tab="manual">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span class="label" data-i18n="tabManual">マニュアル</span>
+        </button>
+      </div>
+
+      <section class="panel" id="panel-notices" role="tabpanel" aria-labelledby="tab-notices">
+        <div class="card">
+          <div class="card-head">
+            <span class="icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+            </span>
+            <h2 data-i18n="noticeTitle">最新の注意事項</h2>
+          </div>
+          <p data-i18n="noticeIntro">みなさんへのお知らせ・注意事項をここに掲載します。</p>
+          <div class="alert">
+            <h3 data-i18n="alertTitle">先日あった清掃不備について</h3>
+            <ul>
+              <li data-i18n="alert1">アメニティのセット数間違え</li>
+              <li data-i18n="alert2">シャワーブースにゴミが落ちていた</li>
+            </ul>
+            <p class="check" data-i18n="alertCheck">清掃の最後に、アメニティのセット数が合っているか、シャワーブース内にゴミが残っていないか、もう一度確認をお願いします。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-shift" role="tabpanel" aria-labelledby="tab-shift" hidden>
+        <div class="card soon-card">
+          <span class="big-icon" aria-hidden="true">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          </span>
+          <h2 data-i18n="shiftTitle">最新シフト</h2>
+          <span class="chip" data-i18n="soon">準備中</span>
+          <p data-i18n="shiftDesc">最新のシフト表（PDF）をここに掲載します。最新版のみ掲載します。</p>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-amenity" role="tabpanel" aria-labelledby="tab-amenity" hidden>
+        <div class="card order-card">
+          <span class="big-icon" aria-hidden="true">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          </span>
+          <h2 data-i18n="amenityTitle">アメニティ注文</h2>
+          <p data-i18n="amenityDesc">ノイエ／フォルクのアメニティ注文ページを開きます。</p>
+          <a class="order-btn" href="https://tbm-fukawa.github.io/amenity.html">
+            <span data-i18n="amenityBtn">注文ページを開く</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </a>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-manual" role="tabpanel" aria-labelledby="tab-manual" hidden>
+        <div class="card soon-card">
+          <span class="big-icon" aria-hidden="true">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          </span>
+          <h2 data-i18n="manualTitle">マニュアル・作業手順表</h2>
+          <span class="chip" data-i18n="soon">準備中</span>
+          <p data-i18n="manualDesc">業務マニュアル・作業手順表をここから見られるようにします。</p>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      var I18N = {
+        ja: {
+          site: "ノイエ・フォルク", title: "スタッフ案内", updated: "更新日",
+          tabNotices: "お知らせ", tabShift: "シフト", tabAmenity: "アメニティ", tabManual: "マニュアル",
+          noticeTitle: "最新の注意事項",
+          noticeIntro: "みなさんへのお知らせ・注意事項をここに掲載します。",
+          alertTitle: "先日あった清掃不備について",
+          alert1: "アメニティのセット数間違え",
+          alert2: "シャワーブースにゴミが落ちていた",
+          alertCheck: "清掃の最後に、アメニティのセット数が合っているか、シャワーブース内にゴミが残っていないか、もう一度確認をお願いします。",
+          shiftTitle: "最新シフト", soon: "準備中",
+          shiftDesc: "最新のシフト表（PDF）をここに掲載します。最新版のみ掲載します。",
+          amenityTitle: "アメニティ注文",
+          amenityDesc: "ノイエ／フォルクのアメニティ注文ページを開きます。",
+          amenityBtn: "注文ページを開く",
+          manualTitle: "マニュアル・作業手順表",
+          manualDesc: "業務マニュアル・作業手順表をここから見られるようにします。"
+        },
+        en: {
+          site: "NOIE / FOLQ", title: "Staff Guide", updated: "Updated",
+          tabNotices: "Notices", tabShift: "Shift", tabAmenity: "Amenities", tabManual: "Manual",
+          noticeTitle: "Latest notices",
+          noticeIntro: "Notices and important information for everyone are posted here.",
+          alertTitle: "About recent cleaning issues",
+          alert1: "Wrong number of amenities set out",
+          alert2: "Trash left in the shower booth",
+          alertCheck: "At the end of cleaning, please check once more that the number of amenities is correct and that no trash is left in the shower booth.",
+          shiftTitle: "Latest shift", soon: "Coming soon",
+          shiftDesc: "The latest shift sheet (PDF) will be posted here. Only the latest version is posted.",
+          amenityTitle: "Amenity orders",
+          amenityDesc: "Open the amenity order page for NOIE / FOLQ.",
+          amenityBtn: "Open order page",
+          manualTitle: "Manual & work procedures",
+          manualDesc: "Work manuals and procedure sheets will be available here."
+        },
+        th: {
+          site: "NOIE / FOLQ", title: "คู่มือพนักงาน", updated: "อัปเดตเมื่อ",
+          tabNotices: "ประกาศ", tabShift: "ตารางกะ", tabAmenity: "ของใช้", tabManual: "คู่มือ",
+          noticeTitle: "ประกาศล่าสุด",
+          noticeIntro: "ประกาศและข้อควรระวังสำหรับทุกคนจะโพสต์ไว้ที่นี่",
+          alertTitle: "เรื่องการทำความสะอาดที่ไม่เรียบร้อยเมื่อวันก่อน",
+          alert1: "จัดของใช้ผิดจำนวน",
+          alert2: "มีขยะตกอยู่ในห้องอาบน้ำ",
+          alertCheck: "เมื่อทำความสะอาดเสร็จ กรุณาตรวจอีกครั้งว่าจำนวนของใช้ถูกต้อง และไม่มีขยะเหลืออยู่ในห้องอาบน้ำ",
+          shiftTitle: "ตารางกะล่าสุด", soon: "เร็ว ๆ นี้",
+          shiftDesc: "ตารางกะล่าสุด (PDF) จะโพสต์ไว้ที่นี่ จะโพสต์เฉพาะฉบับล่าสุดเท่านั้น",
+          amenityTitle: "สั่งของใช้",
+          amenityDesc: "เปิดหน้าสั่งของใช้ของ NOIE / FOLQ",
+          amenityBtn: "เปิดหน้าสั่งของ",
+          manualTitle: "คู่มือและขั้นตอนการทำงาน",
+          manualDesc: "คู่มือการทำงานและเอกสารขั้นตอนจะดูได้จากที่นี่"
+        },
+        vi: {
+          site: "NOIE / FOLQ", title: "Hướng dẫn nhân viên", updated: "Cập nhật",
+          tabNotices: "Thông báo", tabShift: "Lịch làm", tabAmenity: "Đồ dùng", tabManual: "Sổ tay",
+          noticeTitle: "Thông báo mới nhất",
+          noticeIntro: "Thông báo và lưu ý dành cho mọi người sẽ được đăng tại đây.",
+          alertTitle: "Về việc vệ sinh chưa đạt gần đây",
+          alert1: "Đặt sai số lượng đồ dùng",
+          alert2: "Có rác rơi trong buồng tắm",
+          alertCheck: "Khi vệ sinh xong, vui lòng kiểm tra lại số lượng đồ dùng đã đúng chưa và không còn rác trong buồng tắm.",
+          shiftTitle: "Lịch làm mới nhất", soon: "Sắp có",
+          shiftDesc: "Lịch làm mới nhất (PDF) sẽ được đăng tại đây. Chỉ đăng bản mới nhất.",
+          amenityTitle: "Đặt đồ dùng",
+          amenityDesc: "Mở trang đặt đồ dùng của NOIE / FOLQ.",
+          amenityBtn: "Mở trang đặt hàng",
+          manualTitle: "Sổ tay & quy trình làm việc",
+          manualDesc: "Sổ tay công việc và bảng quy trình sẽ xem được tại đây."
+        },
+        ne: {
+          site: "NOIE / FOLQ", title: "कर्मचारी गाइड", updated: "अद्यावधिक",
+          tabNotices: "सूचना", tabShift: "सिफ्ट", tabAmenity: "सामग्री", tabManual: "म्यानुअल",
+          noticeTitle: "पछिल्लो सूचना",
+          noticeIntro: "सबैका लागि सूचना र ध्यान दिनुपर्ने कुराहरू यहाँ राखिन्छ।",
+          alertTitle: "हालैको सरसफाइमा भएको कमीबारे",
+          alert1: "सामग्रीको संख्या गलत राखिएको",
+          alert2: "शावर बुथमा फोहोर खसेको थियो",
+          alertCheck: "सरसफाइ सकिएपछि, सामग्रीको संख्या मिलेको छ र शावर बुथमा फोहोर बाँकी छैन भनेर फेरि एकपटक जाँच गर्नुहोस्।",
+          shiftTitle: "पछिल्लो सिफ्ट", soon: "चाँडै आउँदैछ",
+          shiftDesc: "पछिल्लो सिफ्ट तालिका (PDF) यहाँ राखिनेछ। पछिल्लो संस्करण मात्र राखिन्छ।",
+          amenityTitle: "सामग्री अर्डर",
+          amenityDesc: "NOIE / FOLQ को सामग्री अर्डर पेज खोल्नुहोस्।",
+          amenityBtn: "अर्डर पेज खोल्नुहोस्",
+          manualTitle: "म्यानुअल र कार्यविधि",
+          manualDesc: "कार्य म्यानुअल र कार्यविधि तालिका यहाँ हेर्न सकिनेछ।"
+        },
+        zh: {
+          site: "NOIE / FOLQ", title: "员工指南", updated: "更新日期",
+          tabNotices: "通知", tabShift: "班表", tabAmenity: "备品", tabManual: "手册",
+          noticeTitle: "最新通知",
+          noticeIntro: "给大家的通知和注意事项会发布在这里。",
+          alertTitle: "关于近日的清洁问题",
+          alert1: "备品摆放数量错误",
+          alert2: "淋浴间内留有垃圾",
+          alertCheck: "清洁结束时，请再次确认备品数量是否正确，淋浴间内是否留有垃圾。",
+          shiftTitle: "最新班表", soon: "准备中",
+          shiftDesc: "最新班表（PDF）将发布在这里。只发布最新版。",
+          amenityTitle: "备品订购",
+          amenityDesc: "打开 NOIE / FOLQ 的备品订购页面。",
+          amenityBtn: "打开订购页面",
+          manualTitle: "手册与作业流程",
+          manualDesc: "工作手册和作业流程表将在这里查看。"
+        },
+        fil: {
+          site: "NOIE / FOLQ", title: "Gabay ng Staff", updated: "Na-update",
+          tabNotices: "Anunsyo", tabShift: "Shift", tabAmenity: "Amenities", tabManual: "Manwal",
+          noticeTitle: "Pinakabagong paalala",
+          noticeIntro: "Dito ilalagay ang mga anunsyo at paalala para sa lahat.",
+          alertTitle: "Tungkol sa kamakailang pagkukulang sa paglilinis",
+          alert1: "Mali ang bilang ng amenities na inilagay",
+          alert2: "May basurang naiwan sa shower booth",
+          alertCheck: "Pagkatapos maglinis, pakisuri muli kung tama ang bilang ng amenities at walang basurang naiwan sa shower booth.",
+          shiftTitle: "Pinakabagong shift", soon: "Malapit na",
+          shiftDesc: "Dito ilalagay ang pinakabagong shift schedule (PDF). Pinakabagong bersyon lang ang ilalagay.",
+          amenityTitle: "Pag-order ng amenities",
+          amenityDesc: "Buksan ang amenity order page ng NOIE / FOLQ.",
+          amenityBtn: "Buksan ang order page",
+          manualTitle: "Manwal at proseso ng trabaho",
+          manualDesc: "Dito makikita ang mga manwal at procedure sheet."
+        }
+      };
+      var LANG_NAMES = {
+        ja: "日本語", en: "English", th: "ไทย", vi: "Tiếng Việt",
+        ne: "नेपाली", zh: "中文", fil: "Filipino"
+      };
+
+      function setLang(code) {
+        if (!I18N[code]) code = "ja";
+        var dict = I18N[code];
+        document.documentElement.lang = code === "fil" ? "fil" : code;
+        document.title = dict.title;
+        var nodes = document.querySelectorAll("[data-i18n]");
+        for (var i = 0; i < nodes.length; i++) {
+          var key = nodes[i].getAttribute("data-i18n");
+          if (dict[key]) nodes[i].textContent = dict[key];
+        }
+        document.getElementById("lang-current").textContent = LANG_NAMES[code];
+        var opts = document.querySelectorAll("#lang-menu button[data-lang]");
+        for (var j = 0; j < opts.length; j++) {
+          opts[j].setAttribute("aria-checked", opts[j].getAttribute("data-lang") === code ? "true" : "false");
+        }
+      }
+
+      var langBtn = document.getElementById("lang-btn");
+      var langMenu = document.getElementById("lang-menu");
+      function closeLang() {
+        langMenu.hidden = true;
+        langBtn.setAttribute("aria-expanded", "false");
+      }
+      langBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var open = langMenu.hidden;
+        langMenu.hidden = !open;
+        langBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      document.addEventListener("click", function (e) {
+        if (!langMenu.hidden && !langMenu.contains(e.target)) closeLang();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeLang();
+      });
+      var langOpts = document.querySelectorAll("#lang-menu button[data-lang]");
+      for (var k = 0; k < langOpts.length; k++) {
+        langOpts[k].addEventListener("click", function () {
+          setLang(this.getAttribute("data-lang"));
+          closeLang();
+        });
+      }
+
+      var tabs = document.querySelectorAll(".tab[data-tab]");
+      function selectTab(name, focus) {
+        var found = false;
+        for (var i = 0; i < tabs.length; i++) {
+          var isSel = tabs[i].getAttribute("data-tab") === name;
+          if (isSel) found = true;
+          tabs[i].setAttribute("aria-selected", isSel ? "true" : "false");
+          tabs[i].tabIndex = isSel ? 0 : -1;
+          document.getElementById("panel-" + tabs[i].getAttribute("data-tab")).hidden = !isSel;
+          if (isSel && focus) tabs[i].focus();
+        }
+        if (!found) selectTab("notices", focus);
+      }
+      for (var t = 0; t < tabs.length; t++) {
+        tabs[t].addEventListener("click", function () {
+          var name = this.getAttribute("data-tab");
+          selectTab(name, false);
+          try { history.replaceState(null, "", "#" + name); } catch (err) {}
+        });
+        tabs[t].addEventListener("keydown", function (e) {
+          if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+          var idx = Array.prototype.indexOf.call(tabs, this);
+          var next = e.key === "ArrowRight" ? idx + 1 : idx - 1;
+          if (next < 0) next = tabs.length - 1;
+          if (next >= tabs.length) next = 0;
+          selectTab(tabs[next].getAttribute("data-tab"), true);
+        });
+      }
+
+      // 初期表示：URLの ?lang= → スマホの言語設定 → 日本語
+      var initial = "ja";
+      var m = /[?&]lang=([a-z]+)/.exec(location.search);
+      if (m && I18N[m[1]]) {
+        initial = m[1];
+      } else {
+        var nav = (navigator.language || "ja").toLowerCase();
+        if (nav.indexOf("th") === 0) initial = "th";
+        else if (nav.indexOf("vi") === 0) initial = "vi";
+        else if (nav.indexOf("ne") === 0) initial = "ne";
+        else if (nav.indexOf("zh") === 0) initial = "zh";
+        else if (nav.indexOf("fil") === 0 || nav.indexOf("tl") === 0) initial = "fil";
+        else if (nav.indexOf("en") === 0) initial = "en";
+      }
+      setLang(initial);
+      selectTab((location.hash || "").replace("#", "") || "notices", false);
+    </script>
+  </body>
+</html>
