@@ -95,27 +95,6 @@
     font-size:14px; font-weight:700;
   }
 
-  .search{ position:sticky; top:0; z-index:10; background:var(--bg);
-    padding:14px 0 10px; }
-  .search input{
-    width:100%; min-height:52px; padding:12px 16px; font-size:17px;
-    border:1px solid var(--border); border-radius:14px;
-    background:var(--card); color:var(--text); outline:none;
-  }
-  .search input:focus{ border-color:var(--green);
-    box-shadow:0 0 0 3px rgba(31,92,70,.18); }
-
-  .chips{ display:flex; gap:8px; overflow-x:auto; padding:2px 0 14px;
-    scrollbar-width:none; }
-  .chips::-webkit-scrollbar{ display:none; }
-  .chip{
-    flex:0 0 auto; min-height:48px; padding:10px 18px; font-size:15px;
-    border:1px solid var(--border); border-radius:999px;
-    background:var(--chip); color:var(--text); cursor:pointer;
-  }
-  .chip[aria-pressed="true"]{ background:var(--green); color:#fff;
-    border-color:var(--green); font-weight:600; }
-
   .count{ color:var(--muted); font-size:13px; margin:0 4px 10px; }
 
   /* ---------- 2列タイル ---------- */
@@ -273,17 +252,10 @@
     <p class="lead">作業手順書・マニュアル・案内の最新版だけを載せています。タイルをタップして開きます。PDFがないタイルをタップすると、アップロード画面が開きます。</p>
   </header>
 
-  <div class="search">
-    <input id="q" type="search" inputmode="search" autocomplete="off"
-      placeholder="マニュアル名で検索（例：ベッド）" aria-label="マニュアルを検索">
-  </div>
-
-  <nav class="chips" id="chips" aria-label="カテゴリで絞り込み"></nav>
-
   <p class="count" id="count" aria-live="polite"></p>
   <main class="grid" id="grid"></main>
   <div class="empty" id="empty" hidden>
-    見つかりませんでした。<br>検索の言葉を変えるか、「すべて」を押してください。
+    まだマニュアルがありません。
   </div>
 
   <section class="notice">
@@ -428,14 +400,12 @@ const BUILTIN = [
 ];
 /* ================= 内蔵一覧はここまで ================= */
 
-const state = { site: null, category: "すべて", query: "", items: BUILTIN.slice() };
+const state = { site: null, items: BUILTIN.slice() };
 const chooseEl = document.getElementById("view-choose");
 const mainEl = document.getElementById("view-main");
-const chipsEl = document.getElementById("chips");
 const gridEl = document.getElementById("grid");
 const countEl = document.getElementById("count");
 const emptyEl = document.getElementById("empty");
-const qEl = document.getElementById("q");
 const toastEl = document.getElementById("toast");
 
 function esc(s){
@@ -527,31 +497,8 @@ document.getElementById("switchBtn").addEventListener("click", () => {
 function siteItems(){
   return state.items.filter(m => m.site === state.site || m.site === "both");
 }
-function filtered(){
-  const q = state.query.trim().toLowerCase();
-  return siteItems().filter(m => {
-    if (state.category !== "すべて" && m.category !== state.category) return false;
-    if (!q) return true;
-    const hay = (m.name + " " + m.category + " " + (m.description || "")).toLowerCase();
-    return q.split(/\s+/).every(word => hay.includes(word));
-  });
-}
-function renderChips(){
-  const names = ["すべて", ...CATEGORIES];
-  chipsEl.innerHTML = names.map(name =>
-    `<button type="button" class="chip" data-cat="${esc(name)}"
-       aria-pressed="${state.category === name}">${esc(name)}</button>`
-  ).join("");
-  chipsEl.querySelectorAll(".chip").forEach(btn => {
-    btn.addEventListener("click", () => {
-      state.category = btn.dataset.cat;
-      render();
-    });
-  });
-}
 function render(){
-  renderChips();
-  const items = filtered();
+  const items = siteItems();
   countEl.textContent = items.length + " 件のマニュアル";
   emptyEl.hidden = items.length > 0;
   let html = items.map(m => {
@@ -603,8 +550,6 @@ function render(){
     });
   });
 }
-qEl.addEventListener("input", () => { state.query = qEl.value; render(); });
-
 /* ---------- トースト ---------- */
 let toastTimer = 0;
 function toast(msg){
