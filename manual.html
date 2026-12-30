@@ -705,50 +705,78 @@ formEl.addEventListener("submit", (ev) => {
     (isNew && upBothEl.checked) ? "both" : state.site;
   pendingToken = "up" + Date.now() + "_" + Math.floor(Math.random() * 100000);
   document.getElementById("upToken").value = pendingToken;
-  setStatus("アップロード中です…", "");
+  setStatus("送信中… 0%", "");
   upSubmitEl.disabled = true;
-  // iframe送信ではファイル本体がサーバーに届かないため、fetchで直接POSTする。
-  // 応答は読めない（no-cors）ので、一覧を繰り返し読んで保存を確認する。
-  const fd = new FormData(formEl);
+  // multipart送信ではファイル本体がサーバーに届かないため、PDFをbase64に
+  // して約6000文字ずつJSONPで送り、最後に finishUpload で保存する。
+  // （アメニティ写真のアップロードと同じ方式）
+  const file = upFileEl.files[0];
+  const uploadId = pendingToken;
   const targetItemId = document.getElementById("upItemId").value;
-  const targetName = isNew ? upNewNameEl.value.trim() : "";
-  let pollCount = 0;
-  const checkSaved = () => {
-    pollCount++;
-    loadApi().then(() => {
-      let done = false;
-      if (targetItemId) {
-        const it = state.items.find(x => x.itemId === targetItemId);
-        done = !!(it && it.fileId);
-      } else if (targetName) {
-        done = state.items.some(x => x.name === targetName && x.fileId);
+  const reader = new FileReader();
+  reader.onerror = () => {
+    pendingToken = null;
+    upSubmitEl.disabled = false;
+    setStatus("ファイルを読めませんでした。もう一度お試しください。", "err");
+  };
+  reader.onload = () => {
+    const b64 = String(reader.result).split(",")[1] || "";
+    const chunks = [];
+    for (let i = 0; i < b64.length; i += 6000) chunks.push(b64.slice(i, i + 6000));
+    const total = chunks.length;
+    let sent = 0;
+    let failed = false;
+    let next = 0;
+    const sendOne = (idx) => {
+      const url = API_URL + "?action=uploadChunk&uploadId=" + encodeURIComponent(uploadId) +
+        "&idx=" + idx + "&data=" + encodeURIComponent(chunks[idx]);
+      const attempt = () => jsonp(url, 30000).then(data => {
+        if (!data || !data.ok) throw new Error("chunk failed");
+        sent++;
+        setStatus("送信中… " + Math.round(sent / total * 100) + "%", "");
+      });
+      return attempt().catch(() => attempt());
+    };
+    const runWorker = async () => {
+      while (next < total && !failed) {
+        const idx = next++;
+        try { await sendOne(idx); }
+        catch (e) { failed = true; }
       }
-      if (done) {
-        clearTimeout(uploadTimer);
+    };
+    Promise.all([runWorker(), runWorker(), runWorker()]).then(() => {
+      if (failed || sent < total) {
         pendingToken = null;
         upSubmitEl.disabled = false;
-        closeUpload();
-        toast("アップロードしました");
-      } else if (pollCount >= 20) {
-        clearTimeout(uploadTimer);
+        setStatus("送信できませんでした。電波の良いところでもう一度お試しください。", "err");
+        return;
+      }
+      setStatus("保存中です…", "");
+      const finishUrl = API_URL + "?action=finishUpload&uploadId=" + encodeURIComponent(uploadId) +
+        "&passcode=" + encodeURIComponent(upPasscodeEl.value) +
+        "&itemId=" + encodeURIComponent(targetItemId) +
+        "&newName=" + encodeURIComponent(isNew ? upNewNameEl.value.trim() : "") +
+        "&newCategory=" + encodeURIComponent(isNew ? upNewCategoryEl.value : "") +
+        "&newDescription=" + encodeURIComponent(isNew ? upNewDescEl.value : "") +
+        "&site=" + encodeURIComponent(document.getElementById("upSite").value) +
+        "&fileName=" + encodeURIComponent(file.name);
+      jsonp(finishUrl, 60000).then(data => {
         pendingToken = null;
         upSubmitEl.disabled = false;
-        setStatus("アップロードできませんでした。暗証番号とPDFを確認して、もう一度お試しください。", "err");
-      } else {
-        uploadTimer = setTimeout(checkSaved, 3000);
-      }
-    }).catch(() => {
-      if (pollCount >= 20) {
+        if (data && data.ok) {
+          closeUpload();
+          loadApi().then(() => toast("アップロードしました"));
+        } else {
+          setStatus((data && data.error) || "アップロードできませんでした。", "err");
+        }
+      }).catch(() => {
         pendingToken = null;
         upSubmitEl.disabled = false;
         setStatus("通信できませんでした。もう一度お試しください。", "err");
-      } else {
-        uploadTimer = setTimeout(checkSaved, 3000);
-      }
+      });
     });
   };
-  fetch(API_URL + "?upload=1", { method: "POST", mode: "no-cors", body: fd }).catch(() => {});
-  uploadTimer = setTimeout(checkSaved, 3000);
+  reader.readAsDataURL(file);
 });
 
 /* iframeからの postMessage（アップロード結果）を受け取る */
