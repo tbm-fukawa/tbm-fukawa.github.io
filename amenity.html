@@ -691,6 +691,8 @@ saveBtn:"保存する",
 saving:"保存中…",
 confirmDelReqTitle:"注文を削除しますか？",
 confirmDelItemTitle:"品目を削除しますか？",
+delAddedItemErr:"品目の削除に失敗しました。もう一度お試しください。",
+delAddedItemBusy:"写真をアップロード中は削除できません。アップロードが終わってからお試しください。",
 lastOrder:"前回注文",
 alreadyPending:"依頼中です",
 tab_order:"注文",
@@ -1943,11 +1945,48 @@ edit.className = "edit-btn";
 edit.textContent = t().editItem;
 edit.addEventListener("click", function(){ openEditItemDialog(item); });
 row.appendChild(meta); row.appendChild(edit);
+if (item.added){
+var delItem = document.createElement("button");
+delItem.className = "mini-btn";
+delItem.textContent = t().del;
+delItem.addEventListener("click", function(){ deleteAddedItemFlow(item); });
+row.appendChild(delItem);
+}
 box.appendChild(row);
 });
 }
 function showEditError(){
 openDeleteConfirm(t().editErrTitle, t().editErr, t().close, function(){});
+}
+/* 追加品目の削除。確認ダイアログ経由で API deleteItem を呼び、list再取得で
+   消えたことを確認してから表示を更新する。初期品目には出さない。
+   削除は楽観的にローカル状態を更新し、失敗したら元に戻す（編集フローと同じ型）。
+   写真アップロード中は削除できない（finish が消えた行に書き込むのを防ぐ）。 */
+function deleteAddedItemFlow(item){
+var rawKey = item.key.indexOf("added:") === 0 ? item.key.slice(6) : item.key;
+if (_photoUploadingKeys[item.key]){
+openDeleteConfirm(t().editErrTitle, t().delAddedItemBusy, t().close, function(){});
+return;
+}
+openDeleteConfirm(t().confirmDelItemTitle, itemName(item), t().del, function(){
+var prev = null;
+state.api.addedItems.forEach(function(a){ if (a.key === rawKey) prev = { key:a.key, name:a.name, unit:a.unit, reorderPoint:a.reorderPoint, siteScope:a.siteScope, photoKey:a.photoKey || "", createdAt:a.createdAt || "" }; });
+state.api.addedItems = state.api.addedItems.filter(function(a){ return a.key !== rawKey; });
+delete _optimisticPhotos[item.key];
+invalidateListFetches();
+buildAllLists();
+apiCall({ action:"deleteItem", key:rawKey }, function(res){
+if (res && res.ok){
+mutateListCache(function(d){ d.addedItems = (d.addedItems || []).filter(function(a){ return a.key !== rawKey; }); });
+refreshTabsSoon();
+} else {
+if (prev) state.api.addedItems.push(prev);
+invalidateListFetches();
+buildAllLists();
+openDeleteConfirm(t().editErrTitle, t().delAddedItemErr, t().close, function(){});
+}
+});
+});
 }
 /* 品目編集ダイアログ。初期品目は setOverride、追加品目は updateItem。
    保存は楽観的にローカル状態を更新し、失敗したら元に戻す（削除フローと同じ型）。 */
@@ -2015,7 +2054,8 @@ showEditError();
 }
 });
 buildPhotoEditBlock(item);
-/* 元に戻す：初期品目で上書きがある場合だけ出す。追加品目には出さない。 */
+/* 元に戻す：初期品目で上書きがある場合だけ出す。
+   追加品目には代わりに「削除」を出す（初期品目には出さない）。 */
 var rev = $("editRevert");
 if (hasOverride){
 rev.hidden = false;
@@ -2038,6 +2078,13 @@ refreshTabsSoon();
 showEditError();
 }
 });
+};
+} else if (isAdded){
+rev.hidden = false;
+rev.textContent = t().del;
+rev.onclick = function(){
+closeEdit();
+deleteAddedItemFlow(item);
 };
 } else {
 rev.hidden = true;
