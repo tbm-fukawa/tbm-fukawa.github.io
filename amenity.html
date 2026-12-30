@@ -705,6 +705,8 @@ markOrdered:"注文済みにする",
 fulfillItemsTitle:"アメニティ項目",
 editItem:"編集する",
 revertOverride:"元に戻す",
+overrideMark:"上書きあり",
+historyOverrideTitle:"上書き",
 editErrTitle:"保存できませんでした",
 editErr:"品目の保存に失敗しました。もう一度お試しください。",
 cat_all:"すべて",
@@ -1578,13 +1580,24 @@ lastEl.textContent = t().lastOrder + " " + shortOrderDate(lastOrd);
 var pending = hasPendingForItem(item.key);
 meta.appendChild(name); meta.appendChild(std);
 if (lastEl) meta.appendChild(lastEl);
-if (pending){
+/* 上書きバッジ：初期品目に上書きがあるとき緑のチップを出す。
+   2026-12-21の作り直しで管理者画面と一緒に消えていた表示を復活させる。
+   （41630c3が消したのではない。あの差分は追加品目の削除だけで、上書きには触れていない） */
+if (item.overridden || pending){
 var chipRow = document.createElement("div");
 chipRow.className = "chip-row";
+if (item.overridden){
+var ovChip = document.createElement("span");
+ovChip.className = "status-chip ordered";
+ovChip.textContent = t().overrideMark;
+chipRow.appendChild(ovChip);
+}
+if (pending){
 var pendChip = document.createElement("span");
 pendChip.className = "status-chip pending";
 pendChip.textContent = t().alreadyPending;
 chipRow.appendChild(pendChip);
+}
 meta.appendChild(chipRow);
 }
 
@@ -1757,6 +1770,33 @@ box.innerHTML = "";
 if (!state.apiLoaded){
 box.appendChild(state.apiLoadFailed ? loadFailEl() : emptyListEl(t().loading));
 return;
+}
+/* 上書きセクション：今の現場の上書き行を一覧する（上書きがあるときだけ出す）。
+   2026-12-21の作り直しで管理者画面と一緒に消えていた表示を、履歴タブに復活させる。 */
+var siteOverrides = state.api.overrides.filter(function(o){ return !o.siteScope || o.siteScope === "both" || o.siteScope === state.site; });
+if (siteOverrides.length){
+var ovTitle = document.createElement("h2");
+ovTitle.className = "fulfill-sec-title";
+ovTitle.textContent = t().historyOverrideTitle;
+box.appendChild(ovTitle);
+siteOverrides.forEach(function(o){
+var orow = document.createElement("div");
+orow.className = "req";
+var oinfo = document.createElement("div");
+oinfo.className = "meta";
+var otitle = document.createElement("div");
+otitle.className = "iname";
+otitle.textContent = o.name;
+var osub = document.createElement("div");
+osub.className = "std";
+osub.textContent = t().standard + " " + (Number(o.reorderPoint) || 0) + " " + (o.unit || "") + (o.updatedAt ? "　" + shortOrderDate(o.updatedAt) : "");
+var ochip = document.createElement("span");
+ochip.className = "status-chip ordered";
+ochip.textContent = t().overrideMark;
+oinfo.appendChild(otitle); oinfo.appendChild(osub); oinfo.appendChild(ochip);
+orow.appendChild(oinfo);
+box.appendChild(orow);
+});
 }
 var reqs = sortedReqs(siteRequests());
 if (!reqs.length){
@@ -1940,6 +1980,16 @@ var std = document.createElement("div");
 std.className = "std";
 std.textContent = stdText(item);
 meta.appendChild(name); meta.appendChild(std);
+/* 上書きバッジ：注文タブと同じく、初期品目に上書きがあるとき緑のチップを出す */
+if (item.overridden){
+var chipRow = document.createElement("div");
+chipRow.className = "chip-row";
+var ovChip = document.createElement("span");
+ovChip.className = "status-chip ordered";
+ovChip.textContent = t().overrideMark;
+chipRow.appendChild(ovChip);
+meta.appendChild(chipRow);
+}
 var edit = document.createElement("button");
 edit.className = "edit-btn";
 edit.textContent = t().editItem;
