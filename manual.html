@@ -135,6 +135,12 @@
     font-size:13px; font-weight:700; color:var(--green);
     text-decoration:underline; text-underline-offset:3px;
   }
+  .tile .t-actions{ display:flex; gap:14px; align-items:center; margin-top:8px; }
+  .tile .t-replace{
+    font-size:13px; font-weight:700; color:var(--muted);
+    background:transparent; border:1px solid var(--border);
+    border-radius:999px; padding:5px 12px; cursor:pointer;
+  }
   .tile.add{
     border-style:dashed; align-items:center; justify-content:center;
     text-align:center; color:var(--muted);
@@ -291,7 +297,7 @@
 
   <footer>
     <h2>管理者へ：PDFのアップロード方法</h2>
-    <p>このページのタイルから直接アップロードできます。PDFがないタイルをタップするか、「＋ 新しいマニュアルを追加」をタップして、PDFファイルと暗証番号を入力してください。PDFは10MBまでです。差し替えると古いPDFは自動でゴミ箱へ入ります。削除も同じ画面からできます。</p>
+    <p>このページのタイルから直接アップロードできます。PDFがないタイルをタップするか、「＋ 新しいマニュアルを追加」をタップして、PDFファイルと暗証番号を入力してください。PDFは10MBまでです。差し替えると古いPDFは自動でゴミ箱へ入ります。PDFが入っているタイルの「差し替え」ボタンからも、入れ替えと削除ができます。削除も同じ画面からできます。</p>
     <p>アップロードしたPDFは Googleドライブの「マニュアルPDF」フォルダに保存され、対応表はスプレッドシート「マニュアル管理」で管理しています。</p>
   </footer>
 </div>
@@ -556,12 +562,15 @@ function render(){
     const dl = ready
       ? `<a class="t-dl" href="${esc(dlUrl(m.fileId))}" target="_blank" rel="noopener">ダウンロード</a>`
       : "";
+    const replace = ready
+      ? `<button type="button" class="t-replace">差し替え</button>`
+      : "";
     return `<div class="tile" role="button" tabindex="0" data-id="${esc(m.itemId)}"
         data-ready="${ready ? "1" : "0"}" aria-label="${esc(m.name)}${ready ? "（PDFあり）" : "（準備中）"}">
       <div class="t-name">${esc(m.name)}</div>
       <div>
         <div class="t-status">${status}</div>
-        ${dl}
+        ${ready ? `<div class="t-actions">${dl}${replace}</div>` : ""}
       </div>
     </div>`;
   }).join("");
@@ -581,9 +590,15 @@ function render(){
     };
     tile.addEventListener("click", (ev) => {
       if (ev.target.closest(".t-dl")) return; // ダウンロードはリンクのまま
+      if (ev.target.closest(".t-replace")) {
+        const item = state.items.find(x => x.itemId === tile.dataset.id);
+        if (item) openUpload(item);
+        return;
+      }
       open();
     });
     tile.addEventListener("keydown", (ev) => {
+      if (ev.target.closest(".t-dl") || ev.target.closest(".t-replace")) return;
       if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); }
     });
   });
