@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>作業手順マニュアル</title>
+<style>
+  :root{
+    --bg:#f2f3f4; --card:#ffffff; --text:#1c1e20; --muted:#5b6066;
+    --border:#e3e5e7; --green:#1f5c46; --green-dark:#174a38;
+    --mustard:#c49a35; --mustard-bg:#fdf6e3; --chip:#eef0f1;
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#16181a; --card:#222528; --text:#f0f1f2; --muted:#a8adb3;
+      --border:#34383c; --green:#2e7d5f; --green-dark:#256a4f;
+      --mustard-bg:#3a3117; --chip:#2c3034; }
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system, BlinkMacSystemFont, "Hiragino Sans",
+      "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    font-size:16px; line-height:1.6;
+  }
+  .wrap{ max-width:720px; margin:0 auto; padding:20px 16px 48px; }
+  header{ padding:8px 4px 4px; }
+  h1{ font-size:26px; margin:0 0 4px; letter-spacing:.01em; }
+  .lead{ color:var(--muted); font-size:14px; margin:0; }
+
+  .search{ position:sticky; top:0; z-index:10; background:var(--bg);
+    padding:14px 0 10px; }
+  .search input{
+    width:100%; min-height:52px; padding:12px 16px; font-size:17px;
+    border:1px solid var(--border); border-radius:14px;
+    background:var(--card); color:var(--text); outline:none;
+  }
+  .search input:focus{ border-color:var(--green);
+    box-shadow:0 0 0 3px rgba(31,92,70,.18); }
+
+  .chips{ display:flex; gap:8px; overflow-x:auto; padding:2px 0 14px;
+    scrollbar-width:none; }
+  .chips::-webkit-scrollbar{ display:none; }
+  .chip{
+    flex:0 0 auto; min-height:48px; padding:10px 18px; font-size:15px;
+    border:1px solid var(--border); border-radius:999px;
+    background:var(--chip); color:var(--text); cursor:pointer;
+  }
+  .chip[aria-pressed="true"]{ background:var(--green); color:#fff;
+    border-color:var(--green); font-weight:600; }
+
+  .count{ color:var(--muted); font-size:13px; margin:0 4px 10px; }
+  .list{ display:grid; gap:12px; }
+  .item{
+    background:var(--card); border:1px solid var(--border);
+    border-radius:var(--radius); padding:16px;
+  }
+  .item-top{ display:flex; align-items:flex-start; gap:10px; }
+  .item h2{ font-size:18px; margin:0; flex:1; line-height:1.45; }
+  .badge{
+    flex:0 0 auto; font-size:12px; font-weight:700; color:#fff;
+    background:var(--green); border-radius:999px; padding:3px 10px;
+    margin-top:3px;
+  }
+  .badge.prep{ background:var(--chip); color:var(--muted); font-weight:600; }
+  .meta{ color:var(--muted); font-size:13px; margin:8px 0 0;
+    display:flex; flex-wrap:wrap; gap:4px 14px; }
+  .desc{ margin:8px 0 0; font-size:14px; color:var(--muted); }
+  .open{
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    width:100%; min-height:54px; margin-top:14px; padding:12px;
+    background:var(--green); color:#fff; font-size:16px; font-weight:600;
+    border:none; border-radius:12px; text-decoration:none; cursor:pointer;
+  }
+  .open:active{ background:var(--green-dark); }
+  .open.disabled{ background:var(--chip); color:var(--muted);
+    pointer-events:none; }
+  .empty{
+    background:var(--card); border:1px dashed var(--border);
+    border-radius:var(--radius); padding:32px 16px; text-align:center;
+    color:var(--muted);
+  }
+  .notice{
+    margin-top:28px; background:var(--mustard-bg);
+    border:1px solid var(--mustard); border-radius:var(--radius);
+    padding:16px; font-size:14px;
+  }
+  .notice strong{ color:var(--mustard); }
+  .notice ul{ margin:8px 0 0; padding-left:20px; }
+  footer{ margin-top:24px; color:var(--muted); font-size:13px;
+    padding:0 4px; }
+  footer h2{ font-size:15px; color:var(--text); margin:0 0 6px; }
+  footer ol{ margin:0; padding-left:20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>作業手順マニュアル</h1>
+    <p class="lead">作業手順書・マニュアル・案内の最新版だけを載せています。作業前に、使う資料のバージョンと更新日を確認してください。</p>
+  </header>
+
+  <div class="search">
+    <input id="q" type="search" inputmode="search" autocomplete="off"
+      placeholder="マニュアル名で検索（例：ベッド）" aria-label="マニュアルを検索">
+  </div>
+
+  <nav class="chips" id="chips" aria-label="カテゴリで絞り込み"></nav>
+
+  <p class="count" id="count" aria-live="polite"></p>
+  <main class="list" id="list"></main>
+  <div class="empty" id="empty" hidden>
+    見つかりませんでした。<br>検索の言葉を変えるか、「すべて」を押してください。
+  </div>
+
+  <section class="notice">
+    <strong>大切なお願い</strong>
+    <ul>
+      <li>このページには最新版だけを載せています。古い版を保存して使い続けないでください。</li>
+      <li>内容が現場と合わないときは、自分で判断せず、現場責任者に確認してください。</li>
+      <li>このページのリンクは、関係者以外に送らないでください。</li>
+    </ul>
+  </section>
+
+  <footer>
+    <h2>管理者へ：PDFの差し替え方法</h2>
+    <p>このページ上ではアップロードできません（GitHub Pagesは表示専用の静的ページです）。差し替えは次のどちらかで行ってください。詳しい手順はREADMEにあります。</p>
+    <ol>
+      <li><strong>手動：</strong>GitHubのリポジトリ画面で <code>manuals/</code> フォルダを開き、同名の新しいPDFをアップロードして差し替え、このファイルの <code>version</code> と <code>updated</code> も書き換える。</li>
+      <li><strong>Museに頼む：</strong>新しいPDFをMuseに送って「差し替えて」と伝える（リポジトリへのアクセス許可がある場合）。</li>
+    </ol>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   マニュアル一覧（ここを書き換えるだけで更新できます）
+   ------------------------------------------------------------
+   title    : マニュアル名
+   category : カテゴリ名（下の CATEGORIES のどれか）
+   version  : バージョン（例 "v2.1"）
+   updated  : 更新日（例 "2026-12-30"）
+   url      : PDFやページへのリンク（例 "manuals/bedmake.pdf"）
+              まだ登録していない項目は "" のままにすると
+              「準備中」と表示されます
+   desc     : ひとこと説明（任意）
+   ============================================================ */
+const CATEGORIES = [
+  "客室清掃",
+  "浴室・トイレ",
+  "ベッドメイク",
+  "アメニティ補充",
+  "安全・衛生",
+  "報告・連絡",
+  "案内・お知らせ"
+];
+
+const MANUALS = [
+  { title: "客室清掃マニュアル",
+    category: "客室清掃", version: "—", updated: "—", url: "",
+    desc: "客室清掃の基本手順。" },
+  { title: "浴室・トイレ清掃マニュアル",
+    category: "浴室・トイレ", version: "—", updated: "—", url: "",
+    desc: "浴室・トイレ清掃の手順。" },
+  { title: "ベッドメイクマニュアル",
+    category: "ベッドメイク", version: "—", updated: "—", url: "",
+    desc: "ベッドメイクの手順。" },
+  { title: "アメニティ補充マニュアル",
+    category: "アメニティ補充", version: "—", updated: "—", url: "",
+    desc: "アメニティ補充の手順。" },
+  { title: "安全・衛生マニュアル",
+    category: "安全・衛生", version: "—", updated: "—", url: "",
+    desc: "安全と衛生のルール。" },
+  { title: "報告・連絡マニュアル",
+    category: "報告・連絡", version: "—", updated: "—", url: "",
+    desc: "報告と連絡の手順。" },
+  { title: "その他案内・お知らせ",
+    category: "案内・お知らせ", version: "—", updated: "—", url: "",
+    desc: "作業手順書・マニュアル以外の案内やお知らせ。" }
+];
+/* ================= 一覧はここまで ================= */
+
+const state = { category: "すべて", query: "" };
+const chipsEl = document.getElementById("chips");
+const listEl  = document.getElementById("list");
+const countEl = document.getElementById("count");
+const emptyEl = document.getElementById("empty");
+const qEl     = document.getElementById("q");
+
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[c]));
+}
+
+function renderChips(){
+  const names = ["すべて", ...CATEGORIES];
+  chipsEl.innerHTML = names.map(name =>
+    `<button type="button" class="chip" data-cat="${esc(name)}"
+       aria-pressed="${state.category === name}">${esc(name)}</button>`
+  ).join("");
+  chipsEl.querySelectorAll(".chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.category = btn.dataset.cat;
+      render();
+    });
+  });
+}
+
+function filtered(){
+  const q = state.query.trim().toLowerCase();
+  return MANUALS.filter(m => {
+    if (state.category !== "すべて" && m.category !== state.category) return false;
+    if (!q) return true;
+    const hay = (m.title + " " + m.category + " " + (m.desc || "")).toLowerCase();
+    return q.split(/\s+/).every(word => hay.includes(word));
+  });
+}
+
+function render(){
+  renderChips();
+  const items = filtered();
+  countEl.textContent = items.length + " 件のマニュアル";
+  emptyEl.hidden = items.length > 0;
+  listEl.innerHTML = items.map(m => {
+    const ready = m.url && m.url.trim() !== "";
+    const button = ready
+      ? `<a class="open" href="${esc(m.url)}" target="_blank" rel="noopener">最新版を開く</a>`
+      : `<span class="open disabled" aria-disabled="true">準備中</span>`;
+    const badge = ready
+      ? `<span class="badge">最新版</span>`
+      : `<span class="badge prep">準備中</span>`;
+    return `<article class="item">
+      <div class="item-top">
+        <h2>${esc(m.title)}</h2>
+        ${badge}
+      </div>
+      <p class="meta">
+        <span>カテゴリ：${esc(m.category)}</span>
+        <span>バージョン：${esc(m.version)}</span>
+        <span>更新日：${esc(m.updated)}</span>
+      </p>
+      ${m.desc ? `<p class="desc">${esc(m.desc)}</p>` : ""}
+      ${button}
+    </article>`;
+  }).join("");
+}
+
+qEl.addEventListener("input", () => { state.query = qEl.value; render(); });
+render();
+</script>
+</body>
+</html>
