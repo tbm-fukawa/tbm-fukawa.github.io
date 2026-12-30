@@ -157,12 +157,17 @@ font-size:15.5px; font-weight:800;
 #paneOrder[hidden], #paneFulfill[hidden], #paneHistory[hidden]{display:none;}
 .fulfill-add{width:100%; margin:12px 0 4px;}
 .fulfill-sec-title{font-size:17px; font-weight:800; margin:22px 0 0;}
-.cat-chips{display:flex; gap:8px; flex-wrap:wrap; padding:12px 0 4px;}
-.cat-chip{min-height:44px; padding:8px 14px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); font-size:14px; font-weight:700;}
-.cat-chip.on{background:var(--btn); color:var(--btn-ink); border-color:var(--btn);}
-/* カテゴリ絞り込みは1つのボタンにまとめる（開いたときだけチップを表示） */
+.cat-chip{display:flex; align-items:center; gap:10px; width:100%; min-height:52px; padding:10px 12px; border:none; border-radius:11px; background:transparent; font-size:16.5px; text-align:left; font-weight:700;}
+.cat-chip:active{background:var(--chip);}
+.cat-chip .check{flex:none; width:20px; text-align:center; font-weight:800; visibility:hidden;}
+.cat-chip.on{font-weight:800; background:var(--chip);}
+.cat-chip.on .check{visibility:visible;}
+/* カテゴリ絞り込みは1つのボタンにまとめる（言語切替と同じ縦スクロールのドロップダウン） */
+.cat-box{position:relative;}
 .cat-toggle{width:100%; min-height:48px; margin-top:12px; padding:10px 16px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); font-size:14px; font-weight:700; text-align:left; display:flex; justify-content:space-between; align-items:center; gap:8px;}
-.cat-toggle .cat-arrow{font-weight:800; color:var(--sub);}
+.cat-toggle .cat-arrow{display:inline-block; font-weight:800; color:var(--sub); transition:transform .2s;}
+.cat-toggle[aria-expanded="true"] .cat-arrow{transform:rotate(180deg);}
+.cat-chips{position:absolute; left:0; right:0; top:calc(100% + 8px); z-index:50; max-height:320px; overflow-y:auto; -webkit-overflow-scrolling:touch; background:var(--surface); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); padding:6px;}
 .cat-chips[hidden]{display:none;}
 .edit-btn{flex:none; min-height:44px; padding:10px 16px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); font-size:14px; font-weight:700;}
 /* 発注タブの依頼行のボタン（注文済みにする／削除）。ここがないと素の文字だけになり押せない */
@@ -313,16 +318,20 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <button id="tabBtnHistory" class="site-tab-btn" role="tab" aria-selected="false">履歴</button>
 </div>
 <div id="paneOrder">
-<button class="cat-toggle" id="orderCatToggle" aria-expanded="false"><span id="orderCatToggleLabel"></span><span class="cat-arrow">▾</span></button>
-<div class="cat-chips" id="orderCatChips" hidden></div>
+<div class="cat-box">
+<button class="cat-toggle" id="orderCatToggle" aria-expanded="false" aria-haspopup="listbox"><span id="orderCatToggleLabel"></span><span class="cat-arrow">▾</span></button>
+<div class="cat-chips" id="orderCatChips" role="listbox" hidden></div>
+</div>
 <div class="items" id="items"></div>
 </div>
 <div id="paneFulfill" hidden>
 <button id="fulfillAddItemBtn" class="primary fulfill-add">品目を追加</button>
 <div class="items" id="fulfillList"></div>
 <h2 class="fulfill-sec-title" id="fulfillItemsTitle">アメニティ項目</h2>
-<button class="cat-toggle" id="fulfillCatToggle" aria-expanded="false"><span id="fulfillCatToggleLabel"></span><span class="cat-arrow">▾</span></button>
-<div class="cat-chips" id="fulfillCatChips" hidden></div>
+<div class="cat-box">
+<button class="cat-toggle" id="fulfillCatToggle" aria-expanded="false" aria-haspopup="listbox"><span id="fulfillCatToggleLabel"></span><span class="cat-arrow">▾</span></button>
+<div class="cat-chips" id="fulfillCatChips" role="listbox" hidden></div>
+</div>
 <div class="items" id="fulfillItems"></div>
 </div>
 <div id="paneHistory" hidden>
@@ -978,6 +987,7 @@ if (!$("langMenu").hidden &&!e.target.closest(".lang-box")) closeLangMenu();
 document.addEventListener("keydown", function(e){
 if (e.key === "Escape"){
 closeLangMenu();
+closeCatPanels();
 $("lightbox").hidden = true;
 if (!$("scrim").hidden) closeSheet();
 }
@@ -1350,12 +1360,20 @@ function wireCatToggles(){
 var t = $(p[0]), box = $(p[1]);
 if (!t || !box || t.dataset.wired) return;
 t.dataset.wired = "1";
-t.addEventListener("click", function(){
+t.addEventListener("click", function(e){
+e.stopPropagation();
 box.hidden = !box.hidden;
 syncCatToggles();
+if (!box.hidden){
+var cur = box.querySelector(".cat-chip.on");
+if (cur) cur.scrollIntoView({ block:"nearest"});
+}
 });
 });
 }
+document.addEventListener("click", function(e){
+if (!e.target.closest(".cat-box")) closeCatPanels();
+});
 function buildCatChips(){
 [["orderCatChips"], ["fulfillCatChips"]].forEach(function(pair){
 var box = $(pair[0]);
@@ -1365,7 +1383,10 @@ CATEGORIES.forEach(function(c){
 var b = document.createElement("button");
 b.className = "cat-chip" + (state.catFilter === c.key ? " on" : "");
 b.setAttribute("data-cat", c.key);
-b.textContent = c.label;
+b.setAttribute("role", "option");
+b.setAttribute("aria-checked", state.catFilter === c.key ? "true" : "false");
+b.innerHTML = '<span class="check" aria-hidden="true">✓</span><span></span>';
+b.lastChild.textContent = c.label;
 b.addEventListener("click", function(){
 state.catFilter = c.key;
 buildCatChips();
