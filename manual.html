@@ -10,13 +10,25 @@
     --bg:#f2f3f4; --card:#ffffff; --text:#1c1e20; --muted:#5b6066;
     --border:#e3e5e7; --green:#1f5c46; --green-dark:#174a38;
     --mustard:#c49a35; --mustard-bg:#fdf6e3; --chip:#eef0f1;
+    --noie:#1e7d46; --folq:#c0392b;
+    --noie-tint:#e7f3ec; --folq-tint:#faecea;
+    --accent:#1c1e20; --accent-tint:#eef0f1;
+    --danger:#b3261e;
     --radius:16px;
+    --shadow:0 10px 34px rgba(0,0,0,.16);
   }
   @media (prefers-color-scheme: dark){
     :root{ --bg:#16181a; --card:#222528; --text:#f0f1f2; --muted:#a8adb3;
       --border:#34383c; --green:#2e7d5f; --green-dark:#256a4f;
-      --mustard-bg:#3a3117; --chip:#2c3034; }
+      --mustard-bg:#3a3117; --chip:#2c3034;
+      --noie:#4cc07a; --folq:#e8705f;
+      --noie-tint:#17301f; --folq-tint:#3a1f1b;
+      --accent:#f0f1f2; --accent-tint:#2c3034;
+      --danger:#ff8a80;
+      --shadow:0 10px 34px rgba(0,0,0,.55); }
   }
+  body[data-site="noie"]{ --accent:var(--noie); --accent-tint:var(--noie-tint); }
+  body[data-site="folq"]{ --accent:var(--folq); --accent-tint:var(--folq-tint); }
   *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html{ -webkit-text-size-adjust:100%; }
   body{
@@ -25,10 +37,63 @@
       "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
     font-size:16px; line-height:1.6;
   }
+  button{ font:inherit; cursor:pointer; color:inherit; background:none; border:none; padding:0; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible{
+    outline:2px solid var(--accent); outline-offset:2px; }
+
+  /* 現場の色の細い帯（未選択時は緑・赤の半分ずつ） */
+  #accentBar{ height:5px; background:var(--accent); }
+  body:not([data-site]) #accentBar{
+    background:linear-gradient(90deg, var(--noie) 0 50%, var(--folq) 50% 100%); }
+
   .wrap{ max-width:720px; margin:0 auto; padding:20px 16px 48px; }
   header{ padding:8px 4px 4px; }
   h1{ font-size:26px; margin:0 0 4px; letter-spacing:.01em; }
   .lead{ color:var(--muted); font-size:14px; margin:0; }
+
+  /* ---------- 現場選択 ---------- */
+  #view-choose{ padding-top:26px; }
+  #view-choose h1{ font-size:27px; font-weight:800; }
+  #view-choose .hint{ color:var(--muted); font-size:15px; margin:0 0 26px; }
+  .site-card{
+    display:flex; align-items:center; gap:16px; width:100%; text-align:left;
+    background:var(--card); border:1px solid var(--border); border-radius:20px;
+    padding:26px 22px; margin-bottom:16px; position:relative; overflow:hidden;
+    min-height:104px;
+  }
+  .site-card::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:8px; }
+  .site-card.noie::before{ background:var(--noie); }
+  .site-card.folq::before{ background:var(--folq); }
+  .site-card:active{ background:var(--chip); }
+  .site-card .big{ font-size:34px; font-weight:800; line-height:1.1; }
+  .site-card .full{ color:var(--muted); font-size:14px; margin-top:3px; }
+  .site-card .latin{ font-size:12px; font-weight:800; letter-spacing:.22em; margin-top:6px; }
+  .site-card.noie .latin{ color:var(--noie); }
+  .site-card.folq .latin{ color:var(--folq); }
+  .site-card .arrow{ margin-left:auto; font-size:26px; color:var(--muted); flex:none; }
+
+  /* ---------- 現場選択後のヘッダー ---------- */
+  #view-main[hidden], #view-choose[hidden]{ display:none; }
+  .head-site{ padding:4px 4px 0; }
+  .head-site .now{ font-size:12px; color:var(--muted); letter-spacing:.04em; }
+  .head-site .name{
+    display:flex; align-items:center; gap:9px;
+    font-size:27px; font-weight:800; line-height:1.15; letter-spacing:.01em;
+  }
+  .head-site .dot{ flex:none; width:13px; height:13px; border-radius:50%; background:var(--accent); }
+  .head-site .full{ font-size:12.5px; color:var(--muted); margin-top:1px; }
+  .tools{ display:flex; align-items:center; gap:10px; padding:12px 0 4px; }
+  .site-chip{
+    display:inline-flex; align-items:center; gap:7px; padding:7px 13px;
+    border-radius:999px; background:var(--accent-tint);
+    font-size:14px; font-weight:800;
+  }
+  .site-chip .dot{ width:9px; height:9px; border-radius:50%; background:var(--accent); }
+  #switchBtn{
+    margin-left:auto; min-height:44px; padding:9px 14px; border-radius:999px;
+    border:1.5px solid var(--border); background:var(--card);
+    font-size:14px; font-weight:700;
+  }
 
   .search{ position:sticky; top:0; z-index:10; background:var(--bg);
     padding:14px 0 10px; }
@@ -52,36 +117,36 @@
     border-color:var(--green); font-weight:600; }
 
   .count{ color:var(--muted); font-size:13px; margin:0 4px 10px; }
-  .list{ display:grid; gap:12px; }
-  .item{
+
+  /* ---------- 2列タイル ---------- */
+  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .tile{
     background:var(--card); border:1px solid var(--border);
-    border-radius:var(--radius); padding:16px;
+    border-radius:var(--radius); padding:16px 14px; min-height:118px;
+    display:flex; flex-direction:column; justify-content:space-between;
+    gap:10px; cursor:pointer; text-align:left;
   }
-  .item-top{ display:flex; align-items:flex-start; gap:10px; }
-  .item h2{ font-size:18px; margin:0; flex:1; line-height:1.45; }
-  .badge{
-    flex:0 0 auto; font-size:12px; font-weight:700; color:#fff;
-    background:var(--green); border-radius:999px; padding:3px 10px;
-    margin-top:3px;
+  .tile:active{ background:var(--chip); }
+  .tile .t-name{ font-size:16px; font-weight:700; line-height:1.4;
+    overflow-wrap:anywhere; }
+  .tile .t-status{ font-size:12.5px; color:var(--muted); }
+  .tile .t-status .ok{ color:var(--green); font-weight:700; }
+  .tile .t-dl{
+    font-size:13px; font-weight:700; color:var(--green);
+    text-decoration:underline; text-underline-offset:3px;
   }
-  .badge.prep{ background:var(--chip); color:var(--muted); font-weight:600; }
-  .meta{ color:var(--muted); font-size:13px; margin:8px 0 0;
-    display:flex; flex-wrap:wrap; gap:4px 14px; }
-  .desc{ margin:8px 0 0; font-size:14px; color:var(--muted); }
-  .open{
-    display:flex; align-items:center; justify-content:center; gap:8px;
-    width:100%; min-height:54px; margin-top:14px; padding:12px;
-    background:var(--green); color:#fff; font-size:16px; font-weight:600;
-    border:none; border-radius:12px; text-decoration:none; cursor:pointer;
+  .tile.add{
+    border-style:dashed; align-items:center; justify-content:center;
+    text-align:center; color:var(--muted);
   }
-  .open:active{ background:var(--green-dark); }
-  .open.disabled{ background:var(--chip); color:var(--muted);
-    pointer-events:none; }
+  .tile.add .plus{ font-size:30px; line-height:1; font-weight:400; }
+  .tile.add .t-name{ font-size:15px; font-weight:700; color:var(--text); }
   .empty{
     background:var(--card); border:1px dashed var(--border);
     border-radius:var(--radius); padding:32px 16px; text-align:center;
-    color:var(--muted);
+    color:var(--muted); grid-column:1 / -1;
   }
+
   .notice{
     margin-top:28px; background:var(--mustard-bg);
     border:1px solid var(--mustard); border-radius:var(--radius);
@@ -92,14 +157,114 @@
   footer{ margin-top:24px; color:var(--muted); font-size:13px;
     padding:0 4px; }
   footer h2{ font-size:15px; color:var(--text); margin:0 0 6px; }
-  footer ol{ margin:0; padding-left:20px; }
+
+  /* ---------- アップロード画面 ---------- */
+  .overlay{
+    position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.45);
+    display:flex; align-items:flex-end; justify-content:center;
+  }
+  .overlay[hidden]{ display:none; }
+  .sheet{
+    width:100%; max-width:640px; max-height:88vh; overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    background:var(--card); border-radius:20px 20px 0 0;
+    padding:20px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+  .sheet h2{ font-size:20px; margin:0 0 4px; }
+  .sheet .sub{ color:var(--muted); font-size:14px; margin:0 0 16px; }
+  .field{ margin-bottom:14px; }
+  .field label{ display:block; font-size:14px; font-weight:700; margin-bottom:6px; }
+  .field input[type="text"], .field input[type="password"], .field select{
+    width:100%; min-height:52px; padding:12px 14px; font-size:16px;
+    border:1px solid var(--border); border-radius:12px;
+    background:var(--bg); color:var(--text); outline:none;
+  }
+  .field input:focus, .field select:focus{ border-color:var(--green);
+    box-shadow:0 0 0 3px rgba(31,92,70,.18); }
+  .check{ display:flex; align-items:center; gap:10px; min-height:48px;
+    font-size:15px; cursor:pointer; }
+  .check input{ width:22px; height:22px; accent-color:var(--green); flex:none; }
+  .file-btn{
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    width:100%; min-height:54px; padding:12px;
+    border:1.5px dashed var(--border); border-radius:12px;
+    font-size:16px; font-weight:700; cursor:pointer; text-align:center;
+  }
+  .file-btn:active{ background:var(--chip); }
+  .file-name{ font-size:13px; color:var(--muted); margin-top:6px;
+    overflow-wrap:anywhere; }
+  .btn-primary{
+    display:flex; align-items:center; justify-content:center;
+    width:100%; min-height:54px; margin-top:6px; padding:12px;
+    background:var(--green); color:#fff; font-size:16px; font-weight:600;
+    border:none; border-radius:12px; cursor:pointer;
+  }
+  .btn-primary:active{ background:var(--green-dark); }
+  .btn-primary:disabled{ background:var(--chip); color:var(--muted); }
+  .btn-ghost{
+    display:flex; align-items:center; justify-content:center;
+    width:100%; min-height:52px; margin-top:10px; padding:12px;
+    border:1.5px solid var(--border); border-radius:12px;
+    font-size:16px; font-weight:700; cursor:pointer;
+  }
+  .btn-danger{
+    display:block; width:100%; min-height:48px; margin-top:14px;
+    color:var(--danger); font-size:14px; font-weight:700; cursor:pointer;
+    text-decoration:underline; text-underline-offset:3px;
+  }
+  .status{ font-size:14px; margin:12px 0 0; min-height:22px; }
+  .status.err{ color:var(--danger); font-weight:700; }
+  .status.ok{ color:var(--green); font-weight:700; }
+
+  #toast{
+    position:fixed; left:50%; bottom:28px; transform:translateX(-50%);
+    z-index:60; background:var(--text); color:var(--bg);
+    font-size:15px; font-weight:700; padding:12px 20px; border-radius:999px;
+    box-shadow:var(--shadow); white-space:nowrap; max-width:92vw;
+    overflow:hidden; text-overflow:ellipsis;
+  }
+  #toast[hidden]{ display:none; }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div id="accentBar"></div>
+
+<!-- ============ 現場選択 ============ -->
+<div class="wrap" id="view-choose">
+  <h1>作業手順マニュアル</h1>
+  <p class="hint">現場を選んでください。選んだ現場のマニュアルだけが表示されます。</p>
+  <button class="site-card noie" type="button" data-choose="noie">
+    <span>
+      <span class="big">ノイエ</span>
+      <span class="full" style="display:block">ノイエ箱根仙石原</span>
+      <span class="latin" style="display:block">NOIE</span>
+    </span>
+    <span class="arrow">›</span>
+  </button>
+  <button class="site-card folq" type="button" data-choose="folq">
+    <span>
+      <span class="big">フォルク</span>
+      <span class="full" style="display:block">フォルク箱根強羅</span>
+      <span class="latin" style="display:block">FOLQ</span>
+    </span>
+    <span class="arrow">›</span>
+  </button>
+  <p class="lead">作業手順書・マニュアル・案内の最新版だけを載せています。作業前に、使う資料のバージョンと更新日を確認してください。</p>
+</div>
+
+<!-- ============ マニュアル一覧 ============ -->
+<div class="wrap" id="view-main" hidden>
   <header>
-    <h1>作業手順マニュアル</h1>
-    <p class="lead">作業手順書・マニュアル・案内の最新版だけを載せています。作業前に、使う資料のバージョンと更新日を確認してください。</p>
+    <div class="head-site">
+      <div class="now">作業手順マニュアル</div>
+      <div class="name"><span class="dot"></span><span id="headSiteName"></span></div>
+      <div class="full" id="headSiteFull"></div>
+    </div>
+    <div class="tools">
+      <span class="site-chip"><span class="dot"></span><span id="siteChipName"></span></span>
+      <button id="switchBtn" type="button">現場を変える</button>
+    </div>
+    <p class="lead">作業手順書・マニュアル・案内の最新版だけを載せています。タイルをタップして開きます。PDFがないタイルをタップすると、アップロード画面が開きます。</p>
   </header>
 
   <div class="search">
@@ -110,7 +275,7 @@
   <nav class="chips" id="chips" aria-label="カテゴリで絞り込み"></nav>
 
   <p class="count" id="count" aria-live="polite"></p>
-  <main class="list" id="list"></main>
+  <main class="grid" id="grid"></main>
   <div class="empty" id="empty" hidden>
     見つかりませんでした。<br>検索の言葉を変えるか、「すべて」を押してください。
   </div>
@@ -125,29 +290,96 @@
   </section>
 
   <footer>
-    <h2>管理者へ：PDFの差し替え方法</h2>
-    <p>このページ上ではアップロードできません（GitHub Pagesは表示専用の静的ページです）。差し替えは次のどちらかで行ってください。詳しい手順はREADMEにあります。</p>
-    <ol>
-      <li><strong>手動：</strong>GitHubのリポジトリ画面で <code>manuals/</code> フォルダを開き、同名の新しいPDFをアップロードして差し替え、このファイルの <code>version</code> と <code>updated</code> も書き換える。</li>
-      <li><strong>Museに頼む：</strong>新しいPDFをMuseに送って「差し替えて」と伝える（リポジトリへのアクセス許可がある場合）。</li>
-    </ol>
+    <h2>管理者へ：PDFのアップロード方法</h2>
+    <p>このページのタイルから直接アップロードできます。PDFがないタイルをタップするか、「＋ 新しいマニュアルを追加」をタップして、PDFファイルと暗証番号を入力してください。PDFは10MBまでです。差し替えると古いPDFは自動でゴミ箱へ入ります。削除も同じ画面からできます。</p>
+    <p>アップロードしたPDFは Googleドライブの「マニュアルPDF」フォルダに保存され、対応表はスプレッドシート「マニュアル管理」で管理しています。</p>
   </footer>
 </div>
+
+<!-- ============ アップロード画面 ============ -->
+<div class="overlay" id="uploadOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="upTitle">
+    <h2 id="upTitle">PDFをアップロード</h2>
+    <p class="sub" id="upSiteLine"></p>
+    <form id="uploadForm" method="post" enctype="multipart/form-data" target="uploadFrame">
+      <input type="hidden" name="action" value="uploadPdf">
+      <input type="hidden" name="token" id="upToken" value="">
+      <input type="hidden" name="itemId" id="upItemId" value="">
+      <input type="hidden" name="site" id="upSite" value="">
+
+      <div class="field">
+        <label for="upTarget">対象マニュアル</label>
+        <select id="upTarget"></select>
+      </div>
+
+      <div id="upNewFields" hidden>
+        <div class="field">
+          <label for="upNewName">マニュアル名</label>
+          <input type="text" id="upNewName" name="newName" autocomplete="off"
+            placeholder="例：清掃チェック表">
+        </div>
+        <div class="field">
+          <label for="upNewCategory">カテゴリ</label>
+          <select id="upNewCategory" name="newCategory"></select>
+        </div>
+        <div class="field">
+          <label for="upNewDesc">ひとこと説明（任意）</label>
+          <input type="text" id="upNewDesc" name="newDescription" autocomplete="off"
+            placeholder="例：清掃後の確認に使います。">
+        </div>
+        <div class="field">
+          <label class="check">
+            <input type="checkbox" id="upBoth">
+            両方の現場で表示する
+          </label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>PDFファイル（10MBまで）</label>
+        <label class="file-btn" for="upFile">PDFを選択</label>
+        <input type="file" id="upFile" name="file" accept="application/pdf,.pdf" hidden>
+        <div class="file-name" id="upFileName">ファイルが選択されていません</div>
+      </div>
+
+      <div class="field">
+        <label for="upPasscode">暗証番号</label>
+        <input type="password" id="upPasscode" name="passcode" inputmode="numeric"
+          autocomplete="off" placeholder="暗証番号を入力">
+      </div>
+
+      <p class="status" id="upStatus" aria-live="polite"></p>
+
+      <button class="btn-primary" type="submit" id="upSubmit">アップロードする</button>
+      <button class="btn-ghost" type="button" id="upCancel">キャンセル</button>
+      <button class="btn-danger" type="button" id="upDelete" hidden>このPDFを削除する</button>
+    </form>
+  </div>
+</div>
+
+<iframe name="uploadFrame" id="uploadFrame" style="display:none" title="アップロード用"></iframe>
+<div id="toast" hidden></div>
 
 <script>
 "use strict";
 /* ============================================================
-   マニュアル一覧（ここを書き換えるだけで更新できます）
-   ------------------------------------------------------------
-   title    : マニュアル名
-   category : カテゴリ名（下の CATEGORIES のどれか）
-   version  : バージョン（例 "v2.1"）
-   updated  : 更新日（例 "2026-12-30"）
-   url      : PDFやページへのリンク（例 "manuals/bedmake.pdf"）
-              まだ登録していない項目は "" のままにすると
-              「準備中」と表示されます
-   desc     : ひとこと説明（任意）
+   ★ Apps Script の公開URL（デプロイ後にここへ入れる）
+   マニュアル管理API をウェブアプリとして公開したときの
+   exec URL（https://script.google.com/macros/s/…/exec）を
+   下の "" の中へ貼り付けてください。空のままでは一覧は
+   内蔵の13項目（すべて準備中）で表示され、アップロードは
+   できません。
    ============================================================ */
+const API_URL = "https://script.google.com/macros/s/AKfycbyFtyZ-UBEk7iFpDXPG-QX2VKHV3yJNqNMMHsnN5RPTSq7ZFQ29EKf9pvzv8UVYPBxb_g/exec";
+
+/* 現場 */
+const SITES = {
+  noie: { name: "ノイエ", full: "ノイエ箱根仙石原", latin: "NOIE" },
+  folq: { name: "フォルク", full: "フォルク箱根強羅", latin: "FOLQ" }
+};
+const PREFS_KEY = "manualPrefsV1";
+const MAX_PDF_BYTES = 10 * 1024 * 1024; // 10MB
+
 const CATEGORIES = [
   "客室清掃",
   "浴室・トイレ",
@@ -158,44 +390,146 @@ const CATEGORIES = [
   "案内・お知らせ"
 ];
 
-const MANUALS = [
-  { title: "客室清掃マニュアル",
-    category: "客室清掃", version: "—", updated: "—", url: "",
-    desc: "客室清掃の基本手順。" },
-  { title: "浴室・トイレ清掃マニュアル",
-    category: "浴室・トイレ", version: "—", updated: "—", url: "",
-    desc: "浴室・トイレ清掃の手順。" },
-  { title: "ベッドメイクマニュアル",
-    category: "ベッドメイク", version: "—", updated: "—", url: "",
-    desc: "ベッドメイクの手順。" },
-  { title: "アメニティ補充マニュアル",
-    category: "アメニティ補充", version: "—", updated: "—", url: "",
-    desc: "アメニティ補充の手順。" },
-  { title: "安全・衛生マニュアル",
-    category: "安全・衛生", version: "—", updated: "—", url: "",
-    desc: "安全と衛生のルール。" },
-  { title: "報告・連絡マニュアル",
-    category: "報告・連絡", version: "—", updated: "—", url: "",
-    desc: "報告と連絡の手順。" },
-  { title: "その他案内・お知らせ",
-    category: "案内・お知らせ", version: "—", updated: "—", url: "",
-    desc: "作業手順書・マニュアル以外の案内やお知らせ。" }
+/* 内蔵の13項目（APIが読めないときのフォールバック。Code.gsのシードと同じ）
+   site: noie / folq / both（both は両方の現場で表示） */
+const BUILTIN = [
+  { itemId: "m01", name: "客室清掃マニュアル", category: "客室清掃", site: "both",
+    description: "客室清掃の基本手順。", fileId: "", fileName: "", updatedAt: "" },
+  { itemId: "m02", name: "浴室・トイレ清掃マニュアル", category: "浴室・トイレ", site: "both",
+    description: "浴室・トイレ清掃の手順。", fileId: "", fileName: "", updatedAt: "" },
+  { itemId: "m03", name: "ベッドメイクマニュアル", category: "ベッドメイク", site: "both",
+    description: "ベッドメイクの手順。", fileId: "", fileName: "", updatedAt: "" },
+  { itemId: "m04", name: "アメニティ補充マニュアル", category: "アメニティ補充", site: "both",
+    description: "アメニティ補充の手順。", fileId: "", fileName: "", updatedAt: "" },
+  { itemId: "m05", name: "安全・衛生マニュアル", category: "安全・衛生", site: "both",
+    description: "安全と衛生のルール。", fileId: "", fileName: "", updatedAt: "" },
+  { itemId: "m06", name: "報告・連絡マニュアル", category: "報告・連絡", site: "both",
+    description: "報告と連絡の手順。", fileId: "", fileName: "", updatedAt: "" },
+  { itemId: "m07", name: "その他案内・お知らせ", category: "案内・お知らせ", site: "both",
+    description: "作業手順書・マニュアル以外の案内やお知らせ。", fileId: "", fileName: "", updatedAt: "" },
+  { itemId: "m08", name: "アメニティーセット確認表", category: "アメニティ補充", site: "noie",
+    description: "ノイエのアメニティーセット確認表。", fileId: "", fileName: "", updatedAt: "" },
+  { itemId: "m09", name: "アメニティーセット確認表", category: "アメニティ補充", site: "folq",
+    description: "フォルクのアメニティーセット確認表。", fileId: "", fileName: "", updatedAt: "" },
+  { itemId: "m10", name: "BBQ設置方法", category: "案内・お知らせ", site: "noie",
+    description: "ノイエのBBQ設置方法。", fileId: "", fileName: "", updatedAt: "" },
+  { itemId: "m11", name: "BBQ設置方法", category: "案内・お知らせ", site: "folq",
+    description: "フォルクのBBQ設置方法。", fileId: "", fileName: "", updatedAt: "" },
+  { itemId: "m12", name: "ゴミ出し方法", category: "案内・お知らせ", site: "noie",
+    description: "ノイエのゴミ出し方法。", fileId: "", fileName: "", updatedAt: "" },
+  { itemId: "m13", name: "ゴミ出し方法", category: "案内・お知らせ", site: "folq",
+    description: "フォルクのゴミ出し方法。", fileId: "", fileName: "", updatedAt: "" }
 ];
-/* ================= 一覧はここまで ================= */
+/* ================= 内蔵一覧はここまで ================= */
 
-const state = { category: "すべて", query: "" };
+const state = { site: null, category: "すべて", query: "", items: BUILTIN.slice() };
+const chooseEl = document.getElementById("view-choose");
+const mainEl = document.getElementById("view-main");
 const chipsEl = document.getElementById("chips");
-const listEl  = document.getElementById("list");
+const gridEl = document.getElementById("grid");
 const countEl = document.getElementById("count");
 const emptyEl = document.getElementById("empty");
-const qEl     = document.getElementById("q");
+const qEl = document.getElementById("q");
+const toastEl = document.getElementById("toast");
 
 function esc(s){
   return String(s).replace(/[&<>"']/g, c => ({
     "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
   }[c]));
 }
+function viewUrl(fileId){ return "https://drive.google.com/file/d/" + fileId + "/view"; }
+function dlUrl(fileId){ return "https://drive.google.com/uc?export=download&id=" + fileId; }
 
+/* ---------- 現場の記憶 ---------- */
+function loadPrefs(){
+  try {
+    const p = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
+    if (p.site === "noie" || p.site === "folq") return p.site;
+  } catch (e) {}
+  return null;
+}
+function savePrefs(){
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify({ site: state.site })); } catch (e) {}
+}
+
+/* ---------- JSONP ---------- */
+let jsonpSeq = 0;
+function jsonp(url, timeoutMs){
+  return new Promise((resolve, reject) => {
+    const cbName = "__manualCb" + (++jsonpSeq) + "_" + Date.now();
+    const script = document.createElement("script");
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error("timeout"));
+    }, timeoutMs || 10000);
+    function cleanup(){
+      clearTimeout(timer);
+      delete window[cbName];
+      if (script.parentNode) script.parentNode.removeChild(script);
+    }
+    window[cbName] = (data) => { cleanup(); resolve(data); };
+    script.onerror = () => { cleanup(); reject(new Error("load error")); };
+    script.src = url + (url.indexOf("?") >= 0 ? "&" : "?") + "callback=" + cbName;
+    document.head.appendChild(script);
+  });
+}
+
+function loadApi(){
+  if (!API_URL) return Promise.resolve(false);
+  return jsonp(API_URL + "?action=list", 10000).then(data => {
+    if (data && data.ok && Array.isArray(data.items) && data.items.length > 0) {
+      state.items = data.items.map(it => ({
+        itemId: String(it.itemId || ""),
+        name: String(it.name || ""),
+        category: String(it.category || ""),
+        description: String(it.description || ""),
+        site: (it.site === "noie" || it.site === "folq") ? it.site : "both",
+        fileId: String(it.fileId || ""),
+        fileName: String(it.fileName || ""),
+        updatedAt: String(it.updatedAt || "")
+      }));
+      render();
+      return true;
+    }
+    return false;
+  }).catch(() => false); // 読めなければ内蔵の一覧のまま
+}
+
+/* ---------- 現場選択 ---------- */
+function chooseSite(site){
+  state.site = site;
+  document.body.dataset.site = site;
+  savePrefs();
+  document.getElementById("headSiteName").textContent = SITES[site].name;
+  document.getElementById("headSiteFull").textContent = SITES[site].full;
+  document.getElementById("siteChipName").textContent = SITES[site].name;
+  chooseEl.hidden = true;
+  mainEl.hidden = false;
+  render();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll("[data-choose]").forEach(btn => {
+  btn.addEventListener("click", () => chooseSite(btn.dataset.choose));
+});
+document.getElementById("switchBtn").addEventListener("click", () => {
+  mainEl.hidden = true;
+  chooseEl.hidden = false;
+  window.scrollTo(0, 0);
+});
+
+/* ---------- 一覧の表示 ---------- */
+function siteItems(){
+  return state.items.filter(m => m.site === state.site || m.site === "both");
+}
+function filtered(){
+  const q = state.query.trim().toLowerCase();
+  return siteItems().filter(m => {
+    if (state.category !== "すべて" && m.category !== state.category) return false;
+    if (!q) return true;
+    const hay = (m.name + " " + m.category + " " + (m.description || "")).toLowerCase();
+    return q.split(/\s+/).every(word => hay.includes(word));
+  });
+}
 function renderChips(){
   const names = ["すべて", ...CATEGORIES];
   chipsEl.innerHTML = names.map(name =>
@@ -209,48 +543,230 @@ function renderChips(){
     });
   });
 }
-
-function filtered(){
-  const q = state.query.trim().toLowerCase();
-  return MANUALS.filter(m => {
-    if (state.category !== "すべて" && m.category !== state.category) return false;
-    if (!q) return true;
-    const hay = (m.title + " " + m.category + " " + (m.desc || "")).toLowerCase();
-    return q.split(/\s+/).every(word => hay.includes(word));
-  });
-}
-
 function render(){
   renderChips();
   const items = filtered();
   countEl.textContent = items.length + " 件のマニュアル";
   emptyEl.hidden = items.length > 0;
-  listEl.innerHTML = items.map(m => {
-    const ready = m.url && m.url.trim() !== "";
-    const button = ready
-      ? `<a class="open" href="${esc(m.url)}" target="_blank" rel="noopener">最新版を開く</a>`
-      : `<span class="open disabled" aria-disabled="true">準備中</span>`;
-    const badge = ready
-      ? `<span class="badge">最新版</span>`
-      : `<span class="badge prep">準備中</span>`;
-    return `<article class="item">
-      <div class="item-top">
-        <h2>${esc(m.title)}</h2>
-        ${badge}
+  let html = items.map(m => {
+    const ready = !!m.fileId;
+    const status = ready
+      ? `<span class="ok">● PDFあり</span>${m.updatedAt ? "・更新 " + esc(m.updatedAt) : ""}`
+      : "準備中";
+    const dl = ready
+      ? `<a class="t-dl" href="${esc(dlUrl(m.fileId))}" target="_blank" rel="noopener">ダウンロード</a>`
+      : "";
+    return `<div class="tile" role="button" tabindex="0" data-id="${esc(m.itemId)}"
+        data-ready="${ready ? "1" : "0"}" aria-label="${esc(m.name)}${ready ? "（PDFあり）" : "（準備中）"}">
+      <div class="t-name">${esc(m.name)}</div>
+      <div>
+        <div class="t-status">${status}</div>
+        ${dl}
       </div>
-      <p class="meta">
-        <span>カテゴリ：${esc(m.category)}</span>
-        <span>バージョン：${esc(m.version)}</span>
-        <span>更新日：${esc(m.updated)}</span>
-      </p>
-      ${m.desc ? `<p class="desc">${esc(m.desc)}</p>` : ""}
-      ${button}
-    </article>`;
+    </div>`;
   }).join("");
+  html += `<div class="tile add" role="button" tabindex="0" data-add="1"
+      aria-label="新しいマニュアルを追加">
+    <div class="plus">＋</div>
+    <div class="t-name">新しいマニュアルを追加</div>
+  </div>`;
+  gridEl.innerHTML = html;
+  gridEl.querySelectorAll(".tile").forEach(tile => {
+    const open = () => {
+      if (tile.dataset.add) { openUpload(null); return; }
+      const item = state.items.find(x => x.itemId === tile.dataset.id);
+      if (!item) return;
+      if (item.fileId) window.open(viewUrl(item.fileId), "_blank", "noopener");
+      else openUpload(item);
+    };
+    tile.addEventListener("click", (ev) => {
+      if (ev.target.closest(".t-dl")) return; // ダウンロードはリンクのまま
+      open();
+    });
+    tile.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); }
+    });
+  });
+}
+qEl.addEventListener("input", () => { state.query = qEl.value; render(); });
+
+/* ---------- トースト ---------- */
+let toastTimer = 0;
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastEl.hidden = true; }, 3000);
 }
 
-qEl.addEventListener("input", () => { state.query = qEl.value; render(); });
-render();
+/* ---------- アップロード画面 ---------- */
+const overlayEl = document.getElementById("uploadOverlay");
+const formEl = document.getElementById("uploadForm");
+const upTitleEl = document.getElementById("upTitle");
+const upSiteLineEl = document.getElementById("upSiteLine");
+const upTargetEl = document.getElementById("upTarget");
+const upNewFieldsEl = document.getElementById("upNewFields");
+const upNewNameEl = document.getElementById("upNewName");
+const upNewCategoryEl = document.getElementById("upNewCategory");
+const upNewDescEl = document.getElementById("upNewDesc");
+const upBothEl = document.getElementById("upBoth");
+const upFileEl = document.getElementById("upFile");
+const upFileNameEl = document.getElementById("upFileName");
+const upPasscodeEl = document.getElementById("upPasscode");
+const upStatusEl = document.getElementById("upStatus");
+const upSubmitEl = document.getElementById("upSubmit");
+const upDeleteEl = document.getElementById("upDelete");
+
+upNewCategoryEl.innerHTML = CATEGORIES.map(c =>
+  `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+
+let pendingToken = null;
+let uploadTimer = 0;
+
+function setStatus(msg, kind){
+  upStatusEl.textContent = msg || "";
+  upStatusEl.className = "status" + (kind ? " " + kind : "");
+}
+
+function buildTargetOptions(selectedId){
+  const items = siteItems();
+  let html = items.map(m =>
+    `<option value="${esc(m.itemId)}" ${m.itemId === selectedId ? "selected" : ""}>${esc(m.name)}${m.site === "both" ? "" : "（" + SITES[m.site].name + "）"}</option>`
+  ).join("");
+  html += `<option value="__new__" ${!selectedId ? "selected" : ""}>＋ 新しいマニュアルを追加</option>`;
+  upTargetEl.innerHTML = html;
+}
+
+function syncUploadForm(){
+  const isNew = upTargetEl.value === "__new__";
+  upNewFieldsEl.hidden = !isNew;
+  const item = isNew ? null : state.items.find(x => x.itemId === upTargetEl.value);
+  upTitleEl.textContent = item ? item.name + " にPDFをアップロード" : "新しいマニュアルを追加";
+  upDeleteEl.hidden = !(item && item.fileId);
+  if (isNew) {
+    document.getElementById("upItemId").value = "";
+  } else {
+    document.getElementById("upItemId").value = item ? item.itemId : "";
+  }
+}
+
+function openUpload(item){
+  if (!state.site) return;
+  upSiteLineEl.textContent = "現場：" + SITES[state.site].full;
+  buildTargetOptions(item ? item.itemId : null);
+  upFileEl.value = "";
+  upFileNameEl.textContent = "ファイルが選択されていません";
+  upPasscodeEl.value = "";
+  setStatus("");
+  upSubmitEl.disabled = false;
+  syncUploadForm();
+  if (!API_URL) {
+    setStatus("アップロード機能はまだ設定されていません。", "err");
+    upSubmitEl.disabled = true;
+  }
+  overlayEl.hidden = false;
+  document.body.style.overflow = "hidden";
+}
+function closeUpload(){
+  overlayEl.hidden = true;
+  document.body.style.overflow = "";
+  clearTimeout(uploadTimer);
+  pendingToken = null;
+}
+upTargetEl.addEventListener("change", syncUploadForm);
+document.getElementById("upCancel").addEventListener("click", closeUpload);
+overlayEl.addEventListener("click", (ev) => { if (ev.target === overlayEl) closeUpload(); });
+
+upFileEl.addEventListener("change", () => {
+  const f = upFileEl.files && upFileEl.files[0];
+  if (!f) { upFileNameEl.textContent = "ファイルが選択されていません"; return; }
+  upFileNameEl.textContent = f.name + "（" + Math.round(f.size / 1024) + " KB）";
+  if (f.size > MAX_PDF_BYTES) setStatus("PDFは10MBまでです。", "err");
+  else if (f.type !== "application/pdf" && !/\.pdf$/i.test(f.name)) setStatus("PDFファイルを選んでください。", "err");
+  else setStatus("");
+});
+
+formEl.addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  if (!API_URL) { setStatus("アップロード機能はまだ設定されていません。", "err"); return; }
+  const f = upFileEl.files && upFileEl.files[0];
+  if (!f) { setStatus("PDFファイルを選んでください。", "err"); return; }
+  if (f.size > MAX_PDF_BYTES) { setStatus("PDFは10MBまでです。", "err"); return; }
+  if (f.type !== "application/pdf" && !/\.pdf$/i.test(f.name)) {
+    setStatus("PDFファイルを選んでください。", "err"); return;
+  }
+  if (!upPasscodeEl.value) { setStatus("暗証番号を入力してください。", "err"); return; }
+  const isNew = upTargetEl.value === "__new__";
+  if (isNew && !upNewNameEl.value.trim()) {
+    setStatus("マニュアル名を入力してください。", "err"); return;
+  }
+  // 新規のときだけ現場を送る（両方チェックで both）。
+  document.getElementById("upSite").value =
+    (isNew && upBothEl.checked) ? "both" : state.site;
+  pendingToken = "up" + Date.now() + "_" + Math.floor(Math.random() * 100000);
+  document.getElementById("upToken").value = pendingToken;
+  setStatus("アップロード中です…", "");
+  upSubmitEl.disabled = true;
+  formEl.action = API_URL + "?upload=1";
+  formEl.submit();
+  clearTimeout(uploadTimer);
+  uploadTimer = setTimeout(() => {
+    if (!pendingToken) return;
+    pendingToken = null;
+    upSubmitEl.disabled = false;
+    setStatus("応答がありませんでした。電波の良いところでもう一度お試しください。", "err");
+  }, 150000); // 10MBまでの送信待ち
+});
+
+/* iframeからの postMessage（アップロード結果）を受け取る */
+window.addEventListener("message", (ev) => {
+  const data = ev.data;
+  if (!data || typeof data !== "object" || !data.token) return;
+  if (data.token !== pendingToken) return; // 今回の送信でない
+  clearTimeout(uploadTimer);
+  pendingToken = null;
+  upSubmitEl.disabled = false;
+  if (data.ok) {
+    closeUpload();
+    loadApi().then(() => toast("アップロードしました"));
+  } else {
+    setStatus(data.error || "アップロードできませんでした。", "err");
+  }
+});
+
+/* ---------- PDFの削除 ---------- */
+upDeleteEl.addEventListener("click", () => {
+  const itemId = document.getElementById("upItemId").value;
+  const item = state.items.find(x => x.itemId === itemId);
+  if (!item || !item.fileId) return;
+  if (!upPasscodeEl.value) { setStatus("削除するには暗証番号を入力してください。", "err"); return; }
+  if (!window.confirm("「" + item.name + "」のPDFを削除しますか？")) return;
+  if (!API_URL) { setStatus("アップロード機能はまだ設定されていません。", "err"); return; }
+  setStatus("削除中です…", "");
+  upDeleteEl.disabled = true;
+  jsonp(API_URL + "?action=deletePdf&itemId=" + encodeURIComponent(itemId) +
+    "&passcode=" + encodeURIComponent(upPasscodeEl.value), 15000).then(data => {
+    upDeleteEl.disabled = false;
+    if (data && data.ok) {
+      closeUpload();
+      loadApi().then(() => toast("削除しました"));
+    } else {
+      setStatus((data && data.error) || "削除できませんでした。", "err");
+    }
+  }).catch(() => {
+    upDeleteEl.disabled = false;
+    setStatus("通信できませんでした。もう一度お試しください。", "err");
+  });
+});
+
+/* ---------- 初期表示 ---------- */
+const savedSite = loadPrefs();
+if (savedSite) {
+  chooseSite(savedSite);
+} else {
+  render();
+}
+loadApi();
 </script>
 </body>
 </html>
