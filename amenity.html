@@ -160,6 +160,10 @@ font-size:15.5px; font-weight:800;
 .cat-chips{display:flex; gap:8px; flex-wrap:wrap; padding:12px 0 4px;}
 .cat-chip{min-height:44px; padding:8px 14px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); font-size:14px; font-weight:700;}
 .cat-chip.on{background:var(--btn); color:var(--btn-ink); border-color:var(--btn);}
+/* カテゴリ絞り込みは1つのボタンにまとめる（開いたときだけチップを表示） */
+.cat-toggle{width:100%; min-height:48px; margin-top:12px; padding:10px 16px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); font-size:14px; font-weight:700; text-align:left; display:flex; justify-content:space-between; align-items:center; gap:8px;}
+.cat-toggle .cat-arrow{font-weight:800; color:var(--sub);}
+.cat-chips[hidden]{display:none;}
 .edit-btn{flex:none; min-height:44px; padding:10px 16px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); font-size:14px; font-weight:700;}
 /* 発注タブの依頼行のボタン（注文済みにする／削除）。ここがないと素の文字だけになり押せない */
 .req-acts{flex:none; display:flex; flex-direction:column; gap:8px;}
@@ -309,14 +313,16 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <button id="tabBtnHistory" class="site-tab-btn" role="tab" aria-selected="false">履歴</button>
 </div>
 <div id="paneOrder">
-<div class="cat-chips" id="orderCatChips"></div>
+<button class="cat-toggle" id="orderCatToggle" aria-expanded="false"><span id="orderCatToggleLabel"></span><span class="cat-arrow">▾</span></button>
+<div class="cat-chips" id="orderCatChips" hidden></div>
 <div class="items" id="items"></div>
 </div>
 <div id="paneFulfill" hidden>
 <button id="fulfillAddItemBtn" class="primary fulfill-add">品目を追加</button>
 <div class="items" id="fulfillList"></div>
 <h2 class="fulfill-sec-title" id="fulfillItemsTitle">アメニティ項目</h2>
-<div class="cat-chips" id="fulfillCatChips"></div>
+<button class="cat-toggle" id="fulfillCatToggle" aria-expanded="false"><span id="fulfillCatToggleLabel"></span><span class="cat-arrow">▾</span></button>
+<div class="cat-chips" id="fulfillCatChips" hidden></div>
 <div class="items" id="fulfillItems"></div>
 </div>
 <div id="paneHistory" hidden>
@@ -1313,6 +1319,43 @@ state.catFilter = "all";
 buildCatChips();
 }
 }
+/* カテゴリ絞り込みは1つのボタンにまとめる（開いたときだけチップを表示）。 */
+function catLabel(){
+var c = null;
+CATEGORIES.forEach(function(x){ if (x.key === state.catFilter) c = x; });
+return c ? c.label : "すべて";
+}
+function syncCatToggles(){
+[["orderCatToggle", "orderCatChips", "orderCatToggleLabel"], ["fulfillCatToggle", "fulfillCatChips", "fulfillCatToggleLabel"]].forEach(function(p){
+var t = $(p[0]), box = $(p[1]), lab = $(p[2]);
+if (!t || !box) return;
+var open = !box.hidden;
+t.setAttribute("aria-expanded", open ? "true" : "false");
+if (lab) lab.textContent = "カテゴリ：" + catLabel();
+var ar = t.querySelector(".cat-arrow");
+if (ar) ar.textContent = open ? "▴" : "▾";
+});
+}
+function closeCatPanels(){
+[["orderCatToggle", "orderCatChips"], ["fulfillCatToggle", "fulfillCatChips"]].forEach(function(p){
+var t = $(p[0]), box = $(p[1]);
+if (!box) return;
+box.hidden = true;
+if (t) t.setAttribute("aria-expanded", "false");
+});
+syncCatToggles();
+}
+function wireCatToggles(){
+[["orderCatToggle", "orderCatChips"], ["fulfillCatToggle", "fulfillCatChips"]].forEach(function(p){
+var t = $(p[0]), box = $(p[1]);
+if (!t || !box || t.dataset.wired) return;
+t.dataset.wired = "1";
+t.addEventListener("click", function(){
+box.hidden = !box.hidden;
+syncCatToggles();
+});
+});
+}
 function buildCatChips(){
 [["orderCatChips"], ["fulfillCatChips"]].forEach(function(pair){
 var box = $(pair[0]);
@@ -1328,10 +1371,13 @@ state.catFilter = c.key;
 buildCatChips();
 buildItems();
 buildFulfillItems();
+closeCatPanels();
 });
 box.appendChild(b);
 });
 });
+wireCatToggles();
+syncCatToggles();
 }
 /* ---------- 発注タブ：アメニティ項目一覧＋編集 ---------- */
 function buildFulfillItems(){
