@@ -707,15 +707,48 @@ formEl.addEventListener("submit", (ev) => {
   document.getElementById("upToken").value = pendingToken;
   setStatus("アップロード中です…", "");
   upSubmitEl.disabled = true;
-  formEl.action = API_URL + "?upload=1";
-  formEl.submit();
-  clearTimeout(uploadTimer);
-  uploadTimer = setTimeout(() => {
-    if (!pendingToken) return;
-    pendingToken = null;
-    upSubmitEl.disabled = false;
-    setStatus("応答がありませんでした。電波の良いところでもう一度お試しください。", "err");
-  }, 150000); // 10MBまでの送信待ち
+  // iframe送信ではファイル本体がサーバーに届かないため、fetchで直接POSTする。
+  // 応答は読めない（no-cors）ので、一覧を繰り返し読んで保存を確認する。
+  const fd = new FormData(formEl);
+  const targetItemId = document.getElementById("upItemId").value;
+  const targetName = isNew ? upNewNameEl.value.trim() : "";
+  let pollCount = 0;
+  const checkSaved = () => {
+    pollCount++;
+    loadApi().then(() => {
+      let done = false;
+      if (targetItemId) {
+        const it = state.items.find(x => x.itemId === targetItemId);
+        done = !!(it && it.fileId);
+      } else if (targetName) {
+        done = state.items.some(x => x.name === targetName && x.fileId);
+      }
+      if (done) {
+        clearTimeout(uploadTimer);
+        pendingToken = null;
+        upSubmitEl.disabled = false;
+        closeUpload();
+        toast("アップロードしました");
+      } else if (pollCount >= 20) {
+        clearTimeout(uploadTimer);
+        pendingToken = null;
+        upSubmitEl.disabled = false;
+        setStatus("アップロードできませんでした。暗証番号とPDFを確認して、もう一度お試しください。", "err");
+      } else {
+        uploadTimer = setTimeout(checkSaved, 3000);
+      }
+    }).catch(() => {
+      if (pollCount >= 20) {
+        pendingToken = null;
+        upSubmitEl.disabled = false;
+        setStatus("通信できませんでした。もう一度お試しください。", "err");
+      } else {
+        uploadTimer = setTimeout(checkSaved, 3000);
+      }
+    });
+  };
+  fetch(API_URL + "?upload=1", { method: "POST", mode: "no-cors", body: fd }).catch(() => {});
+  uploadTimer = setTimeout(checkSaved, 3000);
 });
 
 /* iframeからの postMessage（アップロード結果）を受け取る */
