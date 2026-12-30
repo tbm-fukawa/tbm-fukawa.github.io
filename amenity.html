@@ -253,6 +253,15 @@ background:#fff; color:#111; font-weight:800; font-size:15px;
 #editOverlay .pass-card label{font-size:14px; font-weight:700; display:flex; flex-direction:column; gap:6px; margin-top:12px;}
 #editOverlay .pass-card input, #editOverlay .pass-card select, #editOverlay .pass-card textarea{min-height:52px; padding:11px 13px; border:1.5px solid var(--line); border-radius:12px; background:var(--bg); color:var(--ink); font:inherit; font-size:16px;}
 #editOverlay .pass-card textarea{min-height:84px; resize:vertical;}
+/* edit dialog: photo block (add / change / delete an item photo) */
+.photo-edit{margin-top:14px; border-top:1px solid var(--line); padding-top:14px;}
+.photo-edit .photo-label{font-size:14px; font-weight:700;}
+.photo-edit .photo-preview{width:92px; height:92px; border-radius:16px; overflow:hidden; background:var(--chip); margin-top:8px; display:flex; align-items:center; justify-content:center;}
+.photo-edit .photo-preview img{width:100%; height:100%; object-fit:cover; display:block;}
+.photo-edit .photo-none{font-size:13px; color:var(--sub); font-weight:700;}
+.photo-edit .photo-btns{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+.photo-edit .photo-status{font-size:13px; color:var(--sub); margin-top:8px; min-height:18px;}
+.photo-edit .photo-status.err{color:#c0392b;}
 .empty{padding:18px 16px; color:var(--sub); font-size:14.5px;}
 .photo-ph{flex:none; width:48px; height:48px; border-radius:12px; background:var(--chip); display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:800; color:var(--sub);}
 
@@ -393,6 +402,7 @@ border-radius:24px; padding:26px 22px; box-shadow:var(--shadow);
 <div class="pass-card" role="dialog" aria-modal="true" aria-labelledby="editTitle">
 <h2 id="editTitle"></h2>
 <div id="editFields"></div>
+<div id="editPhoto"></div>
 <div class="actions">
 <button class="primary" id="editSave"></button>
 <button class="ghost" id="editRevert" hidden></button>
@@ -701,7 +711,23 @@ cat_toilet:"トイレ・紙類",
 cat_kitchen:"キッチン",
 cat_food:"食品・飲み物",
 cat_clean:"清掃用品",
-cat_other:"その他"
+cat_other:"その他",
+photoTitle:"写真",
+photoNone:"写真なし",
+photoAdd:"写真を追加",
+photoChange:"写真を変更",
+photoDel:"写真を削除",
+photoDelTitle:"写真を削除しますか？",
+photoDelMsg:"この品目の写真を削除します。よろしいですか？",
+photoUploading:"アップロード中…",
+photoUploadingSave:"写真をアップロード中です",
+photoDeleting:"削除中…",
+photoErrFile:"画像ファイルを選んでください",
+photoErrTooLarge:"画像が大きすぎます",
+photoErrChunk:"写真の送信で失敗しました",
+photoErrFinish:"写真の保存で失敗しました",
+photoErrVerify:"写真の確認で失敗しました",
+photoDelErr:"写真を削除できませんでした"
 };
 Object.keys(EXTRA_JA).forEach(function(k){ T.ja[k] = EXTRA_JA[k]; });
 /* 従業員向け画面の文言（拠点選択・品目一覧・注文確認・完了画面・最近の注文）。
@@ -847,9 +873,16 @@ return (UNIT_NAMES[item.unit] && UNIT_NAMES[item.unit][state.lang]) || item.unit
 function stdText(item){ return t().standard + " " + item.std + " " + unitName(item);}
 
 /* ---------- photos (Drive thumbnails) ---------- */
+/* 楽観的表示：写真を選んだ直後の圧縮画像を、サーバーでの確認が取れる前から
+   プレビューとタイルに表示するための一時置き場。確認が取れたら Drive の
+   写真に置き換わる。失敗したら消して元の写真に戻す。ページを閉じる・
+   開き直すと消える（確認が取れる前の写真は出ない可能性がある、仕様）。 */
+var _optimisticPhotos = {};
 function driveThumbUrl(fileId, size){ return "https://drive.google.com/thumbnail?id=" + encodeURIComponent(fileId) + "&sz=w" + (size || 200); }
 function photoUrlFor(item, size){
-if (!item || !item.photoKey) return "";
+if (!item) return "";
+if (_optimisticPhotos[item.key]) return _optimisticPhotos[item.key];
+if (!item.photoKey) return "";
 return driveThumbUrl(item.photoKey, size);
 }
 function photoPlaceholderEl(label){
@@ -857,6 +890,353 @@ var ph = document.createElement("div");
 ph.className = "photo-ph";
 ph.textContent = (label || "").charAt(0);
 return ph;
+}
+
+/* ---------- photo upload (chunked JSONP, optimistic display) ---------- */
+/* 圧縮：canvasで長辺480px・JPEGに縮小する。写真は20〜30枚入れる想定で、
+   チャンク数を減らして速く終わらせるため、画質は多少落としてよい仕様。
+   結果のbase64がAPI上限（300,000文字）に収まらなければ画質・サイズを
+   下げてやり直す。どれにも収まらなければ失敗（nullを返す）。
+   表示は Driveサムネイルの小さいもの（タイル w200、ライトボックス w1000）を
+   使い、フルサイズ原画は表示しない。 */
+var PHOTO_B64_LIMIT = 280000; // API上限300,000に余裕を持たせる
+var PHOTO_CHUNK_SIZE = 6000; // サーバー側の1チャンク上限と同じ
+function shrinkImageFile(file, cb){
+var img = new Image();
+var url = URL.createObjectURL(file);
+img.onload = function(){
+URL.revokeObjectURL(url);
+var attempts = [[480, 0.65], [480, 0.5], [360, 0.5], [320, 0.4]];
+var i = 0;
+function tryOnce(){
+if (i >= attempts.length){ cb(null, "large"); return; }
+var maxSide = attempts[i][0], q = attempts[i][1]; i++;
+var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+if (!w || !h){ cb(null, "decode"); return; }
+var scale = Math.min(1, maxSide / Math.max(w, h));
+var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+var cv = document.createElement("canvas");
+cv.width = cw; cv.height = ch;
+var ctx = cv.getContext("2d");
+if (!ctx){ cb(null, "decode"); return; }
+ctx.drawImage(img, 0, 0, cw, ch);
+var dataUrl;
+try { dataUrl = cv.toDataURL("image/jpeg", q); } catch (e){ tryOnce(); return; }
+var b64 = (dataUrl.split(",")[1] || "");
+if (!b64 || b64.length > PHOTO_B64_LIMIT){ tryOnce(); return; }
+cb({ dataUrl:dataUrl, b64:b64 });
+}
+tryOnce();
+};
+img.onerror = function(){ URL.revokeObjectURL(url); cb(null, "decode"); };
+img.src = url;
+}
+function makePhotoUploadId(){ return "U" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+/* チャンクを順に送る。onDone(null) が成功、onDone("chunk", err) が失敗。 */
+function uploadPhotoInChunks(uploadId, b64, onDone){
+var total = Math.ceil(b64.length / PHOTO_CHUNK_SIZE);
+var idx = 0;
+function sendNext(){
+if (idx >= total){ onDone(null); return; }
+var chunk = b64.slice(idx * PHOTO_CHUNK_SIZE, (idx + 1) * PHOTO_CHUNK_SIZE);
+var cur = idx; idx++;
+apiCall({ action:"uploadPhotoChunk", uploadId:uploadId, index:cur, chunk:chunk }, function(res){
+if (res && res.ok){ sendNext(); }
+else { onDone("chunk", res && res.error ? String(res.error) : ""); }
+}, 30000);
+}
+sendNext();
+}
+/* その場で受け取った list 応答から、対象品目の photoKey を読む。
+   グローバル state の古い値では判定しない。 */
+function photoKeyFromListData(data, key){
+if (!data) return "";
+var found = "";
+(data.overrides || []).forEach(function(o){ if (o.key === key) found = o.photoKey || ""; });
+if (!found) (data.addedItems || []).forEach(function(a){ if (a.key === key) found = a.photoKey || ""; });
+return found;
+}
+/* list を取り直して、対象品目に photoKey が付いたことを確認する。
+   初回が古いデータを返すことがあるので、付いていなければ3秒後にもう一度だけ確認する。 */
+function verifyPhotoSaved(key, cb){
+refreshApi(function(res){
+var pk = res && res.ok ? photoKeyFromListData(res, key) : "";
+if (pk){ cb(true); return; }
+setTimeout(function(){
+refreshApi(function(res2){
+var pk2 = res2 && res2.ok ? photoKeyFromListData(res2, key) : "";
+cb(!!pk2);
+}, { timeoutMs: 20000 });
+}, 3000);
+}, { timeoutMs: 20000 });
+}
+/* 削除の確認：list を取り直して、対象品目の photoKey が空なことを確かめる。
+   残っていたら3秒後にもう一度だけ確認する。 */
+function verifyPhotoCleared(key, cb){
+refreshApi(function(res){
+var pk = res && res.ok ? photoKeyFromListData(res, key) : "";
+if (!pk){ cb(true); return; }
+setTimeout(function(){
+refreshApi(function(res2){
+var pk2 = res2 && res2.ok ? photoKeyFromListData(res2, key) : "";
+cb(!pk2);
+}, { timeoutMs: 20000 });
+}, 3000);
+}, { timeoutMs: 20000 });
+}
+/* 写真アップロードの3段階：送信（chunk）→保存（finish）→確認（list再取得）。
+   dialogVals: { key（生キー）, name, unit, std, scope }（ダイアログのその時点の入力値）。
+   onProgress(stage): "sending" | "saving" | "verifying"。
+   onDone(null, fileId) が成功、onDone({stage, error}) が失敗。 */
+function uploadPhotoForItem(b64, dialogVals, onProgress, onDone){
+var uploadId = makePhotoUploadId();
+onProgress("sending");
+uploadPhotoInChunks(uploadId, b64, function(errStage, errMsg){
+if (errStage){ onDone({ stage:errStage, error:errMsg }); return; }
+onProgress("saving");
+apiCall({ action:"finishPhotoUpload", uploadId:uploadId, key:dialogVals.key, name:dialogVals.name, unit:dialogVals.unit, reorder:dialogVals.std, siteScope:dialogVals.scope, mime:"image/jpeg" }, function(res){
+if (!res || !res.ok){ onDone({ stage:"finish", error:res && res.error ? String(res.error) : "" }); return; }
+var fileId = res.fileId || "";
+onProgress("verifying");
+verifyPhotoSaved(dialogVals.key, function(ok){
+if (ok) onDone(null, fileId);
+else onDone({ stage:"verify", error:"" });
+});
+}, 60000);
+});
+}
+/* ローカル状態（state.api＋listキャッシュ）に写真を即反映する。
+   初期品目は上書き行の photoKey、追加品目は追加行の photoKey を書く。
+   dialogVals は、上書き行がまだ無いときに作るためのダイアログの値。
+   setOverride は photoKey に触らないので、保存で写真が消えることはない。 */
+function applyLocalPhotoKey(item, rawKey, isAdded, photoKey, dialogVals){
+if (isAdded){
+state.api.addedItems.forEach(function(a){ if (a.key === rawKey) a.photoKey = photoKey; });
+mutateListCache(function(d){ (d.addedItems || []).forEach(function(a){ if (a.key === rawKey) a.photoKey = photoKey; }); });
+return;
+}
+var done = false;
+state.api.overrides.forEach(function(o){ if (o.key === rawKey){ o.photoKey = photoKey; done = true; } });
+if (!done && photoKey){
+var v = dialogVals || { name:item.name, unit:item.unit, std:item.std, scope:item.siteScope || "both" };
+state.api.overrides.push({ key:rawKey, name:v.name, unit:v.unit, reorderPoint:v.std, siteScope:v.scope, updatedAt:"", photoKey:photoKey });
+}
+mutateListCache(function(d){
+d.overrides = d.overrides || [];
+var done2 = false;
+d.overrides.forEach(function(o){ if (o.key === rawKey){ o.photoKey = photoKey; done2 = true; } });
+if (!done2 && photoKey){
+var v2 = dialogVals || { name:item.name, unit:item.unit, std:item.std, scope:item.siteScope || "both" };
+d.overrides.push({ key:rawKey, name:v2.name, unit:v2.unit, reorderPoint:v2.std, siteScope:v2.scope, updatedAt:"", photoKey:photoKey });
+}
+});
+}
+
+/* ---------- edit dialog: photo block ---------- */
+/* 品目編集ダイアログに入れる写真ブロック。初期品目・追加品目の両方で使う。
+   写真を選んだ直後に圧縮画像をその場のプレビューと一覧のタイルに即表示し
+   （楽観的表示）、裏で送信→保存→確認を進める。確認が取れたら Drive の
+   写真で確定表示にし、失敗したら元の写真に戻して失敗を表示する。
+   アップロード中はダイアログの保存を無効化する（保存と写真書き込みが
+   同じ上書き行を触って食い違うのを防ぐため）。 */
+var _photoUploadingKeys = {};
+function buildPhotoEditBlock(item){
+var box = $("editPhoto");
+if (!box) return;
+var isAdded = item.key.indexOf("added:") === 0;
+var rawKey = isAdded ? item.key.slice(6) : item.key;
+var st = {
+photoKey: item.photoKey || "",
+status: "",
+isErr: false,
+uploading: false
+};
+var fileInput = document.createElement("input");
+fileInput.type = "file";
+fileInput.accept = "image/*";
+fileInput.style.display = "none";
+function dialogVals(){
+return {
+key: rawKey,
+name: ($("eName") ? $("eName").value.trim() : item.name) || item.name,
+unit: $("eUnit") ? $("eUnit").value : item.unit,
+std: $("eStd") ? (parseInt($("eStd").value, 10) || 0) : (item.std || 0),
+scope: $("eScope") ? $("eScope").value : (item.siteScope || "both")
+};
+}
+function currentPhotoUrl(){
+if (_optimisticPhotos[item.key]) return _optimisticPhotos[item.key];
+if (st.photoKey) return driveThumbUrl(st.photoKey, 200);
+return "";
+}
+function setSaveEnabled(on){
+var sv = $("editSave");
+if (!sv) return;
+sv.disabled = !on;
+sv.textContent = on ? t().saveBtn : t().photoUploadingSave;
+}
+function render(){
+if ($("editOverlay").hidden) return;
+box.innerHTML = "";
+var wrap = document.createElement("div");
+wrap.className = "photo-edit";
+var lab = document.createElement("div");
+lab.className = "photo-label";
+lab.textContent = t().photoTitle;
+wrap.appendChild(lab);
+var prev = document.createElement("div");
+prev.className = "photo-preview";
+var url = currentPhotoUrl();
+if (url){
+var img = document.createElement("img");
+img.src = url;
+img.alt = itemName(item);
+img.onerror = function(){
+prev.innerHTML = "";
+var s = document.createElement("span");
+s.className = "photo-none";
+s.textContent = t().photoNone;
+prev.appendChild(s);
+};
+prev.appendChild(img);
+} else {
+var none = document.createElement("span");
+none.className = "photo-none";
+none.textContent = t().photoNone;
+prev.appendChild(none);
+}
+wrap.appendChild(prev);
+var btns = document.createElement("div");
+btns.className = "photo-btns";
+var addBtn = document.createElement("button");
+addBtn.type = "button";
+addBtn.className = "mini-btn";
+addBtn.textContent = (st.photoKey || _optimisticPhotos[item.key]) ? t().photoChange : t().photoAdd;
+addBtn.addEventListener("click", function(){
+if (st.uploading || _photoUploadingKeys[item.key]) return;
+fileInput.click();
+});
+btns.appendChild(addBtn);
+if (st.photoKey || _optimisticPhotos[item.key]){
+var delBtn = document.createElement("button");
+delBtn.type = "button";
+delBtn.className = "mini-btn";
+delBtn.textContent = t().photoDel;
+delBtn.addEventListener("click", function(){
+if (st.uploading || _photoUploadingKeys[item.key]) return;
+deletePhotoFlow();
+});
+btns.appendChild(delBtn);
+}
+wrap.appendChild(btns);
+var status = document.createElement("div");
+status.className = "photo-status" + (st.isErr ? " err" : "");
+status.textContent = st.status || "";
+wrap.appendChild(status);
+wrap.appendChild(fileInput);
+box.appendChild(wrap);
+}
+function deletePhotoFlow(){
+openDeleteConfirm(t().photoDelTitle, t().photoDelMsg, t().del, function(){
+var prevKey = st.photoKey;
+var prevOpt = _optimisticPhotos[item.key] || "";
+/* 先に消して表示を変える（楽観的表示） */
+st.photoKey = "";
+delete _optimisticPhotos[item.key];
+st.status = t().photoDeleting; st.isErr = false;
+invalidateListFetches();
+applyLocalPhotoKey(item, rawKey, isAdded, "", null);
+buildAllLists();
+render();
+apiCall({ action:"deletePhoto", key:rawKey }, function(res){
+if (res && res.ok){
+verifyPhotoCleared(rawKey, function(ok){
+if (ok){
+st.status = ""; st.isErr = false;
+render();
+refreshTabsSoon();
+} else {
+st.photoKey = prevKey;
+if (prevOpt) _optimisticPhotos[item.key] = prevOpt;
+invalidateListFetches();
+applyLocalPhotoKey(item, rawKey, isAdded, prevKey, dialogVals());
+buildAllLists();
+st.status = t().photoDelErr; st.isErr = true;
+render();
+}
+});
+} else {
+st.photoKey = prevKey;
+if (prevOpt) _optimisticPhotos[item.key] = prevOpt;
+invalidateListFetches();
+applyLocalPhotoKey(item, rawKey, isAdded, prevKey, dialogVals());
+buildAllLists();
+st.status = t().photoDelErr; st.isErr = true;
+render();
+}
+});
+});
+}
+fileInput.addEventListener("change", function(){
+var f = fileInput.files && fileInput.files[0];
+fileInput.value = "";
+if (!f) return;
+if (st.uploading || _photoUploadingKeys[item.key]) return;
+if (!f.type || f.type.indexOf("image/") !== 0){
+st.status = t().photoErrFile; st.isErr = true; render();
+return;
+}
+var prevKey = st.photoKey;
+var prevOpt = _optimisticPhotos[item.key] || "";
+st.status = t().photoUploading; st.isErr = false;
+render();
+shrinkImageFile(f, function(out, why){
+if (!out){
+st.status = why === "decode" ? t().photoErrFile : t().photoErrTooLarge; st.isErr = true; render();
+return;
+}
+/* 選んだ直後にその場へ表示（楽観的表示）。確認を待たない。 */
+_optimisticPhotos[item.key] = out.dataUrl;
+st.uploading = true;
+_photoUploadingKeys[item.key] = true;
+setSaveEnabled(false);
+invalidateListFetches();
+buildAllLists();
+render();
+var vals = dialogVals();
+uploadPhotoForItem(out.b64, vals, function(){
+st.status = t().photoUploading; st.isErr = false;
+render();
+}, function(err, fileId){
+st.uploading = false;
+delete _photoUploadingKeys[item.key];
+setSaveEnabled(true);
+if (!err){
+/* 確認が取れたので Drive の写真で確定表示にする */
+delete _optimisticPhotos[item.key];
+st.photoKey = fileId;
+st.status = ""; st.isErr = false;
+invalidateListFetches();
+applyLocalPhotoKey(item, rawKey, isAdded, fileId, vals);
+buildAllLists();
+render();
+refreshTabsSoon();
+} else {
+delete _optimisticPhotos[item.key];
+st.photoKey = prevKey;
+if (prevOpt) _optimisticPhotos[item.key] = prevOpt;
+invalidateListFetches();
+applyLocalPhotoKey(item, rawKey, isAdded, prevKey, vals);
+buildAllLists();
+var msg = err.stage === "chunk" ? t().photoErrChunk : err.stage === "finish" ? t().photoErrFinish : t().photoErrVerify;
+st.status = msg + (err.error ? "：" + err.error : "");
+st.isErr = true;
+render();
+}
+});
+});
+});
+render();
 }
 
 /* ---------- API (JSONP) ---------- */
@@ -1634,6 +2014,7 @@ showEditError();
 });
 }
 });
+buildPhotoEditBlock(item);
 /* 元に戻す：初期品目で上書きがある場合だけ出す。追加品目には出さない。 */
 var rev = $("editRevert");
 if (hasOverride){
@@ -1644,6 +2025,7 @@ closeEdit();
 apiCall({ action:"clearOverride", key:item.key }, function(res){
 if (res && res.ok){
 state.api.overrides = state.api.overrides.filter(function(o){ return o.key !== item.key; });
+delete _optimisticPhotos[item.key];
 /* 元に戻った品名が今の絞り込みに含まれなければフィルターを戻す */
 var base = null;
 ITEMS.forEach(function(b){ if (b.key === item.key) base = b; });
@@ -1803,7 +2185,7 @@ closeEdit();
 onSave(vals);
 };
 }
-function closeEdit(){ $("editOverlay").hidden = true; $("editFields").innerHTML = ""; var rev = $("editRevert"); if (rev){ rev.hidden = true; rev.onclick = null; } }
+function closeEdit(){ $("editOverlay").hidden = true; $("editFields").innerHTML = ""; var ph = $("editPhoto"); if (ph) ph.innerHTML = ""; var rev = $("editRevert"); if (rev){ rev.hidden = true; rev.onclick = null; } }
 $("editCancel").addEventListener("click", closeEdit);
 $("editOverlay").addEventListener("click", function(e){ if (e.target === $("editOverlay")) closeEdit(); });
 /* ---------- add item (kept for the order tab) ---------- */
