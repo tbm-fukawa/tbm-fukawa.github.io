@@ -313,6 +313,14 @@
         </div>
       </div>
 
+      <div id="upEditFields" hidden>
+        <div class="field">
+          <label for="upEditName">マニュアル名</label>
+          <input type="text" id="upEditName" autocomplete="off">
+        </div>
+        <button class="btn-ghost" type="button" id="upSaveName">名前を保存する</button>
+      </div>
+
       <div class="field">
         <label>PDFファイル（10MBまで）</label>
         <label class="file-btn" for="upFile">PDFを選択</label>
@@ -331,6 +339,7 @@
       <button class="btn-primary" type="submit" id="upSubmit">アップロードする</button>
       <button class="btn-ghost" type="button" id="upCancel">キャンセル</button>
       <button class="btn-danger" type="button" id="upDelete" hidden>このPDFを削除する</button>
+      <button class="btn-danger" type="button" id="upDeleteItem" hidden>このマニュアルを削除する</button>
     </form>
   </div>
 </div>
@@ -576,6 +585,10 @@ const upPasscodeEl = document.getElementById("upPasscode");
 const upStatusEl = document.getElementById("upStatus");
 const upSubmitEl = document.getElementById("upSubmit");
 const upDeleteEl = document.getElementById("upDelete");
+const upEditFieldsEl = document.getElementById("upEditFields");
+const upEditNameEl = document.getElementById("upEditName");
+const upSaveNameEl = document.getElementById("upSaveName");
+const upDeleteItemEl = document.getElementById("upDeleteItem");
 
 upNewCategoryEl.innerHTML = CATEGORIES.map(c =>
   `<option value="${esc(c)}">${esc(c)}</option>`).join("");
@@ -603,6 +616,9 @@ function syncUploadForm(){
   const item = isNew ? null : state.items.find(x => x.itemId === upTargetEl.value);
   upTitleEl.textContent = item ? item.name + " にPDFをアップロード" : "新しいマニュアルを追加";
   upDeleteEl.hidden = !(item && item.fileId);
+  upEditFieldsEl.hidden = isNew;
+  upDeleteItemEl.hidden = isNew;
+  if (item) upEditNameEl.value = item.name;
   if (isNew) {
     document.getElementById("upItemId").value = "";
   } else {
@@ -776,6 +792,60 @@ upDeleteEl.addEventListener("click", () => {
     }
   }).catch(() => {
     upDeleteEl.disabled = false;
+    setStatus("通信できませんでした。もう一度お試しください。", "err");
+  });
+});
+
+/* ---------- 名前の保存 ---------- */
+upSaveNameEl.addEventListener("click", () => {
+  const itemId = document.getElementById("upItemId").value;
+  const name = upEditNameEl.value.trim();
+  if (!itemId) return;
+  if (!name) { setStatus("マニュアル名を入力してください。", "err"); return; }
+  if (!upPasscodeEl.value) { setStatus("保存するには暗証番号を入力してください。", "err"); return; }
+  if (!API_URL) { setStatus("アップロード機能はまだ設定されていません。", "err"); return; }
+  setStatus("保存中です…", "");
+  upSaveNameEl.disabled = true;
+  jsonp(API_URL + "?action=updateItem&itemId=" + encodeURIComponent(itemId) +
+    "&name=" + encodeURIComponent(name) +
+    "&passcode=" + encodeURIComponent(upPasscodeEl.value), 15000).then(data => {
+    upSaveNameEl.disabled = false;
+    if (data && data.ok) {
+      loadApi().then(() => {
+        setStatus("名前を保存しました。", "ok");
+        toast("名前を保存しました");
+        syncUploadForm();
+      });
+    } else {
+      setStatus((data && data.error) || "保存できませんでした。", "err");
+    }
+  }).catch(() => {
+    upSaveNameEl.disabled = false;
+    setStatus("通信できませんでした。もう一度お試しください。", "err");
+  });
+});
+
+/* ---------- マニュアル枠の削除 ---------- */
+upDeleteItemEl.addEventListener("click", () => {
+  const itemId = document.getElementById("upItemId").value;
+  const item = state.items.find(x => x.itemId === itemId);
+  if (!item) return;
+  if (!upPasscodeEl.value) { setStatus("削除するには暗証番号を入力してください。", "err"); return; }
+  if (!window.confirm("「" + item.name + "」を削除しますか？PDFも一緒に削除されます。")) return;
+  if (!API_URL) { setStatus("アップロード機能はまだ設定されていません。", "err"); return; }
+  setStatus("削除中です…", "");
+  upDeleteItemEl.disabled = true;
+  jsonp(API_URL + "?action=deleteItem&itemId=" + encodeURIComponent(itemId) +
+    "&passcode=" + encodeURIComponent(upPasscodeEl.value), 15000).then(data => {
+    upDeleteItemEl.disabled = false;
+    if (data && data.ok) {
+      closeUpload();
+      loadApi().then(() => toast("削除しました"));
+    } else {
+      setStatus((data && data.error) || "削除できませんでした。", "err");
+    }
+  }).catch(() => {
+    upDeleteItemEl.disabled = false;
     setStatus("通信できませんでした。もう一度お試しください。", "err");
   });
 });
