@@ -117,6 +117,56 @@
   .lang-list button:active{ background:var(--chip); }
   .lang-list button[aria-checked="true"]{ background:var(--accent-tint); color:var(--accent); }
 
+  /* ---------- お知らせ ---------- */
+  .notice-card{
+    background:var(--card); border:1px solid var(--mustard);
+    border-left:6px solid var(--mustard); border-radius:var(--radius);
+    padding:14px 16px; margin:0 0 14px;
+  }
+  .notice-card .nc-head{ display:flex; align-items:center; gap:8px; }
+  .notice-card .nc-label{
+    flex:none; font-size:12px; font-weight:800; color:var(--mustard);
+    border:1.5px solid var(--mustard); border-radius:999px; padding:2px 9px;
+  }
+  .notice-card .nc-title{ font-size:16px; font-weight:800; flex:1; overflow-wrap:anywhere; }
+  .notice-card .nc-close{
+    flex:none; width:36px; height:36px; border-radius:50%;
+    font-size:20px; color:var(--muted); line-height:1;
+  }
+  .notice-card .nc-body{ font-size:15px; margin:8px 0 0; white-space:pre-line; overflow-wrap:anywhere; }
+  .notice-card .nc-date{ font-size:12px; color:var(--muted); margin:6px 0 0; }
+  .notice-card .nc-edit{
+    margin-top:10px; font-size:13px; font-weight:700; color:var(--muted);
+    border:1px solid var(--border); border-radius:999px; padding:5px 12px;
+  }
+  .notice-add{
+    display:block; width:100%; text-align:center; padding:12px;
+    border:1.5px dashed var(--border); border-radius:var(--radius);
+    font-size:14px; font-weight:700; color:var(--muted); margin:0 0 14px;
+  }
+  /* ---------- 管理者モード ---------- */
+  .admin-row{ display:flex; justify-content:center; margin-top:22px; }
+  .admin-btn{
+    min-height:44px; padding:9px 18px; border-radius:999px;
+    border:1.5px solid var(--border); background:var(--card);
+    font-size:14px; font-weight:700; color:var(--muted);
+  }
+  .admin-chip{
+    display:inline-flex; align-items:center; padding:7px 13px;
+    border-radius:999px; background:var(--mustard-bg);
+    border:1.5px solid var(--mustard);
+    font-size:14px; font-weight:800; color:var(--mustard);
+  }
+  .admin-chip[hidden]{ display:none; }
+  .field textarea{
+    width:100%; min-height:120px; padding:12px 14px; font-size:16px;
+    border:1px solid var(--border); border-radius:12px;
+    background:var(--bg); color:var(--text); outline:none; resize:vertical;
+    font-family:inherit; line-height:1.6;
+  }
+  .field textarea:focus{ border-color:var(--green);
+    box-shadow:0 0 0 3px rgba(31,92,70,.18); }
+
   .count{ color:var(--muted); font-size:13px; margin:0 4px 10px; }
 
   /* ---------- 2列タイル ---------- */
@@ -269,6 +319,7 @@
 <!-- ============ 現場選択 ============ -->
 <div class="wrap" id="view-choose">
   <div class="lang-row"><button id="langBtnChoose" class="lang-btn" type="button"><span id="langBtnLabelChoose">日本語</span> ▾</button></div>
+  <div id="noticeSlotChoose"></div>
   <h1 data-i18n="appTitle">作業手順マニュアル</h1>
   <p class="hint" data-i18n="chooseHint">現場を選んでください。選んだ現場のマニュアルだけが表示されます。</p>
   <button class="site-card noie" type="button" data-choose="noie">
@@ -288,10 +339,12 @@
     <span class="arrow">›</span>
   </button>
   <p class="lead" data-i18n="chooseLead">作業手順書・マニュアル・案内の最新版だけを載せています。作業前に、使う資料のバージョンと更新日を確認してください。</p>
+  <div class="admin-row"><button id="adminBtnChoose" class="admin-btn" type="button">管理者</button></div>
 </div>
 
 <!-- ============ マニュアル一覧 ============ -->
 <div class="wrap" id="view-main" hidden>
+  <div id="noticeSlotMain"></div>
   <header>
     <div class="head-site">
       <div class="now" data-i18n="appTitle">作業手順マニュアル</div>
@@ -300,6 +353,7 @@
     </div>
     <div class="tools">
       <span class="site-chip"><span class="dot"></span><span id="siteChipName"></span></span>
+      <span id="adminChip" class="admin-chip" hidden>管理者モード</span>
       <button id="langBtnMain" class="lang-btn" type="button"><span id="langBtnLabelMain">日本語</span> ▾</button>
       <button id="switchBtn" type="button" data-i18n="switchSite">現場を変える</button>
     </div>
@@ -325,6 +379,8 @@
     <h2>管理者へ：PDFのアップロード方法</h2>
     <p>このページのタイルから直接アップロードできます。PDFがないタイルをタップするか、「＋ 新しいマニュアルを追加」をタップして、PDFファイルと暗証番号を入力してください。PDFは10MBまでです。差し替えると古いPDFは自動でゴミ箱へ入ります。PDFが入っているタイルの「差し替え」ボタンからも、入れ替えと削除ができます。削除も同じ画面からできます。タイルを長押しすると並び替えモードになり、ドラッグで順番を変えられます。保存には暗証番号が必要です。</p>
     <p>アップロードしたPDFは Googleドライブの「マニュアルPDF」フォルダに保存され、対応表はスプレッドシート「マニュアル管理」で管理しています。</p>
+    <p>「管理者」ボタンから暗証番号を入れると、管理者モードになります。管理者モードのときだけ、PDFの追加・差し替え・並び替え・お知らせの編集ができます。</p>
+    <div class="admin-row" style="justify-content:flex-start"><button id="adminBtnMain" class="admin-btn" type="button">管理者</button></div>
   </footer>
 </div>
 
@@ -426,6 +482,43 @@
 
 <div id="langList" class="lang-list" hidden></div>
 
+<!-- ============ 管理者モードの暗証番号 ============ -->
+<div class="overlay" id="adminOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+    <h2 id="adminTitle">管理者モード</h2>
+    <p class="sub">暗証番号を入力すると、管理者モードになります。この端末でだけ有効です。</p>
+    <div class="field">
+      <label for="adminPasscode">暗証番号</label>
+      <input type="password" id="adminPasscode" inputmode="numeric"
+        autocomplete="off" placeholder="暗証番号を入力">
+    </div>
+    <p class="status" id="adminStatus" aria-live="polite"></p>
+    <button class="btn-primary" type="button" id="adminPassOk">管理者モードにする</button>
+    <button class="btn-ghost" type="button" id="adminPassCancel">キャンセル</button>
+  </div>
+</div>
+
+<!-- ============ お知らせの編集 ============ -->
+<div class="overlay" id="noticeOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="noticeEditTitle">
+    <h2 id="noticeEditTitle">お知らせを編集</h2>
+    <p class="sub">ページの一番上に表示されます。従業員全員に見えます。</p>
+    <div class="field">
+      <label for="noticeTitleInput">タイトル</label>
+      <input type="text" id="noticeTitleInput" autocomplete="off"
+        placeholder="例：アメニティーセット確認表のPDFを更新しました">
+    </div>
+    <div class="field">
+      <label for="noticeBodyInput">内容</label>
+      <textarea id="noticeBodyInput" placeholder="例：変更箇所は○○です。ご確認お願いします。"></textarea>
+    </div>
+    <p class="status" id="noticeStatus" aria-live="polite"></p>
+    <button class="btn-primary" type="button" id="noticeSave">保存する</button>
+    <button class="btn-ghost" type="button" id="noticeCancel">キャンセル</button>
+    <button class="btn-danger" type="button" id="noticeDelete">お知らせを削除する</button>
+  </div>
+</div>
+
 <script>
 "use strict";
 /* ============================================================
@@ -521,7 +614,12 @@ const T = {
     replace: "差し替え",
     addTile: "新しいマニュアルを追加",
     ariaHasPdf: "（PDFあり）",
-    ariaNoPdf: "（準備中）"
+    ariaNoPdf: "（準備中）",
+    noticeLabel: "お知らせ",
+    noticeEdit: "編集",
+    noticeAdd: "お知らせを追加",
+    noticeClose: "閉じる",
+    notReady: "まだ準備中です"
   },
   en: {
     appTitle: "Work Procedure Manuals",
@@ -542,7 +640,12 @@ const T = {
     replace: "Replace",
     addTile: "Add a new manual",
     ariaHasPdf: " (PDF available)",
-    ariaNoPdf: " (coming soon)"
+    ariaNoPdf: " (coming soon)",
+    noticeLabel: "Notice",
+    noticeEdit: "Edit",
+    noticeAdd: "Add a notice",
+    noticeClose: "Close",
+    notReady: "Not ready yet."
   },
   th: {
     appTitle: "คู่มือขั้นตอนการทำงาน",
@@ -563,7 +666,12 @@ const T = {
     replace: "เปลี่ยนไฟล์",
     addTile: "เพิ่มคู่มือใหม่",
     ariaHasPdf: " (มี PDF)",
-    ariaNoPdf: " (กำลังเตรียม)"
+    ariaNoPdf: " (กำลังเตรียม)",
+    noticeLabel: "ประกาศ",
+    noticeEdit: "แก้ไข",
+    noticeAdd: "เพิ่มประกาศ",
+    noticeClose: "ปิด",
+    notReady: "ยังไม่พร้อม"
   },
   vi: {
     appTitle: "Sổ tay quy trình làm việc",
@@ -584,7 +692,12 @@ const T = {
     replace: "Thay thế",
     addTile: "Thêm sổ tay mới",
     ariaHasPdf: " (có PDF)",
-    ariaNoPdf: " (đang chuẩn bị)"
+    ariaNoPdf: " (đang chuẩn bị)",
+    noticeLabel: "Thông báo",
+    noticeEdit: "Sửa",
+    noticeAdd: "Thêm thông báo",
+    noticeClose: "Đóng",
+    notReady: "Chưa sẵn sàng."
   },
   ne: {
     appTitle: "कार्यविधि निर्देशिका",
@@ -605,7 +718,12 @@ const T = {
     replace: "बदल्नुहोस्",
     addTile: "नयाँ निर्देशिका थप्नुहोस्",
     ariaHasPdf: " (PDF छ)",
-    ariaNoPdf: " (तयारी हुँदैछ)"
+    ariaNoPdf: " (तयारी हुँदैछ)",
+    noticeLabel: "सूचना",
+    noticeEdit: "सम्पादन गर्नुहोस्",
+    noticeAdd: "सूचना थप्नुहोस्",
+    noticeClose: "बन्द गर्नुहोस्",
+    notReady: "अहिलेसम्म तयार छैन।"
   },
   zh: {
     appTitle: "作业步骤手册",
@@ -626,7 +744,12 @@ const T = {
     replace: "更换",
     addTile: "添加新手册",
     ariaHasPdf: "（有 PDF）",
-    ariaNoPdf: "（准备中）"
+    ariaNoPdf: "（准备中）",
+    noticeLabel: "通知",
+    noticeEdit: "编辑",
+    noticeAdd: "添加通知",
+    noticeClose: "关闭",
+    notReady: "尚未准备好。"
   },
   tl: {
     appTitle: "Mga Manwal sa Pamamaraan ng Trabaho",
@@ -647,7 +770,12 @@ const T = {
     replace: "Palitan",
     addTile: "Magdagdag ng bagong manwal",
     ariaHasPdf: " (may PDF)",
-    ariaNoPdf: " (inihahanda pa)"
+    ariaNoPdf: " (inihahanda pa)",
+    noticeLabel: "Anunsyo",
+    noticeEdit: "I-edit",
+    noticeAdd: "Magdagdag ng anunsyo",
+    noticeClose: "Isara",
+    notReady: "Hindi pa handa."
   }
 };
 
@@ -733,7 +861,8 @@ document.addEventListener("click", (ev) => {
 });
 document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeLangList(); });
 
-const state = { site: null, lang: "ja", items: BUILTIN.slice() };
+const state = { site: null, lang: "ja", admin: false, notice: null, items: BUILTIN.slice() };
+const NOTICE_DISMISS_KEY = "manualNoticeDismissedV1";
 const chooseEl = document.getElementById("view-choose");
 const mainEl = document.getElementById("view-main");
 const gridEl = document.getElementById("grid");
@@ -800,6 +929,10 @@ function loadApi(){
         fileName: String(it.fileName || ""),
         updatedAt: String(it.updatedAt || "")
       }));
+      state.notice = (data.notice && (data.notice.title || data.notice.body))
+        ? { title: String(data.notice.title || ""), body: String(data.notice.body || ""),
+            updatedAt: String(data.notice.updatedAt || "") }
+        : null;
       render();
       return true;
     }
@@ -847,7 +980,7 @@ function render(){
     const dl = ready
       ? `<a class="t-dl" href="${esc(dlUrl(m.fileId))}" target="_blank" rel="noopener">${esc(t().download)}</a>`
       : "";
-    const replace = ready
+    const replace = (ready && state.admin)
       ? `<button type="button" class="t-replace">${esc(t().replace)}</button>`
       : "";
     return `<div class="tile" role="button" tabindex="0" data-id="${esc(m.itemId)}"
@@ -859,12 +992,15 @@ function render(){
       </div>
     </div>`;
   }).join("");
-  html += `<div class="tile add" role="button" tabindex="0" data-add="1"
+  if (state.admin) {
+    html += `<div class="tile add" role="button" tabindex="0" data-add="1"
       aria-label="${esc(t().addTile)}">
     <div class="plus">＋</div>
     <div class="t-name">${esc(t().addTile)}</div>
   </div>`;
+  }
   gridEl.innerHTML = html;
+  renderNotice();
   gridEl.querySelectorAll(".tile").forEach(tile => {
     if (!tile.dataset.add) attachDrag(tile);
     const open = () => {
@@ -872,7 +1008,8 @@ function render(){
       const item = state.items.find(x => x.itemId === tile.dataset.id);
       if (!item) return;
       if (item.fileId) window.open(viewUrl(item.fileId), "_blank", "noopener");
-      else openUpload(item);
+      else if (state.admin) openUpload(item);
+      else toast(t().notReady);
     };
     tile.addEventListener("click", (ev) => {
       if (reorderMode) return; // 並び替え中はタイルを開かない
@@ -927,6 +1064,7 @@ function attachDrag(tile){
   let pressTimer = null;
   let startX = 0, startY = 0;
   tile.addEventListener("pointerdown", (ev) => {
+    if (!state.admin) return; // 並び替えは管理者モードだけ
     if (ev.target.closest(".t-dl, .t-replace")) return;
     if (ev.button !== undefined && ev.button !== 0) return;
     startX = ev.clientX; startY = ev.clientY;
@@ -1128,6 +1266,172 @@ function toast(msg){
   toastTimer = setTimeout(() => { toastEl.hidden = true; }, 3000);
 }
 
+/* ---------- お知らせ（一番上に表示。管理者のみ編集可） ---------- */
+function renderNotice(){
+  const slots = [document.getElementById("noticeSlotChoose"),
+                 document.getElementById("noticeSlotMain")];
+  slots.forEach(slot => {
+    if (!slot) return;
+    if (state.notice) {
+      let dismissed = null;
+      try { dismissed = localStorage.getItem(NOTICE_DISMISS_KEY); } catch (e) {}
+      // 閉じたお知らせは、その端末では新しいお知らせが来るまで出さない。
+      // 管理者モードのときは常に表示する。
+      if (dismissed === state.notice.updatedAt && !state.admin) { slot.innerHTML = ""; return; }
+      slot.innerHTML =
+        `<div class="notice-card">
+          <div class="nc-head">
+            <span class="nc-label">${esc(t().noticeLabel)}</span>
+            <span class="nc-title">${esc(state.notice.title)}</span>
+            <button type="button" class="nc-close" data-close="1" aria-label="${esc(t().noticeClose)}">×</button>
+          </div>
+          <div class="nc-body">${esc(state.notice.body)}</div>
+          ${state.notice.updatedAt ? `<div class="nc-date">${esc(state.notice.updatedAt)}</div>` : ""}
+          ${state.admin ? `<button type="button" class="nc-edit" data-edit="1">${esc(t().noticeEdit)}</button>` : ""}
+        </div>`;
+    } else if (state.admin) {
+      slot.innerHTML = `<button type="button" class="notice-add" data-edit="1">＋ ${esc(t().noticeAdd)}</button>`;
+    } else {
+      slot.innerHTML = "";
+    }
+  });
+  document.querySelectorAll("[data-close]").forEach(b => {
+    b.addEventListener("click", () => {
+      try { localStorage.setItem(NOTICE_DISMISS_KEY, state.notice ? state.notice.updatedAt : ""); } catch (e) {}
+      renderNotice();
+    });
+  });
+  document.querySelectorAll("[data-edit]").forEach(b => {
+    b.addEventListener("click", () => openNoticeEditor());
+  });
+}
+
+/* ---------- 管理者モード ---------- */
+const adminOverlayEl = document.getElementById("adminOverlay");
+const adminPasscodeEl = document.getElementById("adminPasscode");
+const adminStatusEl = document.getElementById("adminStatus");
+function setAdminStatus(msg, kind){
+  adminStatusEl.textContent = msg || "";
+  adminStatusEl.className = "status" + (kind ? " " + kind : "");
+}
+function openAdminPrompt(){
+  adminPasscodeEl.value = "";
+  setAdminStatus("");
+  adminOverlayEl.hidden = false;
+  setTimeout(() => adminPasscodeEl.focus(), 50);
+}
+function closeAdminPrompt(){ adminOverlayEl.hidden = true; }
+function updateAdminUI(){
+  const label = state.admin ? "管理者モードを終了" : "管理者";
+  ["adminBtnChoose", "adminBtnMain"].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) b.textContent = label;
+  });
+  const chip = document.getElementById("adminChip");
+  if (chip) chip.hidden = !state.admin;
+}
+function toggleAdmin(){
+  if (state.admin) {
+    state.admin = false;
+    sessionPasscode = "";
+    if (reorderMode) exitReorderMode();
+    updateAdminUI();
+    render();
+    toast("管理者モードを終了しました");
+    return;
+  }
+  openAdminPrompt();
+}
+document.getElementById("adminBtnChoose").addEventListener("click", toggleAdmin);
+document.getElementById("adminBtnMain").addEventListener("click", toggleAdmin);
+document.getElementById("adminPassCancel").addEventListener("click", closeAdminPrompt);
+adminOverlayEl.addEventListener("click", (ev) => { if (ev.target === adminOverlayEl) closeAdminPrompt(); });
+document.getElementById("adminPassOk").addEventListener("click", () => {
+  const pc = adminPasscodeEl.value;
+  if (!pc) { setAdminStatus("暗証番号を入力してください。", "err"); return; }
+  if (!API_URL) { setAdminStatus("アップロード機能はまだ設定されていません。", "err"); return; }
+  setAdminStatus("確認中です…", "");
+  jsonp(API_URL + "?action=checkPasscode&passcode=" + encodeURIComponent(pc), 15000).then(data => {
+    if (data && data.ok) {
+      sessionPasscode = pc;
+      state.admin = true;
+      closeAdminPrompt();
+      updateAdminUI();
+      render();
+      toast("管理者モードになりました");
+    } else {
+      setAdminStatus((data && data.error) || "暗証番号が違います。", "err");
+    }
+  }).catch(() => setAdminStatus("通信できませんでした。もう一度お試しください。", "err"));
+});
+
+/* ---------- お知らせの編集 ---------- */
+const noticeOverlayEl = document.getElementById("noticeOverlay");
+const noticeTitleEl = document.getElementById("noticeTitleInput");
+const noticeBodyEl = document.getElementById("noticeBodyInput");
+const noticeStatusEl = document.getElementById("noticeStatus");
+const noticeDeleteEl = document.getElementById("noticeDelete");
+let noticeDeleteArmed = false;
+function setNoticeStatus(msg, kind){
+  noticeStatusEl.textContent = msg || "";
+  noticeStatusEl.className = "status" + (kind ? " " + kind : "");
+}
+function openNoticeEditor(){
+  if (!state.admin) return;
+  noticeTitleEl.value = state.notice ? state.notice.title : "";
+  noticeBodyEl.value = state.notice ? state.notice.body : "";
+  noticeDeleteArmed = false;
+  noticeDeleteEl.textContent = "お知らせを削除する";
+  setNoticeStatus("");
+  noticeDeleteEl.hidden = !state.notice;
+  noticeOverlayEl.hidden = false;
+  setTimeout(() => noticeTitleEl.focus(), 50);
+}
+function closeNoticeEditor(){ noticeOverlayEl.hidden = true; }
+document.getElementById("noticeCancel").addEventListener("click", closeNoticeEditor);
+noticeOverlayEl.addEventListener("click", (ev) => { if (ev.target === noticeOverlayEl) closeNoticeEditor(); });
+document.getElementById("noticeSave").addEventListener("click", () => {
+  if (!state.admin) return;
+  const title = noticeTitleEl.value.trim();
+  const body = noticeBodyEl.value.trim();
+  if (!title && !body) { setNoticeStatus("タイトルか内容を入力してください。", "err"); return; }
+  if (!API_URL) { setNoticeStatus("アップロード機能はまだ設定されていません。", "err"); return; }
+  setNoticeStatus("保存中です…", "");
+  jsonp(API_URL + "?action=setNotice&passcode=" + encodeURIComponent(sessionPasscode) +
+    "&title=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(body), 15000).then(data => {
+    if (data && data.ok) {
+      try { localStorage.removeItem(NOTICE_DISMISS_KEY); } catch (e) {}
+      closeNoticeEditor();
+      loadApi().then(() => toast("お知らせを保存しました"));
+    } else {
+      setNoticeStatus((data && data.error) || "保存できませんでした。", "err");
+    }
+  }).catch(() => setNoticeStatus("通信できませんでした。もう一度お試しください。", "err"));
+});
+noticeDeleteEl.addEventListener("click", () => {
+  if (!state.admin) return;
+  if (!noticeDeleteArmed) {
+    noticeDeleteArmed = true;
+    noticeDeleteEl.textContent = "本当に削除しますか？";
+    setTimeout(() => {
+      noticeDeleteArmed = false;
+      noticeDeleteEl.textContent = "お知らせを削除する";
+    }, 5000);
+    return;
+  }
+  noticeDeleteArmed = false;
+  noticeDeleteEl.textContent = "お知らせを削除する";
+  setNoticeStatus("削除中です…", "");
+  jsonp(API_URL + "?action=clearNotice&passcode=" + encodeURIComponent(sessionPasscode), 15000).then(data => {
+    if (data && data.ok) {
+      closeNoticeEditor();
+      loadApi().then(() => toast("お知らせを削除しました"));
+    } else {
+      setNoticeStatus((data && data.error) || "削除できませんでした。", "err");
+    }
+  }).catch(() => setNoticeStatus("通信できませんでした。もう一度お試しください。", "err"));
+});
+
 /* ---------- アップロード画面 ---------- */
 const overlayEl = document.getElementById("uploadOverlay");
 const formEl = document.getElementById("uploadForm");
@@ -1187,6 +1491,7 @@ function syncUploadForm(){
 }
 
 function openUpload(item){
+  if (!state.admin) return; // アップロード画面は管理者モードだけ
   if (!state.site) return;
   upSiteLineEl.textContent = "現場：" + SITES[state.site].full;
   buildTargetOptions(item ? item.itemId : null);
