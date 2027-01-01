@@ -134,7 +134,9 @@
   body.reordering .tile.add{ display:none; }
   .tile.dragging{
     opacity:.92; box-shadow:0 16px 32px rgba(0,0,0,.3);
+    will-change:transform; transition:none;
   }
+  body.drag-active .tile:not(.dragging){ animation:none; }
   .tile.drop-ph{
     border:2px dashed var(--accent); background:var(--accent-tint);
   }
@@ -622,7 +624,7 @@ let reorderMode = false;
 let pendingOrder = null; // 並び替え中の表示順（itemIdの配列）
 let sessionPasscode = ""; // この画面で一度でも暗証番号が通ったもの（保存はしない）
 let drag = null; // { tile, placeholder, offX, offY }
-const LONG_PRESS_MS = 550;
+const LONG_PRESS_MS = 350;
 
 const reorderBarEl = document.getElementById("reorderBar");
 const passOverlayEl = document.getElementById("passOverlay");
@@ -681,33 +683,76 @@ function startDrag(tile, ev){
   tile.classList.add("dragging");
   tile.style.width = rect.width + "px";
   tile.style.position = "fixed";
-  tile.style.left = rect.left + "px";
-  tile.style.top = rect.top + "px";
+  tile.style.left = "0px";
+  tile.style.top = "0px";
   tile.style.margin = "0";
   tile.style.pointerEvents = "none";
+  tile.style.zIndex = "20";
   drag = { tile, placeholder, offX: ev.clientX - rect.left, offY: ev.clientY - rect.top };
-  window.addEventListener("pointermove", onDragMove);
+  moveGhost(ev.clientX, ev.clientY);
+  document.body.classList.add("drag-active");
+  window.addEventListener("pointermove", onDragMove, { passive: false });
   window.addEventListener("pointerup", onDragEnd);
   window.addEventListener("pointercancel", onDragCancel);
   if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} }
 }
+function moveGhost(x, y){
+  if (!drag) return;
+  drag.tile.style.transform =
+    "translate3d(" + (x - drag.offX) + "px," + (y - drag.offY) + "px,0) scale(1.05)";
+}
 function onDragMove(ev){
   if (!drag) return;
-  drag.tile.style.left = (ev.clientX - drag.offX) + "px";
-  drag.tile.style.top = (ev.clientY - drag.offY) + "px";
-  const el = document.elementFromPoint(ev.clientX, ev.clientY);
-  const over = el && el.closest ? el.closest(".tile[data-id]") : null;
-  if (over && over !== drag.tile) {
-    const r = over.getBoundingClientRect();
-    if (ev.clientY < r.top + r.height / 2) gridEl.insertBefore(drag.placeholder, over);
-    else gridEl.insertBefore(drag.placeholder, over.nextSibling);
-  }
+  if (ev.cancelable) ev.preventDefault();
+  moveGhost(ev.clientX, ev.clientY);
+  movePlaceholder(ev.clientX, ev.clientY);
+}
+function movePlaceholder(x, y){
+  const tiles = Array.from(gridEl.querySelectorAll(".tile[data-id]"))
+    .filter(t => t !== drag.tile);
+  if (!tiles.length) return;
+  // 指に一番近いタイルを探す（隙間の上でも反応する）
+  let best = null, bestD = Infinity;
+  tiles.forEach(t => {
+    const r = t.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const d = (cx - x) * (cx - x) + (cy - y) * (cy - y);
+    if (d < bestD) { bestD = d; best = t; }
+  });
+  if (!best) return;
+  const r = best.getBoundingClientRect();
+  const target = (y < r.top + r.height / 2) ? best : best.nextSibling;
+  if (drag.placeholder.nextSibling === target) return; // 変化なし
+  flipTiles(() => { gridEl.insertBefore(drag.placeholder, target); });
+}
+function flipTiles(mutator){
+  // 移動前後の位置を記録し、差分を transform で補ってから滑らかに戻す
+  const tiles = Array.from(gridEl.querySelectorAll(".tile[data-id]"))
+    .filter(t => t !== drag.tile);
+  const first = new Map();
+  tiles.forEach(t => { first.set(t, t.getBoundingClientRect()); });
+  mutator();
+  tiles.forEach(t => {
+    const f = first.get(t);
+    if (!f) return;
+    const l = t.getBoundingClientRect();
+    const dx = f.left - l.left, dy = f.top - l.top;
+    if (dx || dy) {
+      t.style.transition = "none";
+      t.style.transform = "translate3d(" + dx + "px," + dy + "px,0)";
+      requestAnimationFrame(() => {
+        t.style.transition = "transform .18s ease";
+        t.style.transform = "";
+      });
+    }
+  });
 }
 function onDragEnd(){ if (drag) finishDrag(false); }
 function onDragCancel(){ if (drag) finishDrag(true); }
 function finishDrag(cancelled){
   const d = drag;
   drag = null;
+  document.body.classList.remove("drag-active");
   window.removeEventListener("pointermove", onDragMove);
   window.removeEventListener("pointerup", onDragEnd);
   window.removeEventListener("pointercancel", onDragCancel);
@@ -720,7 +765,16 @@ function finishDrag(cancelled){
   d.tile.style.width = "";
   d.tile.style.margin = "";
   d.tile.style.pointerEvents = "";
-  if (!cancelled) pendingOrder = currentVisibleOrder();
+  d.tile.style.zIndex = "";
+  if (!cancelled) {
+    // 指の位置から収まる位置へ滑らかに戻す
+    d.tile.style.transition = "transform .18s ease";
+    requestAnimationFrame(() => { d.tile.style.transform = ""; });
+    setTimeout(() => { d.tile.style.transition = ""; }, 220);
+    pendingOrder = currentVisibleOrder();
+  } else {
+    d.tile.style.transform = "";
+  }
 }
 function saveOrder(passcode){
   const visible = pendingOrder || currentVisibleOrder();
