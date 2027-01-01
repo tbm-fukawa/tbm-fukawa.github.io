@@ -133,7 +133,7 @@
   body.reordering .tile{ touch-action:none; -webkit-user-select:none; user-select:none; }
   body.reordering .tile.add{ display:none; }
   .tile.dragging{
-    opacity:.92; box-shadow:0 16px 32px rgba(0,0,0,.3);
+    opacity:.92; box-shadow:0 20px 40px rgba(0,0,0,.32);
     will-change:transform; transition:none;
   }
   body.drag-active .tile:not(.dragging){ animation:none; }
@@ -624,7 +624,8 @@ let reorderMode = false;
 let pendingOrder = null; // 並び替え中の表示順（itemIdの配列）
 let sessionPasscode = ""; // この画面で一度でも暗証番号が通ったもの（保存はしない）
 let drag = null; // { tile, placeholder, offX, offY }
-const LONG_PRESS_MS = 350;
+const LONG_PRESS_MS = 250;
+const DRAG_LIFT = 20; // ドラッグ中のタイルを指の上に少し持ち上げる
 
 const reorderBarEl = document.getElementById("reorderBar");
 const passOverlayEl = document.getElementById("passOverlay");
@@ -699,7 +700,7 @@ function startDrag(tile, ev){
 function moveGhost(x, y){
   if (!drag) return;
   drag.tile.style.transform =
-    "translate3d(" + (x - drag.offX) + "px," + (y - drag.offY) + "px,0) scale(1.05)";
+    "translate3d(" + (x - drag.offX) + "px," + (y - drag.offY - DRAG_LIFT) + "px,0) scale(1.07)";
 }
 function onDragMove(ev){
   if (!drag) return;
@@ -724,6 +725,7 @@ function movePlaceholder(x, y){
   const target = (y < r.top + r.height / 2) ? best : best.nextSibling;
   if (drag.placeholder.nextSibling === target) return; // 変化なし
   flipTiles(() => { gridEl.insertBefore(drag.placeholder, target); });
+  if (navigator.vibrate) { try { navigator.vibrate(5); } catch (e) {} } // 枠が移ったら軽く振動
 }
 function flipTiles(mutator){
   // 移動前後の位置を記録し、差分を transform で補ってから滑らかに戻す
@@ -741,7 +743,7 @@ function flipTiles(mutator){
       t.style.transition = "none";
       t.style.transform = "translate3d(" + dx + "px," + dy + "px,0)";
       requestAnimationFrame(() => {
-        t.style.transition = "transform .18s ease";
+        t.style.transition = "transform .22s cubic-bezier(.2,.9,.25,1.15)";
         t.style.transform = "";
       });
     }
@@ -768,9 +770,9 @@ function finishDrag(cancelled){
   d.tile.style.zIndex = "";
   if (!cancelled) {
     // 指の位置から収まる位置へ滑らかに戻す
-    d.tile.style.transition = "transform .18s ease";
+    d.tile.style.transition = "transform .22s cubic-bezier(.2,.9,.25,1.15)";
     requestAnimationFrame(() => { d.tile.style.transform = ""; });
-    setTimeout(() => { d.tile.style.transition = ""; }, 220);
+    setTimeout(() => { d.tile.style.transition = ""; }, 260);
     pendingOrder = currentVisibleOrder();
   } else {
     d.tile.style.transform = "";
