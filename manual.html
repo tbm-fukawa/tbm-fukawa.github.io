@@ -97,6 +97,26 @@
     font-size:14px; font-weight:700;
   }
 
+  /* ---------- 言語切替（アメニティと同じ縦ドロップダウン） ---------- */
+  .lang-row{ display:flex; justify-content:flex-end; padding:2px 4px 0; }
+  .lang-btn{
+    min-height:44px; padding:9px 14px; border-radius:999px;
+    border:1.5px solid var(--border); background:var(--card);
+    font-size:14px; font-weight:700;
+  }
+  .lang-list{
+    position:fixed; z-index:70; min-width:190px; max-height:290px; overflow-y:auto;
+    background:var(--card); border:1px solid var(--border); border-radius:14px;
+    box-shadow:var(--shadow); padding:6px;
+  }
+  .lang-list[hidden]{ display:none; }
+  .lang-list button{
+    display:block; width:100%; text-align:left; padding:12px 14px;
+    border-radius:10px; font-size:15px; font-weight:700;
+  }
+  .lang-list button:active{ background:var(--chip); }
+  .lang-list button[aria-checked="true"]{ background:var(--accent-tint); color:var(--accent); }
+
   .count{ color:var(--muted); font-size:13px; margin:0 4px 10px; }
 
   /* ---------- 2列タイル ---------- */
@@ -248,8 +268,9 @@
 
 <!-- ============ 現場選択 ============ -->
 <div class="wrap" id="view-choose">
-  <h1>作業手順マニュアル</h1>
-  <p class="hint">現場を選んでください。選んだ現場のマニュアルだけが表示されます。</p>
+  <div class="lang-row"><button id="langBtnChoose" class="lang-btn" type="button"><span id="langBtnLabelChoose">日本語</span> ▾</button></div>
+  <h1 data-i18n="appTitle">作業手順マニュアル</h1>
+  <p class="hint" data-i18n="chooseHint">現場を選んでください。選んだ現場のマニュアルだけが表示されます。</p>
   <button class="site-card noie" type="button" data-choose="noie">
     <span>
       <span class="big">ノイエ</span>
@@ -266,36 +287,37 @@
     </span>
     <span class="arrow">›</span>
   </button>
-  <p class="lead">作業手順書・マニュアル・案内の最新版だけを載せています。作業前に、使う資料のバージョンと更新日を確認してください。</p>
+  <p class="lead" data-i18n="chooseLead">作業手順書・マニュアル・案内の最新版だけを載せています。作業前に、使う資料のバージョンと更新日を確認してください。</p>
 </div>
 
 <!-- ============ マニュアル一覧 ============ -->
 <div class="wrap" id="view-main" hidden>
   <header>
     <div class="head-site">
-      <div class="now">作業手順マニュアル</div>
+      <div class="now" data-i18n="appTitle">作業手順マニュアル</div>
       <div class="name"><span class="dot"></span><span id="headSiteName"></span></div>
       <div class="full" id="headSiteFull"></div>
     </div>
     <div class="tools">
       <span class="site-chip"><span class="dot"></span><span id="siteChipName"></span></span>
-      <button id="switchBtn" type="button">現場を変える</button>
+      <button id="langBtnMain" class="lang-btn" type="button"><span id="langBtnLabelMain">日本語</span> ▾</button>
+      <button id="switchBtn" type="button" data-i18n="switchSite">現場を変える</button>
     </div>
-    <p class="lead">作業手順書・マニュアル・案内の最新版だけを載せています。タイルをタップして開きます。PDFがないタイルをタップすると、アップロード画面が開きます。タイルを長押しすると、並び替えができます。</p>
+    <p class="lead" data-i18n="mainLead">作業手順書・マニュアル・案内の最新版だけを載せています。タイルをタップして開きます。PDFがないタイルをタップすると、アップロード画面が開きます。タイルを長押しすると、並び替えができます。</p>
   </header>
 
   <p class="count" id="count" aria-live="polite"></p>
   <main class="grid" id="grid"></main>
-  <div class="empty" id="empty" hidden>
+  <div class="empty" id="empty" data-i18n="empty" hidden>
     まだマニュアルがありません。
   </div>
 
   <section class="notice">
-    <strong>大切なお願い</strong>
+    <strong data-i18n="noticeTitle">大切なお願い</strong>
     <ul>
-      <li>このページには最新版だけを載せています。古い版を保存して使い続けないでください。</li>
-      <li>内容が現場と合わないときは、自分で判断せず、現場責任者に確認してください。</li>
-      <li>このページのリンクは、関係者以外に送らないでください。</li>
+      <li data-i18n="notice1">このページには最新版だけを載せています。古い版を保存して使い続けないでください。</li>
+      <li data-i18n="notice2">内容が現場と合わないときは、自分で判断せず、現場責任者に確認してください。</li>
+      <li data-i18n="notice3">このページのリンクは、関係者以外に送らないでください。</li>
     </ul>
   </section>
 
@@ -402,6 +424,8 @@
   </div>
 </div>
 
+<div id="langList" class="lang-list" hidden></div>
+
 <script>
 "use strict";
 /* ============================================================
@@ -464,7 +488,252 @@ const BUILTIN = [
 ];
 /* ================= 内蔵一覧はここまで ================= */
 
-const state = { site: null, items: BUILTIN.slice() };
+/* ---------- 言語切替（アメニティと同じ方式。管理画面は日本語のみ） ---------- */
+const LANGS = [
+  { code: "ja", label: "日本語" },
+  { code: "en", label: "English" },
+  { code: "th", label: "ไทย" },
+  { code: "vi", label: "Tiếng Việt" },
+  { code: "ne", label: "नेपाली" },
+  { code: "zh", label: "中文" },
+  { code: "tl", label: "Filipino" }
+];
+
+/* 従業員向け画面の文言。管理画面（アップロード・暗証番号・並び替え）は日本語のみ。
+   追加・改名したマニュアル名は日本語のまま表示される。 */
+const T = {
+  ja: {
+    appTitle: "作業手順マニュアル",
+    chooseHint: "現場を選んでください。選んだ現場のマニュアルだけが表示されます。",
+    chooseLead: "作業手順書・マニュアル・案内の最新版だけを載せています。作業前に、使う資料のバージョンと更新日を確認してください。",
+    mainLead: "作業手順書・マニュアル・案内の最新版だけを載せています。タイルをタップして開きます。PDFがないタイルをタップすると、アップロード画面が開きます。タイルを長押しすると、並び替えができます。",
+    switchSite: "現場を変える",
+    countUnit: "件のマニュアル",
+    empty: "まだマニュアルがありません。",
+    noticeTitle: "大切なお願い",
+    notice1: "このページには最新版だけを載せています。古い版を保存して使い続けないでください。",
+    notice2: "内容が現場と合わないときは、自分で判断せず、現場責任者に確認してください。",
+    notice3: "このページのリンクは、関係者以外に送らないでください。",
+    statusReady: "● PDFあり",
+    statusPreparing: "準備中",
+    updated: "更新",
+    download: "ダウンロード",
+    replace: "差し替え",
+    addTile: "新しいマニュアルを追加",
+    ariaHasPdf: "（PDFあり）",
+    ariaNoPdf: "（準備中）"
+  },
+  en: {
+    appTitle: "Work Procedure Manuals",
+    chooseHint: "Choose a site. Only that site's manuals will be shown.",
+    chooseLead: "Only the latest versions of procedures, manuals and notices are posted here. Before work, please check the version and update date of the material you use.",
+    mainLead: "Only the latest versions are posted here. Tap a tile to open it. Tapping a tile without a PDF opens the upload screen. Long-press a tile to reorder.",
+    switchSite: "Change site",
+    countUnit: "manuals",
+    empty: "No manuals yet.",
+    noticeTitle: "Important",
+    notice1: "Only the latest version is posted here. Do not keep using a saved old version.",
+    notice2: "If the content does not match your site, do not decide on your own. Ask the site supervisor.",
+    notice3: "Do not send this page's link to anyone outside the team.",
+    statusReady: "● PDF available",
+    statusPreparing: "Coming soon",
+    updated: "Updated",
+    download: "Download",
+    replace: "Replace",
+    addTile: "Add a new manual",
+    ariaHasPdf: " (PDF available)",
+    ariaNoPdf: " (coming soon)"
+  },
+  th: {
+    appTitle: "คู่มือขั้นตอนการทำงาน",
+    chooseHint: "กรุณาเลือกสถานที่ จะแสดงเฉพาะคู่มือของสถานที่ที่เลือก",
+    chooseLead: "ที่นี่มีเฉพาะเอกสารฉบับล่าสุดเท่านั้น ก่อนเริ่มงาน โปรดตรวจสอบเวอร์ชันและวันที่อัปเดตของเอกสารที่จะใช้",
+    mainLead: "ที่นี่มีเฉพาะเอกสารฉบับล่าสุดเท่านั้น แตะที่ช่องเพื่อเปิด แตะช่องที่ไม่มี PDF เพื่อเปิดหน้าอัปโหลด กดค้างที่ช่องเพื่อจัดลำดับใหม่",
+    switchSite: "เปลี่ยนสถานที่",
+    countUnit: "รายการ",
+    empty: "ยังไม่มีคู่มือ",
+    noticeTitle: "ข้อควรทราบ",
+    notice1: "ที่นี่มีเฉพาะเอกสารฉบับล่าสุดเท่านั้น อย่าเก็บฉบับเก่าไว้ใช้ต่อ",
+    notice2: "หากเนื้อหาไม่ตรงกับหน้างาน อย่าตัดสินใจเอง โปรดสอบถามหัวหน้างาน",
+    notice3: "อย่าส่งลิงก์ของหน้านี้ให้คนนอก",
+    statusReady: "● มี PDF",
+    statusPreparing: "กำลังเตรียม",
+    updated: "อัปเดต",
+    download: "ดาวน์โหลด",
+    replace: "เปลี่ยนไฟล์",
+    addTile: "เพิ่มคู่มือใหม่",
+    ariaHasPdf: " (มี PDF)",
+    ariaNoPdf: " (กำลังเตรียม)"
+  },
+  vi: {
+    appTitle: "Sổ tay quy trình làm việc",
+    chooseHint: "Hãy chọn địa điểm. Chỉ hiển thị sổ tay của địa điểm đó.",
+    chooseLead: "Chỉ đăng các phiên bản mới nhất của quy trình, sổ tay và thông báo. Trước khi làm việc, hãy kiểm tra phiên bản và ngày cập nhật của tài liệu bạn dùng.",
+    mainLead: "Chỉ đăng các phiên bản mới nhất. Chạm vào ô để mở. Chạm vào ô chưa có PDF để mở màn hình tải lên. Nhấn giữ một ô để sắp xếp lại.",
+    switchSite: "Đổi địa điểm",
+    countUnit: "tài liệu",
+    empty: "Chưa có sổ tay nào.",
+    noticeTitle: "Lưu ý quan trọng",
+    notice1: "Chỉ đăng phiên bản mới nhất tại đây. Đừng lưu bản cũ để dùng tiếp.",
+    notice2: "Nếu nội dung không khớp với hiện trường, đừng tự quyết định. Hãy hỏi người phụ trách.",
+    notice3: "Đừng gửi liên kết của trang này cho người ngoài.",
+    statusReady: "● Có PDF",
+    statusPreparing: "Đang chuẩn bị",
+    updated: "Cập nhật",
+    download: "Tải xuống",
+    replace: "Thay thế",
+    addTile: "Thêm sổ tay mới",
+    ariaHasPdf: " (có PDF)",
+    ariaNoPdf: " (đang chuẩn bị)"
+  },
+  ne: {
+    appTitle: "कार्यविधि निर्देशिका",
+    chooseHint: "स्थान छान्नुहोस्। उक्त स्थानका निर्देशिकाहरू मात्र देखाइनेछ।",
+    chooseLead: "यहाँ कार्यविधि, निर्देशिका र सूचनाका नवीनतम संस्करणहरू मात्र राखिएका छन्। काम सुरु गर्नुअघि प्रयोग गर्ने सामग्रीको संस्करण र अद्यावधिक मिति जाँच गर्नुहोस्।",
+    mainLead: "यहाँ नवीनतम संस्करणहरू मात्र राखिएका छन्। खोल्न टाइलमा ट्याप गर्नुहोस्। PDF नभएको टाइलमा ट्याप गर्दा अपलोड स्क्रिन खुल्छ। टाइललाई लामो समय थिचेर क्रम मिलाउन सकिन्छ।",
+    switchSite: "स्थान परिवर्तन",
+    countUnit: "वटा निर्देशिका",
+    empty: "अहिलेसम्म कुनै निर्देशिका छैन।",
+    noticeTitle: "महत्त्वपूर्ण अनुरोध",
+    notice1: "यहाँ नवीनतम संस्करण मात्र राखिएको छ। पुरानो संस्करण सेभ गरेर प्रयोग नगर्नुहोस्।",
+    notice2: "सामग्री कार्यस्थलसँग नमिलेमा आफै निर्णय नगर्नुहोस्। कार्यस्थल प्रमुखलाई सोध्नुहोस्।",
+    notice3: "यस पृष्ठको लिङ्क सम्बन्धित व्यक्तिबाहेक अरूलाई नपठाउनुहोस्।",
+    statusReady: "● PDF छ",
+    statusPreparing: "तयारी हुँदैछ",
+    updated: "अद्यावधिक",
+    download: "डाउनलोड",
+    replace: "बदल्नुहोस्",
+    addTile: "नयाँ निर्देशिका थप्नुहोस्",
+    ariaHasPdf: " (PDF छ)",
+    ariaNoPdf: " (तयारी हुँदैछ)"
+  },
+  zh: {
+    appTitle: "作业步骤手册",
+    chooseHint: "请选择场所。仅显示该场所的手册。",
+    chooseLead: "此处仅发布作业步骤书、手册和通知的最新版本。作业前请确认所用资料的版本和更新日期。",
+    mainLead: "此处仅发布最新版本。点击图块即可打开。点击没有 PDF 的图块会打开上传画面。长按图块可以重新排序。",
+    switchSite: "更换场所",
+    countUnit: "份手册",
+    empty: "暂无手册。",
+    noticeTitle: "重要提示",
+    notice1: "此处仅发布最新版本。请不要保存旧版本继续使用。",
+    notice2: "如果内容与现场不符，请不要自行判断，请向现场负责人确认。",
+    notice3: "请不要把本页链接发给无关人员。",
+    statusReady: "● 有 PDF",
+    statusPreparing: "准备中",
+    updated: "更新",
+    download: "下载",
+    replace: "更换",
+    addTile: "添加新手册",
+    ariaHasPdf: "（有 PDF）",
+    ariaNoPdf: "（准备中）"
+  },
+  tl: {
+    appTitle: "Mga Manwal sa Pamamaraan ng Trabaho",
+    chooseHint: "Piliin ang lugar. Ang mga manwal lamang ng lugar na iyon ang ipapakita.",
+    chooseLead: "Ang pinakabagong bersyon lamang ng mga pamamaraan, manwal at anunsyo ang nakapaskil dito. Bago magtrabaho, pakisuri ang bersyon at petsa ng pag-update ng materyal na gagamitin.",
+    mainLead: "Ang pinakabagong bersyon lamang ang nakapaskil dito. I-tap ang tile para buksan. Ang pag-tap sa tile na walang PDF ay magbubukas sa upload screen. Pindutin nang matagal ang tile para ayusin ang pagkakasunud-sunod.",
+    switchSite: "Palitan ang lugar",
+    countUnit: "manwal",
+    empty: "Wala pang manwal.",
+    noticeTitle: "Mahalagang paalala",
+    notice1: "Ang pinakabagong bersyon lamang ang nakapaskil dito. Huwag itago at gamitin ang lumang bersyon.",
+    notice2: "Kung hindi tugma ang nilalaman sa lugar, huwag magdesisyon nang mag-isa. Tanungin ang namamahala sa lugar.",
+    notice3: "Huwag ipadala ang link ng pahinang ito sa mga taong hindi kasali.",
+    statusReady: "● May PDF",
+    statusPreparing: "Inihahanda pa",
+    updated: "Na-update",
+    download: "I-download",
+    replace: "Palitan",
+    addTile: "Magdagdag ng bagong manwal",
+    ariaHasPdf: " (may PDF)",
+    ariaNoPdf: " (inihahanda pa)"
+  }
+};
+
+/* 内蔵のマニュアル名の翻訳（名前が完全一致するものだけ。改名されたものは日本語のまま） */
+const ITEM_NAMES = {
+  "客室清掃マニュアル": { en: "Guest Room Cleaning Manual", th: "คู่มือทำความสะอาดห้องพัก", vi: "Sổ tay vệ sinh phòng khách", ne: "पाहुना कोठा सरसफाइ निर्देशिका", zh: "客房清洁手册", tl: "Manwal sa Paglilinis ng Silid" },
+  "浴室・トイレ清掃マニュアル": { en: "Bathroom and Toilet Cleaning Manual", th: "คู่มือทำความสะอาดห้องน้ำและห้องสุขา", vi: "Sổ tay vệ sinh phòng tắm và nhà vệ sinh", ne: "बाथरूम र शौचालय सरसफाइ निर्देशिका", zh: "浴室和卫生间清洁手册", tl: "Manwal sa Paglilinis ng Banyo at Palikuran" },
+  "ベッドメイクマニュアル": { en: "Bed Making Manual", th: "คู่มือการทำเตียง", vi: "Sổ tay dọn giường", ne: "बेड बनाउने निर्देशिका", zh: "铺床手册", tl: "Manwal sa Pag-aayos ng Kama" },
+  "アメニティ補充マニュアル": { en: "Amenity Restocking Manual", th: "คู่มือการเติมของใช้ในห้องพัก", vi: "Sổ tay bổ sung vật dụng", ne: "एमेनिटी भर्ने निर्देशिका", zh: "客房备品补充手册", tl: "Manwal sa Paglalagay ng Amenity" },
+  "安全・衛生マニュアル": { en: "Safety and Hygiene Manual", th: "คู่มือความปลอดภัยและสุขอนามัย", vi: "Sổ tay an toàn và vệ sinh", ne: "सुरक्षा र सरसफाइ निर्देशिका", zh: "安全与卫生手册", tl: "Manwal sa Kaligtasan at Kalinisan" },
+  "報告・連絡マニュアル": { en: "Reporting and Communication Manual", th: "คู่มือการรายงานและการติดต่อสื่อสาร", vi: "Sổ tay báo cáo và liên lạc", ne: "रिपोर्ट र सम्पर्क निर्देशिका", zh: "报告与联络手册", tl: "Manwal sa Pag-uulat at Pakikipag-ugnayan" },
+  "その他案内・お知らせ": { en: "Other Notices and Information", th: "ประกาศและข้อมูลอื่น ๆ", vi: "Thông báo và thông tin khác", ne: "अन्य सूचना र जानकारी", zh: "其他通知与信息", tl: "Iba pang Anunsyo at Impormasyon" },
+  "アメニティーセット確認表": { en: "Amenity Set Checklist", th: "แบบตรวจสอบชุดของใช้ในห้องพัก", vi: "Bảng kiểm tra bộ vật dụng", ne: "एमेनिटी सेट जाँच फारम", zh: "客房备品套装确认表", tl: "Talaan ng Pagsusuri ng Amenity Set" },
+  "BBQ設置方法": { en: "How to Set Up the BBQ", th: "วิธีติดตั้งเตาบาร์บีคิว", vi: "Cách lắp đặt BBQ", ne: "BBQ जडान गर्ने तरिका", zh: "烧烤架设置方法", tl: "Paano I-set Up ang BBQ" },
+  "ゴミ出し方法": { en: "How to Take Out the Trash", th: "วิธีการทิ้งขยะ", vi: "Cách đổ rác", ne: "फोहोर फाल्ने तरिका", zh: "垃圾投放方法", tl: "Paano Magtapon ng Basura" }
+};
+
+function t(){
+  const base = T.ja, cur = T[state.lang] || {};
+  const o = {};
+  Object.keys(base).forEach(k => { o[k] = cur[k] !== undefined ? cur[k] : base[k]; });
+  return o;
+}
+function itemName(m){
+  if (state.lang === "ja") return m.name;
+  return (ITEM_NAMES[m.name] && ITEM_NAMES[m.name][state.lang]) || m.name;
+}
+
+/* ---------- 言語切替の表示 ---------- */
+const langListEl = document.getElementById("langList");
+function applyLang(){
+  document.documentElement.lang = state.lang;
+  document.title = t().appTitle;
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const v = t()[el.dataset.i18n];
+    if (v !== undefined) el.textContent = v;
+  });
+  const cur = LANGS.find(l => l.code === state.lang) || LANGS[0];
+  const l1 = document.getElementById("langBtnLabelChoose");
+  const l2 = document.getElementById("langBtnLabelMain");
+  if (l1) l1.textContent = cur.label;
+  if (l2) l2.textContent = cur.label;
+  render();
+}
+function setLang(code){
+  if (!T[code]) return;
+  state.lang = code;
+  savePrefs();
+  closeLangList();
+  applyLang();
+}
+function buildLangList(){
+  langListEl.innerHTML = LANGS.map(l =>
+    `<button type="button" data-lang="${l.code}" aria-checked="${l.code === state.lang}">${esc(l.label)}</button>`
+  ).join("");
+  langListEl.querySelectorAll("button").forEach(b => {
+    b.addEventListener("click", () => setLang(b.dataset.lang));
+  });
+}
+function openLangList(anchorBtn){
+  buildLangList();
+  const r = anchorBtn.getBoundingClientRect();
+  langListEl.style.top = Math.max(8, Math.min(window.innerHeight - 300, r.bottom + 6)) + "px";
+  langListEl.style.right = Math.max(8, window.innerWidth - r.right) + "px";
+  langListEl.style.left = "auto";
+  langListEl.hidden = false;
+}
+function closeLangList(){ langListEl.hidden = true; }
+function toggleLangList(anchorBtn){
+  if (langListEl.hidden) openLangList(anchorBtn);
+  else closeLangList();
+}
+document.getElementById("langBtnChoose").addEventListener("click", (ev) => {
+  ev.stopPropagation();
+  toggleLangList(ev.currentTarget);
+});
+document.getElementById("langBtnMain").addEventListener("click", (ev) => {
+  ev.stopPropagation();
+  toggleLangList(ev.currentTarget);
+});
+document.addEventListener("click", (ev) => {
+  if (!langListEl.hidden && !ev.target.closest("#langList")) closeLangList();
+});
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeLangList(); });
+
+const state = { site: null, lang: "ja", items: BUILTIN.slice() };
 const chooseEl = document.getElementById("view-choose");
 const mainEl = document.getElementById("view-main");
 const gridEl = document.getElementById("grid");
@@ -480,16 +749,19 @@ function esc(s){
 function viewUrl(fileId){ return "https://drive.google.com/file/d/" + fileId + "/view"; }
 function dlUrl(fileId){ return "https://drive.google.com/uc?export=download&id=" + fileId; }
 
-/* ---------- 現場の記憶 ---------- */
+/* ---------- 現場と言語の記憶 ---------- */
 function loadPrefs(){
   try {
     const p = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
-    if (p.site === "noie" || p.site === "folq") return p.site;
+    return {
+      site: (p.site === "noie" || p.site === "folq") ? p.site : null,
+      lang: (typeof p.lang === "string" && T[p.lang]) ? p.lang : "ja"
+    };
   } catch (e) {}
-  return null;
+  return { site: null, lang: "ja" };
 }
 function savePrefs(){
-  try { localStorage.setItem(PREFS_KEY, JSON.stringify({ site: state.site })); } catch (e) {}
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify({ site: state.site, lang: state.lang })); } catch (e) {}
 }
 
 /* ---------- JSONP ---------- */
@@ -565,22 +837,22 @@ function siteItems(){
 }
 function render(){
   const items = siteItems();
-  countEl.textContent = items.length + " 件のマニュアル";
+  countEl.textContent = items.length + " " + t().countUnit;
   emptyEl.hidden = items.length > 0;
   let html = items.map(m => {
     const ready = !!m.fileId;
     const status = ready
-      ? `<span class="ok">● PDFあり</span>${m.updatedAt ? "・更新 " + esc(m.updatedAt) : ""}`
-      : "準備中";
+      ? `<span class="ok">${esc(t().statusReady)}</span>${m.updatedAt ? "・" + esc(t().updated) + " " + esc(m.updatedAt) : ""}`
+      : esc(t().statusPreparing);
     const dl = ready
-      ? `<a class="t-dl" href="${esc(dlUrl(m.fileId))}" target="_blank" rel="noopener">ダウンロード</a>`
+      ? `<a class="t-dl" href="${esc(dlUrl(m.fileId))}" target="_blank" rel="noopener">${esc(t().download)}</a>`
       : "";
     const replace = ready
-      ? `<button type="button" class="t-replace">差し替え</button>`
+      ? `<button type="button" class="t-replace">${esc(t().replace)}</button>`
       : "";
     return `<div class="tile" role="button" tabindex="0" data-id="${esc(m.itemId)}"
-        data-ready="${ready ? "1" : "0"}" aria-label="${esc(m.name)}${ready ? "（PDFあり）" : "（準備中）"}">
-      <div class="t-name">${esc(m.name)}</div>
+        data-ready="${ready ? "1" : "0"}" aria-label="${esc(itemName(m))}${ready ? esc(t().ariaHasPdf) : esc(t().ariaNoPdf)}">
+      <div class="t-name">${esc(itemName(m))}</div>
       <div>
         <div class="t-status">${status}</div>
         ${ready ? `<div class="t-actions">${dl}${replace}</div>` : ""}
@@ -588,9 +860,9 @@ function render(){
     </div>`;
   }).join("");
   html += `<div class="tile add" role="button" tabindex="0" data-add="1"
-      aria-label="新しいマニュアルを追加">
+      aria-label="${esc(t().addTile)}">
     <div class="plus">＋</div>
-    <div class="t-name">新しいマニュアルを追加</div>
+    <div class="t-name">${esc(t().addTile)}</div>
   </div>`;
   gridEl.innerHTML = html;
   gridEl.querySelectorAll(".tile").forEach(tile => {
@@ -1144,9 +1416,11 @@ upDeleteItemEl.addEventListener("click", () => {
 });
 
 /* ---------- 初期表示 ---------- */
-const savedSite = loadPrefs();
-if (savedSite) {
-  chooseSite(savedSite);
+const savedPrefs = loadPrefs();
+state.lang = savedPrefs.lang || "ja";
+applyLang();
+if (savedPrefs.site) {
+  chooseSite(savedPrefs.site);
 } else {
   render();
 }
