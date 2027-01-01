@@ -126,6 +126,34 @@
     border-style:dashed; align-items:center; justify-content:center;
     text-align:center; color:var(--muted);
   }
+  .tile{ -webkit-touch-callout:none; }
+  .tile .t-name{ -webkit-user-select:none; user-select:none; }
+
+  /* ---------- 並び替え（長押しドラッグ） ---------- */
+  body.reordering .tile{ touch-action:none; -webkit-user-select:none; user-select:none; }
+  body.reordering .tile.add{ display:none; }
+  .tile.dragging{
+    opacity:.92; box-shadow:0 16px 32px rgba(0,0,0,.3);
+  }
+  .tile.drop-ph{
+    border:2px dashed var(--accent); background:var(--accent-tint);
+  }
+  @keyframes jiggle{ from{ transform:rotate(-.7deg); } to{ transform:rotate(.7deg); } }
+  body.reordering .tile:not(.dragging){
+    animation:jiggle .25s ease-in-out infinite alternate;
+  }
+  #reorderBar{
+    position:fixed; left:0; right:0; bottom:0; z-index:55;
+    background:var(--card); border-top:1px solid var(--border);
+    padding:12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    display:flex; gap:10px; align-items:center;
+    box-shadow:0 -6px 24px rgba(0,0,0,.12);
+  }
+  #reorderBar[hidden]{ display:none; }
+  #reorderBar span{ flex:1; font-size:14px; font-weight:700; }
+  #reorderBar .btn-primary, #reorderBar .btn-ghost{
+    width:auto; min-height:48px; margin-top:0; padding:10px 16px;
+  }
   .tile.add .plus{ font-size:30px; line-height:1; font-weight:400; }
   .tile.add .t-name{ font-size:15px; font-weight:700; color:var(--text); }
   .empty{
@@ -251,7 +279,7 @@
       <span class="site-chip"><span class="dot"></span><span id="siteChipName"></span></span>
       <button id="switchBtn" type="button">現場を変える</button>
     </div>
-    <p class="lead">作業手順書・マニュアル・案内の最新版だけを載せています。タイルをタップして開きます。PDFがないタイルをタップすると、アップロード画面が開きます。</p>
+    <p class="lead">作業手順書・マニュアル・案内の最新版だけを載せています。タイルをタップして開きます。PDFがないタイルをタップすると、アップロード画面が開きます。タイルを長押しすると、並び替えができます。</p>
   </header>
 
   <p class="count" id="count" aria-live="polite"></p>
@@ -271,7 +299,7 @@
 
   <footer>
     <h2>管理者へ：PDFのアップロード方法</h2>
-    <p>このページのタイルから直接アップロードできます。PDFがないタイルをタップするか、「＋ 新しいマニュアルを追加」をタップして、PDFファイルと暗証番号を入力してください。PDFは10MBまでです。差し替えると古いPDFは自動でゴミ箱へ入ります。PDFが入っているタイルの「差し替え」ボタンからも、入れ替えと削除ができます。削除も同じ画面からできます。</p>
+    <p>このページのタイルから直接アップロードできます。PDFがないタイルをタップするか、「＋ 新しいマニュアルを追加」をタップして、PDFファイルと暗証番号を入力してください。PDFは10MBまでです。差し替えると古いPDFは自動でゴミ箱へ入ります。PDFが入っているタイルの「差し替え」ボタンからも、入れ替えと削除ができます。削除も同じ画面からできます。タイルを長押しすると並び替えモードになり、ドラッグで順番を変えられます。保存には暗証番号が必要です。</p>
     <p>アップロードしたPDFは Googleドライブの「マニュアルPDF」フォルダに保存され、対応表はスプレッドシート「マニュアル管理」で管理しています。</p>
   </footer>
 </div>
@@ -348,6 +376,29 @@
 
 <iframe name="uploadFrame" id="uploadFrame" style="display:none" title="アップロード用"></iframe>
 <div id="toast" hidden></div>
+
+<!-- ============ 並び替えバー ============ -->
+<div id="reorderBar" hidden>
+  <span>並び替え中：ドラッグして移動できます</span>
+  <button type="button" id="reorderSave" class="btn-primary">この並びで保存</button>
+  <button type="button" id="reorderCancel" class="btn-ghost">キャンセル</button>
+</div>
+
+<!-- ============ 並び替えの暗証番号 ============ -->
+<div class="overlay" id="passOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="passTitle">
+    <h2 id="passTitle">暗証番号を入力</h2>
+    <p class="sub">並び替えを保存するには暗証番号が必要です。</p>
+    <div class="field">
+      <label for="reorderPasscode">暗証番号</label>
+      <input type="password" id="reorderPasscode" inputmode="numeric"
+        autocomplete="off" placeholder="暗証番号を入力">
+    </div>
+    <p class="status" id="reorderStatus" aria-live="polite"></p>
+    <button class="btn-primary" type="button" id="reorderPassOk">保存する</button>
+    <button class="btn-ghost" type="button" id="reorderPassCancel">キャンセル</button>
+  </div>
+</div>
 
 <script>
 "use strict";
@@ -484,6 +535,7 @@ function loadApi(){
 
 /* ---------- 現場選択 ---------- */
 function chooseSite(site){
+  if (reorderMode) exitReorderMode();
   state.site = site;
   document.body.dataset.site = site;
   savePrefs();
@@ -499,6 +551,7 @@ document.querySelectorAll("[data-choose]").forEach(btn => {
   btn.addEventListener("click", () => chooseSite(btn.dataset.choose));
 });
 document.getElementById("switchBtn").addEventListener("click", () => {
+  if (reorderMode) exitReorderMode();
   mainEl.hidden = true;
   chooseEl.hidden = false;
   window.scrollTo(0, 0);
@@ -539,6 +592,7 @@ function render(){
   </div>`;
   gridEl.innerHTML = html;
   gridEl.querySelectorAll(".tile").forEach(tile => {
+    if (!tile.dataset.add) attachDrag(tile);
     const open = () => {
       if (tile.dataset.add) { openUpload(null); return; }
       const item = state.items.find(x => x.itemId === tile.dataset.id);
@@ -547,6 +601,7 @@ function render(){
       else openUpload(item);
     };
     tile.addEventListener("click", (ev) => {
+      if (reorderMode) return; // 並び替え中はタイルを開かない
       if (ev.target.closest(".t-dl")) return; // ダウンロードはリンクのまま
       if (ev.target.closest(".t-replace")) {
         const item = state.items.find(x => x.itemId === tile.dataset.id);
@@ -556,11 +611,186 @@ function render(){
       open();
     });
     tile.addEventListener("keydown", (ev) => {
+      if (reorderMode) return;
       if (ev.target.closest(".t-dl") || ev.target.closest(".t-replace")) return;
       if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); }
     });
   });
 }
+/* ---------- 並び替え（長押しドラッグ） ---------- */
+let reorderMode = false;
+let pendingOrder = null; // 並び替え中の表示順（itemIdの配列）
+let sessionPasscode = ""; // この画面で一度でも暗証番号が通ったもの（保存はしない）
+let drag = null; // { tile, placeholder, offX, offY }
+const LONG_PRESS_MS = 550;
+
+const reorderBarEl = document.getElementById("reorderBar");
+const passOverlayEl = document.getElementById("passOverlay");
+const reorderPasscodeEl = document.getElementById("reorderPasscode");
+const reorderStatusEl = document.getElementById("reorderStatus");
+
+function enterReorderMode(){
+  if (reorderMode) return;
+  reorderMode = true;
+  pendingOrder = siteItems().map(m => m.itemId);
+  document.body.classList.add("reordering");
+  reorderBarEl.hidden = false;
+  if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) {} }
+  toast("並び替え中：ドラッグして移動できます");
+}
+function exitReorderMode(){
+  if (!reorderMode) return;
+  reorderMode = false;
+  pendingOrder = null;
+  document.body.classList.remove("reordering");
+  reorderBarEl.hidden = true;
+}
+function currentVisibleOrder(){
+  return Array.from(gridEl.querySelectorAll(".tile[data-id]")).map(t => t.dataset.id);
+}
+function attachDrag(tile){
+  let pressTimer = null;
+  let startX = 0, startY = 0;
+  tile.addEventListener("pointerdown", (ev) => {
+    if (ev.target.closest(".t-dl, .t-replace")) return;
+    if (ev.button !== undefined && ev.button !== 0) return;
+    startX = ev.clientX; startY = ev.clientY;
+    if (reorderMode) { startDrag(tile, ev); return; }
+    pressTimer = setTimeout(() => {
+      pressTimer = null;
+      enterReorderMode();
+      startDrag(tile, ev);
+    }, LONG_PRESS_MS);
+  });
+  tile.addEventListener("pointermove", (ev) => {
+    if (pressTimer && (Math.abs(ev.clientX - startX) > 12 || Math.abs(ev.clientY - startY) > 12)) {
+      clearTimeout(pressTimer); pressTimer = null;
+    }
+  });
+  const cancelPress = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
+  tile.addEventListener("pointerup", cancelPress);
+  tile.addEventListener("pointercancel", cancelPress);
+}
+function startDrag(tile, ev){
+  if (drag) return;
+  const rect = tile.getBoundingClientRect();
+  const placeholder = document.createElement("div");
+  placeholder.className = "tile drop-ph";
+  placeholder.style.minHeight = rect.height + "px";
+  tile.parentNode.insertBefore(placeholder, tile);
+  tile.classList.add("dragging");
+  tile.style.width = rect.width + "px";
+  tile.style.position = "fixed";
+  tile.style.left = rect.left + "px";
+  tile.style.top = rect.top + "px";
+  tile.style.margin = "0";
+  tile.style.pointerEvents = "none";
+  drag = { tile, placeholder, offX: ev.clientX - rect.left, offY: ev.clientY - rect.top };
+  window.addEventListener("pointermove", onDragMove);
+  window.addEventListener("pointerup", onDragEnd);
+  window.addEventListener("pointercancel", onDragCancel);
+  if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} }
+}
+function onDragMove(ev){
+  if (!drag) return;
+  drag.tile.style.left = (ev.clientX - drag.offX) + "px";
+  drag.tile.style.top = (ev.clientY - drag.offY) + "px";
+  const el = document.elementFromPoint(ev.clientX, ev.clientY);
+  const over = el && el.closest ? el.closest(".tile[data-id]") : null;
+  if (over && over !== drag.tile) {
+    const r = over.getBoundingClientRect();
+    if (ev.clientY < r.top + r.height / 2) gridEl.insertBefore(drag.placeholder, over);
+    else gridEl.insertBefore(drag.placeholder, over.nextSibling);
+  }
+}
+function onDragEnd(){ if (drag) finishDrag(false); }
+function onDragCancel(){ if (drag) finishDrag(true); }
+function finishDrag(cancelled){
+  const d = drag;
+  drag = null;
+  window.removeEventListener("pointermove", onDragMove);
+  window.removeEventListener("pointerup", onDragEnd);
+  window.removeEventListener("pointercancel", onDragCancel);
+  if (!cancelled) gridEl.insertBefore(d.tile, d.placeholder);
+  d.placeholder.remove();
+  d.tile.classList.remove("dragging");
+  d.tile.style.position = "";
+  d.tile.style.left = "";
+  d.tile.style.top = "";
+  d.tile.style.width = "";
+  d.tile.style.margin = "";
+  d.tile.style.pointerEvents = "";
+  if (!cancelled) pendingOrder = currentVisibleOrder();
+}
+function saveOrder(passcode){
+  const visible = pendingOrder || currentVisibleOrder();
+  const visibleSet = new Set(visible);
+  const newFull = [];
+  let vi = 0;
+  state.items.forEach(m => {
+    if (visibleSet.has(m.itemId)) newFull.push(visible[vi++]);
+    else newFull.push(m.itemId);
+  });
+  visible.forEach(id => { if (newFull.indexOf(id) < 0) newFull.push(id); });
+  return jsonp(API_URL + "?action=reorderItems&order=" + encodeURIComponent(newFull.join(",")) +
+    "&passcode=" + encodeURIComponent(passcode), 15000).then(data => {
+    if (data && data.ok) {
+      sessionPasscode = passcode;
+      const byId = {};
+      state.items.forEach(m => { byId[m.itemId] = m; });
+      state.items = newFull.map(id => byId[id]).filter(Boolean);
+      exitReorderMode();
+      render();
+      toast("並び替えを保存しました");
+      return true;
+    }
+    throw new Error((data && data.error) || "保存できませんでした。");
+  });
+}
+function openPassPrompt(){
+  reorderPasscodeEl.value = "";
+  reorderStatusEl.textContent = "";
+  reorderStatusEl.className = "status";
+  passOverlayEl.hidden = false;
+  setTimeout(() => reorderPasscodeEl.focus(), 50);
+}
+function closePassPrompt(){ passOverlayEl.hidden = true; }
+
+document.getElementById("reorderSave").addEventListener("click", () => {
+  if (!API_URL) { toast("アップロード機能はまだ設定されていません。"); return; }
+  if (sessionPasscode) {
+    saveOrder(sessionPasscode).catch(() => {
+      sessionPasscode = "";
+      openPassPrompt();
+      reorderStatusEl.textContent = "暗証番号をもう一度入力してください。";
+      reorderStatusEl.className = "status err";
+    });
+  } else {
+    openPassPrompt();
+  }
+});
+document.getElementById("reorderCancel").addEventListener("click", () => {
+  exitReorderMode();
+  render(); // 元の並びに戻す
+});
+document.getElementById("reorderPassOk").addEventListener("click", () => {
+  const pc = reorderPasscodeEl.value;
+  if (!pc) {
+    reorderStatusEl.textContent = "暗証番号を入力してください。";
+    reorderStatusEl.className = "status err";
+    return;
+  }
+  reorderStatusEl.textContent = "保存中です…";
+  reorderStatusEl.className = "status";
+  saveOrder(pc).then(() => closePassPrompt()).catch(err => {
+    reorderStatusEl.textContent = String(err.message || err);
+    reorderStatusEl.className = "status err";
+  });
+});
+document.getElementById("reorderPassCancel").addEventListener("click", closePassPrompt);
+passOverlayEl.addEventListener("click", (ev) => { if (ev.target === passOverlayEl) closePassPrompt(); });
+gridEl.addEventListener("contextmenu", (ev) => { if (reorderMode) ev.preventDefault(); });
+
 /* ---------- トースト ---------- */
 let toastTimer = 0;
 function toast(msg){
@@ -742,6 +972,7 @@ formEl.addEventListener("submit", (ev) => {
         pendingToken = null;
         upSubmitEl.disabled = false;
         if (data && data.ok) {
+          sessionPasscode = upPasscodeEl.value;
           closeUpload();
           loadApi().then(() => toast("アップロードしました"));
         } else {
@@ -766,6 +997,7 @@ window.addEventListener("message", (ev) => {
   pendingToken = null;
   upSubmitEl.disabled = false;
   if (data.ok) {
+    sessionPasscode = upPasscodeEl.value;
     closeUpload();
     loadApi().then(() => toast("アップロードしました"));
   } else {
@@ -787,6 +1019,7 @@ upDeleteEl.addEventListener("click", () => {
     "&passcode=" + encodeURIComponent(upPasscodeEl.value), 15000).then(data => {
     upDeleteEl.disabled = false;
     if (data && data.ok) {
+      sessionPasscode = upPasscodeEl.value;
       closeUpload();
       loadApi().then(() => toast("削除しました"));
     } else {
@@ -813,6 +1046,7 @@ upSaveNameEl.addEventListener("click", () => {
     "&passcode=" + encodeURIComponent(upPasscodeEl.value), 15000).then(data => {
     upSaveNameEl.disabled = false;
     if (data && data.ok) {
+      sessionPasscode = upPasscodeEl.value;
       loadApi().then(() => {
         setStatus("名前を保存しました。", "ok");
         toast("名前を保存しました");
@@ -841,6 +1075,7 @@ upDeleteItemEl.addEventListener("click", () => {
     "&passcode=" + encodeURIComponent(upPasscodeEl.value), 15000).then(data => {
     upDeleteItemEl.disabled = false;
     if (data && data.ok) {
+      sessionPasscode = upPasscodeEl.value;
       closeUpload();
       loadApi().then(() => toast("削除しました"));
     } else {
