@@ -74,6 +74,11 @@
   .color-swatch[aria-checked="true"]{ border-color:var(--text); box-shadow:0 0 0 2px var(--card); }
   .color-preview{ display:flex; align-items:center; gap:10px; padding:12px 14px; border:1px solid var(--border); border-radius:12px; background:var(--bg); font-size:15px; font-weight:700; }
   .color-preview .pv-dot{ flex:none; width:22px; height:22px; border-radius:50%; }
+  .site-checks{ display:flex; flex-direction:column; gap:10px; }
+  .site-checks label{ display:flex; align-items:center; gap:10px; font-size:15px; font-weight:600; cursor:pointer; }
+  .site-checks input[type="checkbox"]{ width:20px; height:20px; accent-color:var(--accent); flex:none; }
+  .site-checks .sc-dot{ flex:none; width:14px; height:14px; border-radius:50%; }
+  .site-checks .check-all{ color:var(--muted); }
 
   /* ---------- 現場選択後のヘッダー ---------- */
   #view-main[hidden], #view-choose[hidden]{ display:none; }
@@ -405,12 +410,6 @@
           <input type="text" id="upNewDesc" name="newDescription" autocomplete="off"
             placeholder="例：清掃後の確認に使います。">
         </div>
-        <div class="field">
-          <label class="check">
-            <input type="checkbox" id="upBoth">
-            すべての現場で表示する
-          </label>
-        </div>
       </div>
 
       <div id="upEditFields" hidden>
@@ -418,7 +417,12 @@
           <label for="upEditName">マニュアル名</label>
           <input type="text" id="upEditName" autocomplete="off">
         </div>
-        <button class="btn-ghost" type="button" id="upSaveName">名前を保存する</button>
+        <button class="btn-ghost" type="button" id="upSaveName">保存する</button>
+      </div>
+
+      <div class="field" id="upSiteField">
+        <label>表示する現場</label>
+        <div class="site-checks" id="upSiteChecks"></div>
       </div>
 
       <div class="field">
@@ -613,7 +617,7 @@ const CATEGORIES = [
 ];
 
 /* 内蔵の13項目（APIが読めないときのフォールバック。Code.gsのシードと同じ）
-   site: noie / folq / both（both は両方の現場で表示） */
+   site: 'both'（全部の現場）か、カンマ区切りの現場ID一覧（例: noie,folq） */
 const BUILTIN = [
   { itemId: "m01", name: "客室清掃マニュアル", category: "客室清掃", site: "both",
     description: "客室清掃の基本手順。", fileId: "", fileName: "", updatedAt: "" },
@@ -1093,7 +1097,7 @@ document.getElementById("switchBtn").addEventListener("click", () => {
 
 /* ---------- 一覧の表示 ---------- */
 function siteItems(){
-  return state.items.filter(m => m.site === state.site || m.site === "both");
+  return state.items.filter(m => m.site === "both" || itemSiteIds(m).includes(state.site));
 }
 function render(){
   if (!state.loaded) {
@@ -1659,7 +1663,8 @@ const upTargetEl = document.getElementById("upTarget");
 const upNewFieldsEl = document.getElementById("upNewFields");
 const upNewNameEl = document.getElementById("upNewName");
 const upNewDescEl = document.getElementById("upNewDesc");
-const upBothEl = document.getElementById("upBoth");
+const upSiteFieldEl = document.getElementById("upSiteField");
+const upSiteChecksEl = document.getElementById("upSiteChecks");
 const upFileEl = document.getElementById("upFile");
 const upFileNameEl = document.getElementById("upFileName");
 const upPasscodeEl = document.getElementById("upPasscode");
@@ -1683,14 +1688,44 @@ function buildTargetOptions(selectedId){
   const items = siteItems();
   const siteSuffix = (m) => {
     if (m.site === "both") return "";
-    const s = siteById(m.site);
-    return s ? "（" + s.name + "）" : "";
+    const names = itemSiteIds(m).map(id => (siteById(id) || {}).name).filter(Boolean);
+    return names.length ? "（" + names.join("・") + "）" : "";
   };
   let html = items.map(m =>
     `<option value="${esc(m.itemId)}" ${m.itemId === selectedId ? "selected" : ""}>${esc(m.name)}${siteSuffix(m)}</option>`
   ).join("");
   html += `<option value="__new__" ${!selectedId ? "selected" : ""}>＋ 新しいマニュアルを追加</option>`;
   upTargetEl.innerHTML = html;
+}
+
+function itemSiteIds(m){
+  if (!m) return [];
+  if (m.site === "both") return state.sites.map(s => s.siteId);
+  return String(m.site || "").split(",").map(x => x.trim()).filter(Boolean);
+}
+function buildSiteChecks(checkedIds){
+  const checked = new Set(checkedIds || []);
+  const all = state.sites.map(s => s.siteId);
+  const allChecked = all.length > 0 && all.every(id => checked.has(id));
+  let html = `<label class="check-all"><input type="checkbox" data-all="1" ${allChecked ? "checked" : ""}> すべての現場で表示する</label>`;
+  html += state.sites.map(s => {
+    const on = checked.has(s.siteId);
+    return `<label><input type="checkbox" data-site="${esc(s.siteId)}" ${on ? "checked" : ""}> <span class="sc-dot" style="background:${esc(s.color || "#1c1e20")}"></span> ${esc(s.full)}</label>`;
+  }).join("");
+  upSiteChecksEl.innerHTML = html;
+  const allBox = upSiteChecksEl.querySelector("[data-all]");
+  const siteBoxes = Array.from(upSiteChecksEl.querySelectorAll("[data-site]"));
+  const syncAll = () => { allBox.checked = siteBoxes.length > 0 && siteBoxes.every(b => b.checked); };
+  allBox.addEventListener("change", () => {
+    siteBoxes.forEach(b => { b.checked = allBox.checked; });
+  });
+  siteBoxes.forEach(b => b.addEventListener("change", syncAll));
+}
+function selectedSites(){
+  const allBox = upSiteChecksEl.querySelector("[data-all]");
+  if (allBox && allBox.checked) return "both";
+  return Array.from(upSiteChecksEl.querySelectorAll("[data-site]:checked"))
+    .map(b => b.dataset.site).join(",");
 }
 
 function syncUploadForm(){
@@ -1702,6 +1737,7 @@ function syncUploadForm(){
   upEditFieldsEl.hidden = isNew;
   upDeleteItemEl.hidden = isNew;
   if (item) upEditNameEl.value = item.name;
+  buildSiteChecks(isNew ? [state.site] : itemSiteIds(item));
   if (isNew) {
     document.getElementById("upItemId").value = "";
   } else {
@@ -1760,9 +1796,14 @@ formEl.addEventListener("submit", (ev) => {
   if (isNew && !upNewNameEl.value.trim()) {
     setStatus("マニュアル名を入力してください。", "err"); return;
   }
-  // 新規のときだけ現場を送る（両方チェックで both）。
-  document.getElementById("upSite").value =
-    (isNew && upBothEl.checked) ? "both" : state.site;
+  // 新規のときだけ現場を送る（選んだ現場のID一覧、または both）。
+  if (isNew) {
+    const sites = selectedSites();
+    if (!sites) { setStatus("表示する現場を1つ以上選んでください。", "err"); return; }
+    document.getElementById("upSite").value = sites;
+  } else {
+    document.getElementById("upSite").value = state.site;
+  }
   pendingToken = "up" + Date.now() + "_" + Math.floor(Math.random() * 100000);
   document.getElementById("upToken").value = pendingToken;
   setStatus("送信中… 0%", "");
@@ -1883,25 +1924,28 @@ upDeleteEl.addEventListener("click", () => {
   });
 });
 
-/* ---------- 名前の保存 ---------- */
+/* ---------- 名前と表示する現場の保存 ---------- */
 upSaveNameEl.addEventListener("click", () => {
   const itemId = document.getElementById("upItemId").value;
   const name = upEditNameEl.value.trim();
   if (!itemId) return;
   if (!name) { setStatus("マニュアル名を入力してください。", "err"); return; }
+  const sites = selectedSites();
+  if (!sites) { setStatus("表示する現場を1つ以上選んでください。", "err"); return; }
   if (!upPasscodeEl.value) { setStatus("保存するには暗証番号を入力してください。", "err"); return; }
   if (!API_URL) { setStatus("アップロード機能はまだ設定されていません。", "err"); return; }
   setStatus("保存中です…", "");
   upSaveNameEl.disabled = true;
   jsonp(API_URL + "?action=updateItem&itemId=" + encodeURIComponent(itemId) +
     "&name=" + encodeURIComponent(name) +
+    "&sites=" + encodeURIComponent(sites) +
     "&passcode=" + encodeURIComponent(upPasscodeEl.value), 15000).then(data => {
     upSaveNameEl.disabled = false;
     if (data && data.ok) {
       sessionPasscode = upPasscodeEl.value;
       loadApi().then(() => {
-        setStatus("名前を保存しました。", "ok");
-        toast("名前を保存しました");
+        setStatus("保存しました。", "ok");
+        toast("保存しました");
         syncUploadForm();
       });
     } else {
