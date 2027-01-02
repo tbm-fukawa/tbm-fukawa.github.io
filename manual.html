@@ -326,7 +326,6 @@
 <!-- ============ 現場選択 ============ -->
 <div class="wrap" id="view-choose">
   <div class="lang-row"><button id="gearBtnChoose" class="gear-btn" type="button" aria-label="管理者"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button><button id="langBtnChoose" class="lang-btn" type="button"><span id="langBtnLabelChoose">日本語</span> ▾</button></div>
-  <div id="noticeSlotChoose"></div>
   <h1 data-i18n="appTitle">作業手順マニュアル</h1>
   <p class="hint" data-i18n="chooseHint">現場を選んでください。選んだ現場のマニュアルだけが表示されます。</p>
   <button class="site-card noie" type="button" data-choose="noie">
@@ -368,7 +367,6 @@
       <span id="adminChip" class="admin-chip" hidden>管理者モード</span>
       <button id="switchBtn" type="button" data-i18n="switchSite">現場を変える</button>
     </div>
-    <p class="lead" id="mainLead" data-i18n="mainLead" hidden>作業手順書・マニュアル・案内の最新版だけを載せています。タイルをタップして開きます。PDFがないタイルをタップすると、アップロード画面が開きます。タイルを長押しすると、並び替えができます。</p>
   </header>
 
   <p class="count" id="count" aria-live="polite"></p>
@@ -605,7 +603,6 @@ const T = {
     appTitle: "作業手順マニュアル",
     chooseHint: "現場を選んでください。選んだ現場のマニュアルだけが表示されます。",
     chooseLead: "作業手順書・マニュアル・案内の最新版だけを載せています。作業前に、使う資料のバージョンと更新日を確認してください。",
-    mainLead: "作業手順書・マニュアル・案内の最新版だけを載せています。タイルをタップして開きます。PDFがないタイルをタップすると、アップロード画面が開きます。タイルを長押しすると、並び替えができます。",
     switchSite: "現場を変える",
     countUnit: "件のマニュアル",
     empty: "まだマニュアルがありません。",
@@ -633,7 +630,6 @@ const T = {
     appTitle: "Work Procedure Manuals",
     chooseHint: "Choose a site. Only that site's manuals will be shown.",
     chooseLead: "Only the latest versions of procedures, manuals and notices are posted here. Before work, please check the version and update date of the material you use.",
-    mainLead: "Only the latest versions are posted here. Tap a tile to open it. Tapping a tile without a PDF opens the upload screen. Long-press a tile to reorder.",
     switchSite: "Change site",
     countUnit: "manuals",
     empty: "No manuals yet.",
@@ -660,7 +656,6 @@ const T = {
     appTitle: "คู่มือขั้นตอนการทำงาน",
     chooseHint: "กรุณาเลือกสถานที่ จะแสดงเฉพาะคู่มือของสถานที่ที่เลือก",
     chooseLead: "ที่นี่มีเฉพาะเอกสารฉบับล่าสุดเท่านั้น ก่อนเริ่มงาน โปรดตรวจสอบเวอร์ชันและวันที่อัปเดตของเอกสารที่จะใช้",
-    mainLead: "ที่นี่มีเฉพาะเอกสารฉบับล่าสุดเท่านั้น แตะที่ช่องเพื่อเปิด แตะช่องที่ไม่มี PDF เพื่อเปิดหน้าอัปโหลด กดค้างที่ช่องเพื่อจัดลำดับใหม่",
     switchSite: "เปลี่ยนสถานที่",
     countUnit: "รายการ",
     empty: "ยังไม่มีคู่มือ",
@@ -687,7 +682,6 @@ const T = {
     appTitle: "Sổ tay quy trình làm việc",
     chooseHint: "Hãy chọn địa điểm. Chỉ hiển thị sổ tay của địa điểm đó.",
     chooseLead: "Chỉ đăng các phiên bản mới nhất của quy trình, sổ tay và thông báo. Trước khi làm việc, hãy kiểm tra phiên bản và ngày cập nhật của tài liệu bạn dùng.",
-    mainLead: "Chỉ đăng các phiên bản mới nhất. Chạm vào ô để mở. Chạm vào ô chưa có PDF để mở màn hình tải lên. Nhấn giữ một ô để sắp xếp lại.",
     switchSite: "Đổi địa điểm",
     countUnit: "tài liệu",
     empty: "Chưa có sổ tay nào.",
@@ -714,7 +708,6 @@ const T = {
     appTitle: "कार्यविधि निर्देशिका",
     chooseHint: "स्थान छान्नुहोस्। उक्त स्थानका निर्देशिकाहरू मात्र देखाइनेछ।",
     chooseLead: "यहाँ कार्यविधि, निर्देशिका र सूचनाका नवीनतम संस्करणहरू मात्र राखिएका छन्। काम सुरु गर्नुअघि प्रयोग गर्ने सामग्रीको संस्करण र अद्यावधिक मिति जाँच गर्नुहोस्।",
-    mainLead: "यहाँ नवीनतम संस्करणहरू मात्र राखिएका छन्। खोल्न टाइलमा ट्याप गर्नुहोस्। PDF नभएको टाइलमा ट्याप गर्दा अपलोड स्क्रिन खुल्छ। टाइललाई लामो समय थिचेर क्रम मिलाउन सकिन्छ।",
     switchSite: "स्थान परिवर्तन",
     countUnit: "वटा निर्देशिका",
     empty: "अहिलेसम्म कुनै निर्देशिका छैन।",
@@ -741,7 +734,6 @@ const T = {
     appTitle: "作业步骤手册",
     chooseHint: "请选择场所。仅显示该场所的手册。",
     chooseLead: "此处仅发布作业步骤书、手册和通知的最新版本。作业前请确认所用资料的版本和更新日期。",
-    mainLead: "此处仅发布最新版本。点击图块即可打开。点击没有 PDF 的图块会打开上传画面。长按图块可以重新排序。",
     switchSite: "更换场所",
     countUnit: "份手册",
     empty: "暂无手册。",
@@ -767,7 +759,6 @@ const T = {
     appTitle: "Mga Manwal sa Pamamaraan ng Trabaho",
     chooseHint: "Piliin ang lugar. Ang mga manwal lamang ng lugar na iyon ang ipapakita.",
     chooseLead: "Ang pinakabagong bersyon lamang ng mga pamamaraan, manwal at anunsyo ang nakapaskil dito. Bago magtrabaho, pakisuri ang bersyon at petsa ng pag-update ng materyal na gagamitin.",
-    mainLead: "Ang pinakabagong bersyon lamang ang nakapaskil dito. I-tap ang tile para buksan. Ang pag-tap sa tile na walang PDF ay magbubukas sa upload screen. Pindutin nang matagal ang tile para ayusin ang pagkakasunud-sunod.",
     switchSite: "Palitan ang lugar",
     countUnit: "manwal",
     empty: "Wala pang manwal.",
@@ -1291,8 +1282,7 @@ function toast(msg){
 
 /* ---------- お知らせ（一番上に表示。管理者のみ編集可） ---------- */
 function renderNotice(){
-  const slots = [document.getElementById("noticeSlotChoose"),
-                 document.getElementById("noticeSlotMain")];
+  const slots = [document.getElementById("noticeSlotMain")];
   slots.forEach(slot => {
     if (!slot) return;
     if (state.notice) {
@@ -1351,8 +1341,6 @@ function updateAdminUI(){
   });
   const chip = document.getElementById("adminChip");
   if (chip) chip.hidden = !state.admin;
-  const lead = document.getElementById("mainLead");
-  if (lead) lead.hidden = !state.admin;
 }
 function toggleAdmin(){
   if (state.admin) {
