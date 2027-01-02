@@ -29,8 +29,6 @@
       --danger:#ff8a80;
       --shadow:0 10px 34px rgba(0,0,0,.55); }
   }
-  body[data-site="noie"]{ --accent:var(--noie); --accent-tint:var(--noie-tint); }
-  body[data-site="folq"]{ --accent:var(--folq); --accent-tint:var(--folq-tint); }
   *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html{ -webkit-text-size-adjust:100%; }
   body{
@@ -45,8 +43,6 @@
 
   /* 現場の色の細い帯（未選択時は緑・赤の半分ずつ） */
   #accentBar{ height:5px; background:var(--accent); }
-  body:not([data-site]) #accentBar{
-    background:linear-gradient(90deg, var(--noie) 0 50%, var(--folq) 50% 100%); }
 
   .wrap{ max-width:720px; margin:0 auto; padding:20px 16px 48px; }
   header{ padding:8px 4px 4px; }
@@ -63,16 +59,21 @@
     padding:26px 22px; margin-bottom:16px; position:relative; overflow:hidden;
     min-height:104px;
   }
-  .site-card::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:8px; }
-  .site-card.noie::before{ background:var(--noie); }
-  .site-card.folq::before{ background:var(--folq); }
+  .site-card::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:8px; background:var(--sc, var(--accent)); }
   .site-card:active{ background:var(--chip); }
   .site-card .big{ font-size:34px; font-weight:800; line-height:1.1; }
   .site-card .full{ color:var(--muted); font-size:14px; margin-top:3px; }
   .site-card .latin{ font-size:12px; font-weight:800; letter-spacing:.22em; margin-top:6px; }
-  .site-card.noie .latin{ color:var(--noie); }
-  .site-card.folq .latin{ color:var(--folq); }
+  .site-card .latin{ color:var(--sc, var(--accent)); }
   .site-card .arrow{ margin-left:auto; font-size:26px; color:var(--muted); flex:none; }
+  .site-card.site-add{ border-style:dashed; justify-content:center; min-height:84px; }
+  .site-card.site-add::before{ display:none; }
+  .site-card.site-add .big{ font-size:28px; }
+  .color-grid{ display:grid; grid-template-columns:repeat(5, 1fr); gap:10px; }
+  .color-swatch{ width:100%; aspect-ratio:1; border-radius:12px; border:2px solid transparent; padding:0; }
+  .color-swatch[aria-checked="true"]{ border-color:var(--text); box-shadow:0 0 0 2px var(--card); }
+  .color-preview{ display:flex; align-items:center; gap:10px; padding:12px 14px; border:1px solid var(--border); border-radius:12px; background:var(--bg); font-size:15px; font-weight:700; }
+  .color-preview .pv-dot{ flex:none; width:22px; height:22px; border-radius:50%; }
 
   /* ---------- 現場選択後のヘッダー ---------- */
   #view-main[hidden], #view-choose[hidden]{ display:none; }
@@ -328,22 +329,7 @@
   <div class="lang-row"><button id="gearBtnChoose" class="gear-btn" type="button" aria-label="管理者"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button><button id="langBtnChoose" class="lang-btn" type="button"><span id="langBtnLabelChoose">日本語</span> ▾</button></div>
   <h1 data-i18n="appTitle">作業手順マニュアル</h1>
   <p class="hint" data-i18n="chooseHint">現場を選んでください。選んだ現場のマニュアルだけが表示されます。</p>
-  <button class="site-card noie" type="button" data-choose="noie">
-    <span>
-      <span class="big">ノイエ</span>
-      <span class="full" style="display:block">ノイエ箱根仙石原</span>
-      <span class="latin" style="display:block">NOIE</span>
-    </span>
-    <span class="arrow">›</span>
-  </button>
-  <button class="site-card folq" type="button" data-choose="folq">
-    <span>
-      <span class="big">フォルク</span>
-      <span class="full" style="display:block">フォルク箱根強羅</span>
-      <span class="latin" style="display:block">FOLQ</span>
-    </span>
-    <span class="arrow">›</span>
-  </button>
+  <div id="siteList"></div>
   <p class="lead" data-i18n="chooseLead">作業手順書・マニュアル・案内の最新版だけを載せています。作業前に、使う資料のバージョンと更新日を確認してください。</p>
 </div>
 
@@ -422,7 +408,7 @@
         <div class="field">
           <label class="check">
             <input type="checkbox" id="upBoth">
-            両方の現場で表示する
+            すべての現場で表示する
           </label>
         </div>
       </div>
@@ -523,6 +509,44 @@
   </div>
 </div>
 
+<!-- ============ 現場の追加 ============ -->
+<div class="overlay" id="siteOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="siteTitle">
+    <h2 id="siteTitle">現場を追加</h2>
+    <p class="sub">新しい現場を一覧に加えます。色は現場ごとに変わります。</p>
+    <div class="field">
+      <label for="siteName">現場名</label>
+      <input type="text" id="siteName" autocomplete="off" placeholder="例：強羅">
+    </div>
+    <div class="field">
+      <label for="siteFull">正式名</label>
+      <input type="text" id="siteFull" autocomplete="off" placeholder="例：強羅花壇富士">
+    </div>
+    <div class="field">
+      <label for="siteLatin">ローマ字（任意）</label>
+      <input type="text" id="siteLatin" autocomplete="off" placeholder="例：GORA">
+    </div>
+    <div class="field">
+      <label>色（20色から選ぶか、下で直接入力）</label>
+      <div class="color-grid" id="siteColorGrid"></div>
+    </div>
+    <div class="field">
+      <label for="siteColorHex">色を直接入力（#から始まる6桁、任意）</label>
+      <input type="text" id="siteColorHex" autocomplete="off" placeholder="例：#1f6fb2">
+    </div>
+    <div class="field">
+      <div class="color-preview" id="siteColorPreview"></div>
+    </div>
+    <div class="field">
+      <label for="sitePasscode">暗証番号</label>
+      <input type="password" id="sitePasscode" inputmode="numeric" autocomplete="off" placeholder="暗証番号を入力">
+    </div>
+    <p class="status" id="siteStatus" aria-live="polite"></p>
+    <button class="btn-primary" type="button" id="siteSave">現場を追加する</button>
+    <button class="btn-ghost" type="button" id="siteCancel">キャンセル</button>
+  </div>
+</div>
+
 <script>
 "use strict";
 /* ============================================================
@@ -535,11 +559,46 @@
    ============================================================ */
 const API_URL = "https://script.google.com/macros/s/AKfycbyFtyZ-UBEk7iFpDXPG-QX2VKHV3yJNqNMMHsnN5RPTSq7ZFQ29EKf9pvzv8UVYPBxb_g/exec";
 
-/* 現場 */
-const SITES = {
-  noie: { name: "ノイエ", full: "ノイエ箱根仙石原", latin: "NOIE" },
-  folq: { name: "フォルク", full: "フォルク箱根強羅", latin: "FOLQ" }
-};
+/* 現場（APIが読めないときのフォールバック。Code.gsのシードと同じ） */
+const BUILTIN_SITES = [
+  { siteId: "noie", name: "ノイエ", full: "ノイエ箱根仙石原", latin: "NOIE", color: "#1e7d46" },
+  { siteId: "folq", name: "フォルク", full: "フォルク箱根強羅", latin: "FOLQ", color: "#c0392b" }
+];
+/* 現場の色（追加するときの選択肢。20色） */
+const SITE_COLORS = ["#1e7d46", "#c0392b", "#1f6fb2", "#7b4bb3", "#d97a1f", "#0f766e", "#b3265e", "#6d4c41", "#33691e", "#0d47a1", "#6a1b9a", "#bf360c", "#00695c", "#880e4f", "#3e2723", "#827717", "#01579b", "#4a148c", "#e65100", "#263238"];
+function siteById(id){
+  return (state.sites || []).find(s => s.siteId === id) || null;
+}
+function mixHex(hex, other, amt){
+  const a = parseInt(String(hex).slice(1), 16), b = parseInt(String(other).slice(1), 16);
+  if (isNaN(a) || isNaN(b)) return other;
+  const r = Math.round(((a >> 16) & 255) * (1 - amt) + ((b >> 16) & 255) * amt);
+  const g = Math.round(((a >> 8) & 255) * (1 - amt) + ((b >> 8) & 255) * amt);
+  const bl = Math.round((a & 255) * (1 - amt) + (b & 255) * amt);
+  return "#" + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1);
+}
+function siteAccentColor(color){
+  const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  return dark ? mixHex(color, "#ffffff", 0.38) : color;
+}
+function siteTintColor(color){
+  const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  return dark ? mixHex(color, "#16181a", 0.82) : mixHex(color, "#ffffff", 0.88);
+}
+function applySiteAccent(site){
+  const bar = document.getElementById("accentBar");
+  if (!site) {
+    document.body.style.removeProperty("--accent");
+    document.body.style.removeProperty("--accent-tint");
+    return;
+  }
+  document.body.style.setProperty("--accent", siteAccentColor(site.color));
+  document.body.style.setProperty("--accent-tint", siteTintColor(site.color));
+  if (bar) bar.style.background = site.color;
+}
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  if (state.site) { const s = siteById(state.site); if (s) applySiteAccent(s); }
+});
 const PREFS_KEY = "manualPrefsV1";
 const MAX_PDF_BYTES = 10 * 1024 * 1024; // 10MB
 
@@ -865,7 +924,8 @@ document.addEventListener("click", (ev) => {
 });
 document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeLangList(); });
 
-const state = { site: null, lang: "ja", admin: false, notice: null, loaded: false, items: BUILTIN.slice() };
+const state = { site: null, lang: "ja", admin: false, notice: null, loaded: false, items: BUILTIN.slice(), sites: BUILTIN_SITES.slice() };
+let firstApiLoad = true;
 const NOTICE_DISMISS_KEY = "manualNoticeDismissedV1";
 const chooseEl = document.getElementById("view-choose");
 const mainEl = document.getElementById("view-main");
@@ -928,7 +988,7 @@ function loadApi(){
         name: String(it.name || ""),
         category: String(it.category || ""),
         description: String(it.description || ""),
-        site: (it.site === "noie" || it.site === "folq") ? it.site : "both",
+        site: String(it.site || "both"),
         fileId: String(it.fileId || ""),
         fileName: String(it.fileName || ""),
         updatedAt: String(it.updatedAt || "")
@@ -937,37 +997,97 @@ function loadApi(){
         ? { title: String(data.notice.title || ""), body: String(data.notice.body || ""),
             updatedAt: String(data.notice.updatedAt || "") }
         : null;
+      if (Array.isArray(data.sites) && data.sites.length > 0) {
+        state.sites = data.sites.map(s => ({
+          siteId: String(s.siteId || ""),
+          name: String(s.name || ""),
+          full: String(s.full || ""),
+          latin: String(s.latin || ""),
+          color: /^#[0-9a-fA-F]{6}$/.test(String(s.color || "")) ? String(s.color) : "#1c1e20"
+        })).filter(s => s.siteId && s.name);
+        if (state.sites.length === 0) state.sites = BUILTIN_SITES.slice();
+      }
+      renderSiteList();
+      if (firstApiLoad) {
+        firstApiLoad = false;
+        if (!state.site && savedPrefs.site && siteById(savedPrefs.site)) chooseSite(savedPrefs.site);
+      }
       state.loaded = true;
       render();
       return true;
     }
     state.loaded = true; // 読めなければ内蔵の一覧を表示
+    renderSiteList();
     render();
     return false;
-  }).catch(() => { state.loaded = true; render(); return false; }); // 読めなければ内蔵の一覧のまま
+  }).catch(() => { state.loaded = true; renderSiteList(); render(); return false; }); // 読めなければ内蔵の一覧のまま
 }
 
 /* ---------- 現場選択 ---------- */
 function chooseSite(site){
   if (reorderMode) exitReorderMode();
+  const s = siteById(site);
+  if (!s) return;
   state.site = site;
   document.body.dataset.site = site;
   savePrefs();
-  document.getElementById("headSiteName").textContent = SITES[site].name;
-  document.getElementById("headSiteFull").textContent = SITES[site].full;
-  document.getElementById("siteChipName").textContent = SITES[site].name;
+  document.getElementById("headSiteName").textContent = s.name;
+  document.getElementById("headSiteFull").textContent = s.full;
+  document.getElementById("siteChipName").textContent = s.name;
+  applySiteAccent(s);
   chooseEl.hidden = true;
   mainEl.hidden = false;
   render();
   window.scrollTo(0, 0);
 }
-document.querySelectorAll("[data-choose]").forEach(btn => {
-  btn.addEventListener("click", () => chooseSite(btn.dataset.choose));
-});
+function siteListGradient(){
+  const colors = state.sites.map(s => s.color || "#1c1e20");
+  if (colors.length === 0) return "";
+  if (colors.length === 1) return colors[0];
+  const step = 100 / colors.length;
+  return "linear-gradient(90deg, " + colors.map((c, i) =>
+    c + " " + (i * step) + "% " + ((i + 1) * step) + "%").join(", ") + ")";
+}
+function renderSiteList(){
+  const el = document.getElementById("siteList");
+  if (!el) return;
+  const bar = document.getElementById("accentBar");
+  if (bar && !state.site) bar.style.background = siteListGradient();
+  if (!state.loaded) {
+    el.innerHTML = `<div class="loading">${esc(t().loading)}</div>`;
+    return;
+  }
+  let html = state.sites.map(s => {
+    const sc = esc(s.color || "#1c1e20");
+    return `<button class="site-card" type="button" data-choose="${esc(s.siteId)}" style="--sc:${sc}">
+      <span>
+        <span class="big">${esc(s.name)}</span>
+        <span class="full" style="display:block">${esc(s.full)}</span>
+        ${s.latin ? `<span class="latin" style="display:block">${esc(s.latin)}</span>` : ""}
+      </span>
+      <span class="arrow">›</span>
+    </button>`;
+  }).join("");
+  if (state.admin) {
+    html += `<button class="site-card site-add" type="button" data-add-site="1">
+      <span><span class="big">＋</span><span class="full" style="display:block">現場を追加</span></span>
+    </button>`;
+  }
+  el.innerHTML = html;
+  el.querySelectorAll("[data-choose]").forEach(btn => {
+    btn.addEventListener("click", () => chooseSite(btn.dataset.choose));
+  });
+  const addBtn = el.querySelector("[data-add-site]");
+  if (addBtn) addBtn.addEventListener("click", openSiteForm);
+}
 document.getElementById("switchBtn").addEventListener("click", () => {
   if (reorderMode) exitReorderMode();
+  state.site = null;
+  delete document.body.dataset.site;
+  applySiteAccent(null);
   mainEl.hidden = true;
   chooseEl.hidden = false;
+  renderSiteList();
   window.scrollTo(0, 0);
 });
 
@@ -1341,6 +1461,7 @@ function updateAdminUI(){
   });
   const chip = document.getElementById("adminChip");
   if (chip) chip.hidden = !state.admin;
+  renderSiteList();
 }
 function toggleAdmin(){
   if (state.admin) {
@@ -1445,6 +1566,91 @@ noticeDeleteEl.addEventListener("click", () => {
 });
 
 /* ---------- アップロード画面 ---------- */
+/* ---------- 現場の追加（管理者モードだけ） ---------- */
+const siteOverlayEl = document.getElementById("siteOverlay");
+let siteFormColor = SITE_COLORS[0];
+function setSiteStatus(msg, kind){
+  const el = document.getElementById("siteStatus");
+  el.textContent = msg || "";
+  el.className = "status" + (kind ? " " + kind : "");
+}
+function updateSitePreview(){
+  const pv = document.getElementById("siteColorPreview");
+  const name = document.getElementById("siteName").value.trim() || "現場名";
+  pv.innerHTML = `<span class="pv-dot" style="background:${esc(siteFormColor)}"></span><span>${esc(name)}（${esc(siteFormColor)}）</span>`;
+}
+function buildSiteColorGrid(){
+  const grid = document.getElementById("siteColorGrid");
+  grid.innerHTML = SITE_COLORS.map(c =>
+    `<button type="button" class="color-swatch" data-color="${c}" style="background:${c}" aria-checked="${c.toLowerCase() === siteFormColor.toLowerCase()}" aria-label="${c}"></button>`).join("");
+  grid.querySelectorAll(".color-swatch").forEach(b => {
+    b.addEventListener("click", () => {
+      siteFormColor = b.dataset.color;
+      document.getElementById("siteColorHex").value = "";
+      buildSiteColorGrid();
+    });
+  });
+  updateSitePreview();
+}
+function openSiteForm(){
+  if (!state.admin) return;
+  const used = new Set(state.sites.map(s => (s.color || "").toLowerCase()));
+  siteFormColor = SITE_COLORS.find(c => !used.has(c.toLowerCase())) || SITE_COLORS[0];
+  document.getElementById("siteName").value = "";
+  document.getElementById("siteFull").value = "";
+  document.getElementById("siteLatin").value = "";
+  document.getElementById("siteColorHex").value = "";
+  document.getElementById("sitePasscode").value = "";
+  setSiteStatus("");
+  document.getElementById("siteSave").disabled = false;
+  buildSiteColorGrid();
+  siteOverlayEl.hidden = false;
+  document.body.style.overflow = "hidden";
+}
+function closeSiteForm(){
+  siteOverlayEl.hidden = true;
+  document.body.style.overflow = "";
+}
+document.getElementById("siteName").addEventListener("input", updateSitePreview);
+document.getElementById("siteColorHex").addEventListener("input", () => {
+  const v = document.getElementById("siteColorHex").value.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(v)) { siteFormColor = v; buildSiteColorGrid(); }
+  else updateSitePreview();
+});
+document.getElementById("siteCancel").addEventListener("click", closeSiteForm);
+siteOverlayEl.addEventListener("click", (ev) => { if (ev.target === siteOverlayEl) closeSiteForm(); });
+document.getElementById("siteSave").addEventListener("click", () => {
+  const name = document.getElementById("siteName").value.trim();
+  const full = document.getElementById("siteFull").value.trim();
+  const latin = document.getElementById("siteLatin").value.trim();
+  const hex = document.getElementById("siteColorHex").value.trim();
+  const color = /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : siteFormColor;
+  const pc = document.getElementById("sitePasscode").value;
+  if (!name) { setSiteStatus("現場名を入力してください。", "err"); return; }
+  if (!pc) { setSiteStatus("暗証番号を入力してください。", "err"); return; }
+  const saveBtn = document.getElementById("siteSave");
+  saveBtn.disabled = true;
+  setSiteStatus("保存中です…", "");
+  const url = API_URL + "?action=addSite&passcode=" + encodeURIComponent(pc) +
+    "&name=" + encodeURIComponent(name) +
+    "&full=" + encodeURIComponent(full) +
+    "&latin=" + encodeURIComponent(latin) +
+    "&color=" + encodeURIComponent(color);
+  jsonp(url, 15000).then(data => {
+    saveBtn.disabled = false;
+    if (data && data.ok) {
+      sessionPasscode = pc;
+      closeSiteForm();
+      loadApi().then(() => toast("現場を追加しました"));
+    } else {
+      setSiteStatus((data && data.error) || "追加できませんでした。", "err");
+    }
+  }).catch(() => {
+    saveBtn.disabled = false;
+    setSiteStatus("通信できませんでした。もう一度お試しください。", "err");
+  });
+});
+
 const overlayEl = document.getElementById("uploadOverlay");
 const formEl = document.getElementById("uploadForm");
 const upTitleEl = document.getElementById("upTitle");
@@ -1475,8 +1681,13 @@ function setStatus(msg, kind){
 
 function buildTargetOptions(selectedId){
   const items = siteItems();
+  const siteSuffix = (m) => {
+    if (m.site === "both") return "";
+    const s = siteById(m.site);
+    return s ? "（" + s.name + "）" : "";
+  };
   let html = items.map(m =>
-    `<option value="${esc(m.itemId)}" ${m.itemId === selectedId ? "selected" : ""}>${esc(m.name)}${m.site === "both" ? "" : "（" + SITES[m.site].name + "）"}</option>`
+    `<option value="${esc(m.itemId)}" ${m.itemId === selectedId ? "selected" : ""}>${esc(m.name)}${siteSuffix(m)}</option>`
   ).join("");
   html += `<option value="__new__" ${!selectedId ? "selected" : ""}>＋ 新しいマニュアルを追加</option>`;
   upTargetEl.innerHTML = html;
@@ -1501,7 +1712,7 @@ function syncUploadForm(){
 function openUpload(item){
   if (!state.admin) return; // アップロード画面は管理者モードだけ
   if (!state.site) return;
-  upSiteLineEl.textContent = "現場：" + SITES[state.site].full;
+  upSiteLineEl.textContent = "現場：" + ((siteById(state.site) || {}).full || "");
   buildTargetOptions(item ? item.itemId : null);
   upFileEl.value = "";
   upFileNameEl.textContent = "ファイルが選択されていません";
@@ -1733,10 +1944,8 @@ const savedPrefs = loadPrefs();
 state.lang = savedPrefs.lang || "ja";
 applyLang();
 updateAdminUI();
-if (savedPrefs.site) {
+if (savedPrefs.site && siteById(savedPrefs.site)) {
   chooseSite(savedPrefs.site);
-} else {
-  render();
 }
 loadApi();
 </script>
