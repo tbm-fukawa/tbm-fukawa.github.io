@@ -288,6 +288,8 @@
   }
   .field input:focus, .field select:focus{ border-color:var(--green);
     box-shadow:0 0 0 3px rgba(31,92,70,.18); }
+  .field input.input-err{ border-color:var(--danger);
+    box-shadow:0 0 0 3px rgba(179,38,30,.18); }
   .check{ display:flex; align-items:center; gap:10px; min-height:48px;
     font-size:15px; cursor:pointer; }
   .check input{ width:22px; height:22px; accent-color:var(--green); flex:none; }
@@ -448,7 +450,7 @@
       <p class="status" id="upStatus" aria-live="polite"></p>
 
       <button class="btn-primary" type="submit" id="upSubmit">アップロードする</button>
-      <button class="btn-ghost" type="button" id="upCancel">キャンセル</button>
+      <button class="btn-ghost" type="button" id="upCancel">閉じる</button>
       <button class="btn-danger" type="button" id="upDelete" hidden>このPDFを削除する</button>
       <button class="btn-danger" type="button" id="upDeleteItem" hidden>このマニュアルを削除する</button>
     </form>
@@ -986,7 +988,8 @@ function loadPrefs(){
   try {
     const p = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
     return {
-      site: (p.site === "noie" || p.site === "folq") ? p.site : null,
+      // 現場は新しい現場IDも受け取る。有効性は loadApi 後の siteById で確認する。
+      site: (typeof p.site === "string" && p.site) ? p.site : null,
       lang: (typeof p.lang === "string" && T[p.lang]) ? p.lang : "ja"
     };
   } catch (e) {}
@@ -1235,25 +1238,37 @@ function currentVisibleOrder(){
 }
 function attachDrag(tile){
   let pressTimer = null;
+  let armed = false; // 長押しで並び替えモードに入ったが、まだドラッグしていない
   let startX = 0, startY = 0;
   tile.addEventListener("pointerdown", (ev) => {
     if (!state.admin) return; // 並び替えは管理者モードだけ
     if (ev.target.closest(".t-dl, .t-replace")) return;
     if (ev.button !== undefined && ev.button !== 0) return;
     startX = ev.clientX; startY = ev.clientY;
+    armed = false;
     if (reorderMode) { startDrag(tile, ev); return; }
     pressTimer = setTimeout(() => {
       pressTimer = null;
       enterReorderMode();
-      startDrag(tile, ev);
+      // ドラッグはまだ始めない。指が実際に動いてから始める。
+      // 動かさずに離しただけでは順番は変わらない。
+      armed = true;
     }, LONG_PRESS_MS);
   });
   tile.addEventListener("pointermove", (ev) => {
     if (pressTimer && (Math.abs(ev.clientX - startX) > 8 || Math.abs(ev.clientY - startY) > 8)) {
       clearTimeout(pressTimer); pressTimer = null;
     }
+    // 長押しで入った直後は、指が実際に動くまでドラッグしない。
+    if (armed && !drag && (Math.abs(ev.clientX - startX) > 8 || Math.abs(ev.clientY - startY) > 8)) {
+      armed = false;
+      startDrag(tile, ev);
+    }
   });
-  const cancelPress = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
+  const cancelPress = () => {
+    if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+    armed = false;
+  };
   tile.addEventListener("pointerup", cancelPress);
   tile.addEventListener("pointercancel", cancelPress);
 }
@@ -1371,6 +1386,23 @@ function finishDrag(cancelled){
 }
 function saveOrder(passcode){
   const visible = pendingOrder || currentVisibleOrder();
+  // 保存前に検証する：表示順が今の現場の品目と1対1で対応しない場合は保存しない。
+  // （重複・欠け・undefined が混ざると、品目の順番が壊れたり画面から落ちたりする。）
+  const expected = siteItems().map(m => m.itemId);
+  const seenIds = new Set();
+  let badOrder = visible.length !== expected.length;
+  if (!badOrder) {
+    for (const id of visible) {
+      if (!id || seenIds.has(id) || expected.indexOf(id) < 0) { badOrder = true; break; }
+      seenIds.add(id);
+    }
+  }
+  if (badOrder) {
+    const err = new Error("並び順が正しく読み取れませんでした。開き直してもう一度お試しください。");
+    err.code = "invalid-order";
+    toast(err.message, 4000);
+    return Promise.reject(err);
+  }
   const visibleSet = new Set(visible);
   const newFull = [];
   let vi = 0;
@@ -1406,7 +1438,8 @@ function closePassPrompt(){ passOverlayEl.hidden = true; }
 document.getElementById("reorderSave").addEventListener("click", () => {
   if (!API_URL) { toast("アップロード機能はまだ設定されていません。"); return; }
   if (sessionPasscode) {
-    saveOrder(sessionPasscode).catch(() => {
+    saveOrder(sessionPasscode).catch((err) => {
+      if (err && err.code === "invalid-order") return; // トーストで案内済み
       sessionPasscode = "";
       openPassPrompt();
       reorderStatusEl.textContent = "暗証番号をもう一度入力してください。";
@@ -1430,6 +1463,11 @@ document.getElementById("reorderPassOk").addEventListener("click", () => {
   reorderStatusEl.textContent = "保存中です…";
   reorderStatusEl.className = "status";
   saveOrder(pc).then(() => closePassPrompt()).catch(err => {
+    if (err && err.code === "invalid-order") {
+      reorderStatusEl.textContent = err.message;
+      reorderStatusEl.className = "status err";
+      return;
+    }
     reorderStatusEl.textContent = String(err.message || err);
     reorderStatusEl.className = "status err";
   });
@@ -1636,6 +1674,7 @@ noticeDeleteEl.addEventListener("click", () => {
 /* ---------- 現場の追加（管理者モードだけ） ---------- */
 const siteOverlayEl = document.getElementById("siteOverlay");
 let siteFormColor = SITE_COLORS[0];
+let siteFormClosedAt = 0; // 閉じた直後のタップ抜けによる再表示を防ぐ
 function setSiteStatus(msg, kind){
   const el = document.getElementById("siteStatus");
   el.textContent = msg || "";
@@ -1661,6 +1700,9 @@ function buildSiteColorGrid(){
 }
 function openSiteForm(){
   if (!state.admin) return;
+  // 閉じた直後のタップが下の「現場を追加」カードに抜けて
+  // すぐ開き直すのを防ぐ（閉じてから400ms以内の開き直しは無視する）。
+  if (Date.now() - siteFormClosedAt < 400) return;
   const used = new Set(state.sites.map(s => (s.color || "").toLowerCase()));
   siteFormColor = SITE_COLORS.find(c => !used.has(c.toLowerCase())) || SITE_COLORS[0];
   document.getElementById("siteName").value = "";
@@ -1677,6 +1719,7 @@ function openSiteForm(){
 function closeSiteForm(){
   siteOverlayEl.hidden = true;
   document.body.style.overflow = "";
+  siteFormClosedAt = Date.now();
 }
 document.getElementById("siteName").addEventListener("input", updateSitePreview);
 document.getElementById("siteColorHex").addEventListener("input", () => {
@@ -1684,7 +1727,10 @@ document.getElementById("siteColorHex").addEventListener("input", () => {
   if (/^#[0-9a-fA-F]{6}$/.test(v)) { siteFormColor = v; buildSiteColorGrid(); }
   else updateSitePreview();
 });
-document.getElementById("siteCancel").addEventListener("click", closeSiteForm);
+document.getElementById("siteCancel").addEventListener("click", (ev) => {
+  ev.stopPropagation();
+  closeSiteForm();
+});
 siteOverlayEl.addEventListener("click", (ev) => { if (ev.target === siteOverlayEl) closeSiteForm(); });
 document.getElementById("siteSave").addEventListener("click", () => {
   const name = document.getElementById("siteName").value.trim();
@@ -1741,12 +1787,23 @@ const upDeleteItemEl = document.getElementById("upDeleteItem");
 
 let pendingToken = null;
 let uploadTimer = 0;
+let uploadCancelled = false; // アップロードのキャンセル要求
+let uploadStatusTimer = 0; // 進捗表示のタイマー
 
 function setStatus(msg, kind){
   upStatusEl.textContent = msg || "";
   upStatusEl.className = "status" + (kind ? " " + kind : "");
   // エラーは画面下に隠れがちなので、見える位置まで動かす。
   if (kind === "err") { try { upStatusEl.scrollIntoView({behavior:"smooth", block:"nearest"}); } catch (e) {} }
+}
+
+// 暗証番号が空欄のときは、欄を赤枠にして欄の下に赤字で知らせる。
+// （名前変更の保存と同じ仕組み）
+function requirePasscode(msg){
+  if (upPasscodeEl.value) { upPasscodeEl.classList.remove("input-err"); return true; }
+  upPasscodeEl.classList.add("input-err");
+  setStatus(msg || "暗証番号を入力してください。", "err");
+  return false;
 }
 
 function buildTargetOptions(selectedId){
@@ -1801,6 +1858,9 @@ function syncUploadForm(){
   upDeleteEl.hidden = !(item && item.fileId);
   upEditFieldsEl.hidden = isNew;
   upDeleteItemEl.hidden = isNew;
+  // 差し替え時は現場のチェックを変えてもアップロードには反映されないので、
+  // 誤解を招かないよう現場の欄は隠す（名前の保存では今の現場のまま残る）。
+  upSiteFieldEl.hidden = !isNew;
   if (item) upEditNameEl.value = item.name;
   buildSiteChecks(isNew ? [state.site] : itemSiteIds(item));
   if (isNew) {
@@ -1818,6 +1878,7 @@ function openUpload(item){
   upFileEl.value = "";
   upFileNameEl.textContent = "ファイルが選択されていません";
   upPasscodeEl.value = "";
+  upPasscodeEl.classList.remove("input-err");
   setStatus("");
   upSubmitEl.disabled = false;
   syncUploadForm();
@@ -1832,9 +1893,15 @@ function closeUpload(){
   overlayEl.hidden = true;
   document.body.style.overflow = "";
   clearTimeout(uploadTimer);
+  // キャンセル要求を出し、進捗タイマーも止める。
+  // チャンク送信のワーカーはこのフラグを見て止まる。
+  uploadCancelled = true;
+  clearInterval(uploadStatusTimer);
+  uploadStatusTimer = 0;
   pendingToken = null;
 }
 upTargetEl.addEventListener("change", syncUploadForm);
+upPasscodeEl.addEventListener("input", () => upPasscodeEl.classList.remove("input-err"));
 document.getElementById("upCancel").addEventListener("click", closeUpload);
 overlayEl.addEventListener("click", (ev) => { if (ev.target === overlayEl) closeUpload(); });
 
@@ -1856,7 +1923,7 @@ formEl.addEventListener("submit", (ev) => {
   if (f.type !== "application/pdf" && !/\.pdf$/i.test(f.name)) {
     setStatus("PDFファイルを選んでください。", "err"); return;
   }
-  if (!upPasscodeEl.value) { setStatus("暗証番号を入力してください。", "err"); return; }
+  if (!requirePasscode()) return;
   const isNew = upTargetEl.value === "__new__";
   if (isNew && !upNewNameEl.value.trim()) {
     setStatus("マニュアル名を入力してください。", "err"); return;
@@ -1871,6 +1938,7 @@ formEl.addEventListener("submit", (ev) => {
   }
   pendingToken = "up" + Date.now() + "_" + Math.floor(Math.random() * 100000);
   document.getElementById("upToken").value = pendingToken;
+  uploadCancelled = false; // 新しいアップロードを開始する
   setStatus("送信中… 0%", "");
   upSubmitEl.disabled = true;
   // multipart送信ではファイル本体がサーバーに届かないため、PDFをbase64に
@@ -1900,7 +1968,7 @@ formEl.addEventListener("submit", (ev) => {
       const inFlight = Math.max(0, started - sent);
       setStatus("送信中… " + sent + "/" + total + "件" + (inFlight > 0 ? "（" + inFlight + "件送信中・" + elapsed + "秒）" : ""), "");
     };
-    const statusTimer = setInterval(updateUploadStatus, 1000);
+    uploadStatusTimer = setInterval(updateUploadStatus, 1000);
     const sendOne = (idx) => {
       const url = API_URL + "?action=uploadChunk&uploadId=" + encodeURIComponent(uploadId) +
         "&idx=" + idx + "&data=" + encodeURIComponent(chunks[idx]);
@@ -1912,7 +1980,7 @@ formEl.addEventListener("submit", (ev) => {
       return attempt().catch(() => attempt());
     };
     const runWorker = async () => {
-      while (next < total && !failed) {
+      while (next < total && !failed && !uploadCancelled) {
         const idx = next++;
         started++;
         updateUploadStatus();
@@ -1921,7 +1989,14 @@ formEl.addEventListener("submit", (ev) => {
       }
     };
     Promise.all([runWorker(), runWorker(), runWorker()]).then(() => {
-      clearInterval(statusTimer);
+      clearInterval(uploadStatusTimer);
+      uploadStatusTimer = 0;
+      if (uploadCancelled) {
+        // キャンセル済み：保存しない。
+        pendingToken = null;
+        upSubmitEl.disabled = false;
+        return;
+      }
       if (failed || sent < total) {
         pendingToken = null;
         upSubmitEl.disabled = false;
@@ -1979,7 +2054,7 @@ upDeleteEl.addEventListener("click", () => {
   const itemId = document.getElementById("upItemId").value;
   const item = state.items.find(x => x.itemId === itemId);
   if (!item || !item.fileId) return;
-  if (!upPasscodeEl.value) { setStatus("削除するには暗証番号を入力してください。", "err"); return; }
+  if (!requirePasscode()) return;
   if (!window.confirm("「" + item.name + "」のPDFを削除しますか？")) return;
   if (!API_URL) { setStatus("アップロード機能はまだ設定されていません。", "err"); return; }
   setStatus("削除中です…", "");
@@ -2008,7 +2083,7 @@ upSaveNameEl.addEventListener("click", () => {
   if (!name) { setStatus("マニュアル名を入力してください。", "err"); return; }
   const sites = selectedSites();
   if (!sites) { setStatus("表示する現場を1つ以上選んでください。", "err"); return; }
-  if (!upPasscodeEl.value) { setStatus("保存するには暗証番号を入力してください。", "err"); return; }
+  if (!requirePasscode("保存するには暗証番号を入力してください。")) return;
   if (!API_URL) { setStatus("アップロード機能はまだ設定されていません。", "err"); return; }
   setStatus("保存中です…", "");
   upSaveNameEl.disabled = true;
@@ -2019,12 +2094,8 @@ upSaveNameEl.addEventListener("click", () => {
     upSaveNameEl.disabled = false;
     if (data && data.ok) {
       sessionPasscode = upPasscodeEl.value;
-      loadApi().then(() => {
-        buildTargetOptions(itemId);
-        setStatus("保存しました。", "ok");
-        toast("保存しました");
-        syncUploadForm();
-      });
+      closeUpload();
+      loadApi().then(() => toast("名前を変更しました"));
     } else {
       setStatus((data && data.error) || "保存できませんでした。", "err");
     }
@@ -2039,7 +2110,7 @@ upDeleteItemEl.addEventListener("click", () => {
   const itemId = document.getElementById("upItemId").value;
   const item = state.items.find(x => x.itemId === itemId);
   if (!item) return;
-  if (!upPasscodeEl.value) { setStatus("削除するには暗証番号を入力してください。", "err"); return; }
+  if (!requirePasscode()) return;
   if (!window.confirm("「" + item.name + "」を削除しますか？PDFも一緒に削除されます。")) return;
   if (!API_URL) { setStatus("アップロード機能はまだ設定されていません。", "err"); return; }
   setStatus("削除中です…", "");
