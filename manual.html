@@ -187,12 +187,13 @@
   .count{ color:var(--muted); font-size:13px; margin:0 4px 10px; }
 
   /* ---------- 2列タイル ---------- */
-  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; position:relative; }
   .tile{
     background:var(--card); border:1px solid var(--border);
     border-radius:var(--radius); padding:16px 14px; min-height:118px;
     display:flex; flex-direction:column; justify-content:space-between;
     gap:10px; cursor:pointer; text-align:left;
+    touch-action:pan-y; /* 縦スクロールはブラウザに渡し、長押しの誤発を防ぐ */
   }
   .tile:active{ background:var(--chip); }
   .tile .t-name{ font-size:16px; font-weight:700; line-height:1.4;
@@ -1248,7 +1249,7 @@ function attachDrag(tile){
     }, LONG_PRESS_MS);
   });
   tile.addEventListener("pointermove", (ev) => {
-    if (pressTimer && (Math.abs(ev.clientX - startX) > 12 || Math.abs(ev.clientY - startY) > 12)) {
+    if (pressTimer && (Math.abs(ev.clientX - startX) > 8 || Math.abs(ev.clientY - startY) > 8)) {
       clearTimeout(pressTimer); pressTimer = null;
     }
   });
@@ -1288,23 +1289,31 @@ function onDragMove(ev){
   if (!drag) return;
   if (ev.cancelable) ev.preventDefault();
   moveGhost(ev.clientX, ev.clientY);
-  movePlaceholder(ev.clientX, ev.clientY);
+  movePlaceholder();
 }
-function movePlaceholder(x, y){
+function movePlaceholder(){
+  // 置く場所は、持ち上げたタイルの見た目の中心で決める。
+  // 指の位置で決めると、タイルが指の上に持ち上がっている分だけ枠がずれる。
+  // 枠の位置はレイアウト上の位置（offsetLeft/offsetTop）で測る。
+  // getBoundingClientRect は並び替えアニメーション中の変形を含むため、
+  // 同じ操作でも結果が変わる原因になっていた。
   const tiles = Array.from(gridEl.querySelectorAll(".tile[data-id]"))
     .filter(t => t !== drag.tile);
   if (!tiles.length) return;
-  // 指に一番近いタイルを探す（隙間の上でも反応する）
-  let best = null, bestD = Infinity;
+  const gr = drag.tile.getBoundingClientRect();
+  const gridR = gridEl.getBoundingClientRect();
+  const gx = gr.left + gr.width / 2 - gridR.left;
+  const gy = gr.top + gr.height / 2 - gridR.top;
+  // 持ち上げたタイルの中心に一番近い枠を探す
+  let best = null, bestD = Infinity, bestCy = 0;
   tiles.forEach(t => {
-    const r = t.getBoundingClientRect();
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const d = (cx - x) * (cx - x) + (cy - y) * (cy - y);
-    if (d < bestD) { bestD = d; best = t; }
+    const cx = t.offsetLeft + t.offsetWidth / 2;
+    const cy = t.offsetTop + t.offsetHeight / 2;
+    const d = (cx - gx) * (cx - gx) + (cy - gy) * (cy - gy);
+    if (d < bestD) { bestD = d; best = t; bestCy = cy; }
   });
   if (!best) return;
-  const r = best.getBoundingClientRect();
-  const target = (y < r.top + r.height / 2) ? best : best.nextSibling;
+  const target = (gy < bestCy) ? best : best.nextSibling;
   if (drag.placeholder.nextSibling === target) return; // 変化なし
   flipTiles(() => { gridEl.insertBefore(drag.placeholder, target); });
   if (navigator.vibrate) { try { navigator.vibrate(5); } catch (e) {} } // 枠が移ったら軽く振動
