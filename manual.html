@@ -84,6 +84,12 @@
   }
   .head-site .dot{ flex:none; width:13px; height:13px; border-radius:50%; background:var(--accent); }
   .head-site .full{ font-size:12.5px; color:var(--muted); margin-top:1px; }
+  .head-row{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .head-site{ flex:1; min-width:0; }
+  .head-actions{ display:flex; align-items:center; gap:8px; flex:none; padding-top:2px; }
+  .gear-btn{ display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:50%; border:1.5px solid var(--border); background:var(--card); color:var(--muted); cursor:pointer; flex:none; }
+  .gear-btn svg{ width:22px; height:22px; }
+  .gear-btn.active{ background:var(--mustard-bg); border-color:var(--mustard); color:var(--mustard); }
   .tools{ display:flex; align-items:center; gap:10px; padding:12px 0 4px; }
   .site-chip{
     display:inline-flex; align-items:center; gap:7px; padding:7px 13px;
@@ -98,7 +104,7 @@
   }
 
   /* ---------- 言語切替（アメニティと同じ縦ドロップダウン） ---------- */
-  .lang-row{ display:flex; justify-content:flex-end; padding:2px 4px 0; }
+  .lang-row{ display:flex; justify-content:flex-end; align-items:center; gap:8px; padding:2px 4px 0; }
   .lang-btn{
     min-height:44px; padding:9px 14px; border-radius:999px;
     border:1.5px solid var(--border); background:var(--card);
@@ -319,7 +325,7 @@
 
 <!-- ============ 現場選択 ============ -->
 <div class="wrap" id="view-choose">
-  <div class="lang-row"><button id="langBtnChoose" class="lang-btn" type="button"><span id="langBtnLabelChoose">日本語</span> ▾</button></div>
+  <div class="lang-row"><button id="gearBtnChoose" class="gear-btn" type="button" aria-label="管理者"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button><button id="langBtnChoose" class="lang-btn" type="button"><span id="langBtnLabelChoose">日本語</span> ▾</button></div>
   <div id="noticeSlotChoose"></div>
   <h1 data-i18n="appTitle">作業手順マニュアル</h1>
   <p class="hint" data-i18n="chooseHint">現場を選んでください。選んだ現場のマニュアルだけが表示されます。</p>
@@ -340,25 +346,29 @@
     <span class="arrow">›</span>
   </button>
   <p class="lead" data-i18n="chooseLead">作業手順書・マニュアル・案内の最新版だけを載せています。作業前に、使う資料のバージョンと更新日を確認してください。</p>
-  <div class="admin-row"><button id="adminBtnChoose" class="admin-btn" type="button">管理者</button></div>
 </div>
 
 <!-- ============ マニュアル一覧 ============ -->
 <div class="wrap" id="view-main" hidden>
-  <div id="noticeSlotMain"></div>
   <header>
-    <div class="head-site">
-      <div class="now" data-i18n="appTitle">作業手順マニュアル</div>
-      <div class="name"><span class="dot"></span><span id="headSiteName"></span></div>
-      <div class="full" id="headSiteFull"></div>
+    <div class="head-row">
+      <div class="head-site">
+        <div class="now" data-i18n="appTitle">作業手順マニュアル</div>
+        <div class="name"><span class="dot"></span><span id="headSiteName"></span></div>
+        <div class="full" id="headSiteFull"></div>
+      </div>
+      <div class="head-actions">
+        <button id="gearBtnMain" class="gear-btn" type="button" aria-label="管理者"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button>
+        <button id="langBtnMain" class="lang-btn" type="button"><span id="langBtnLabelMain">日本語</span> ▾</button>
+      </div>
     </div>
+    <div id="noticeSlotMain"></div>
     <div class="tools">
       <span class="site-chip"><span class="dot"></span><span id="siteChipName"></span></span>
       <span id="adminChip" class="admin-chip" hidden>管理者モード</span>
-      <button id="langBtnMain" class="lang-btn" type="button"><span id="langBtnLabelMain">日本語</span> ▾</button>
       <button id="switchBtn" type="button" data-i18n="switchSite">現場を変える</button>
     </div>
-    <p class="lead" data-i18n="mainLead">作業手順書・マニュアル・案内の最新版だけを載せています。タイルをタップして開きます。PDFがないタイルをタップすると、アップロード画面が開きます。タイルを長押しすると、並び替えができます。</p>
+    <p class="lead" id="mainLead" data-i18n="mainLead" hidden>作業手順書・マニュアル・案内の最新版だけを載せています。タイルをタップして開きます。PDFがないタイルをタップすると、アップロード画面が開きます。タイルを長押しすると、並び替えができます。</p>
   </header>
 
   <p class="count" id="count" aria-live="polite"></p>
@@ -380,8 +390,7 @@
     <h2>管理者へ：PDFのアップロード方法</h2>
     <p>このページのタイルから直接アップロードできます。PDFがないタイルをタップするか、「＋ 新しいマニュアルを追加」をタップして、PDFファイルと暗証番号を入力してください。PDFは10MBまでです。差し替えると古いPDFは自動でゴミ箱へ入ります。PDFが入っているタイルの「差し替え」ボタンからも、入れ替えと削除ができます。削除も同じ画面からできます。タイルを長押しすると並び替えモードになり、ドラッグで順番を変えられます。保存には暗証番号が必要です。</p>
     <p>アップロードしたPDFは Googleドライブの「マニュアルPDF」フォルダに保存され、対応表はスプレッドシート「マニュアル管理」で管理しています。</p>
-    <p>「管理者」ボタンから暗証番号を入れると、管理者モードになります。管理者モードのときだけ、PDFの追加・差し替え・並び替え・お知らせの編集ができます。</p>
-    <div class="admin-row" style="justify-content:flex-start"><button id="adminBtnMain" class="admin-btn" type="button">管理者</button></div>
+    <p>画面右上の歯車マークから暗証番号を入れると、管理者モードになります。管理者モードのときだけ、PDFの追加・差し替え・並び替え・お知らせの編集ができます。</p>
   </footer>
 </div>
 
@@ -1336,13 +1345,14 @@ function openAdminPrompt(){
 }
 function closeAdminPrompt(){ adminOverlayEl.hidden = true; }
 function updateAdminUI(){
-  const label = state.admin ? "管理者モードを終了" : "管理者";
-  ["adminBtnChoose", "adminBtnMain"].forEach(id => {
+  ["gearBtnChoose", "gearBtnMain"].forEach(id => {
     const b = document.getElementById(id);
-    if (b) b.textContent = label;
+    if (b) b.classList.toggle("active", state.admin);
   });
   const chip = document.getElementById("adminChip");
   if (chip) chip.hidden = !state.admin;
+  const lead = document.getElementById("mainLead");
+  if (lead) lead.hidden = !state.admin;
 }
 function toggleAdmin(){
   if (state.admin) {
@@ -1356,8 +1366,8 @@ function toggleAdmin(){
   }
   openAdminPrompt();
 }
-document.getElementById("adminBtnChoose").addEventListener("click", toggleAdmin);
-document.getElementById("adminBtnMain").addEventListener("click", toggleAdmin);
+document.getElementById("gearBtnChoose").addEventListener("click", toggleAdmin);
+document.getElementById("gearBtnMain").addEventListener("click", toggleAdmin);
 document.getElementById("adminPassCancel").addEventListener("click", closeAdminPrompt);
 adminOverlayEl.addEventListener("click", (ev) => { if (ev.target === adminOverlayEl) closeAdminPrompt(); });
 document.getElementById("adminPassOk").addEventListener("click", () => {
@@ -1734,6 +1744,7 @@ upDeleteItemEl.addEventListener("click", () => {
 const savedPrefs = loadPrefs();
 state.lang = savedPrefs.lang || "ja";
 applyLang();
+updateAdminUI();
 if (savedPrefs.site) {
   chooseSite(savedPrefs.site);
 } else {
