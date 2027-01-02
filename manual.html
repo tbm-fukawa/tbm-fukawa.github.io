@@ -182,6 +182,7 @@
     overflow-wrap:anywhere; }
   .tile .t-status{ font-size:12.5px; color:var(--muted); }
   .tile .t-status .ok{ color:var(--green); font-weight:700; }
+  .loading{ grid-column:1 / -1; text-align:center; color:var(--muted); padding:36px 0; font-size:15px; }
   .tile .t-dl{
     font-size:13px; font-weight:700; color:var(--green);
     text-decoration:underline; text-underline-offset:3px;
@@ -407,10 +408,6 @@
             placeholder="例：清掃チェック表">
         </div>
         <div class="field">
-          <label for="upNewCategory">カテゴリ</label>
-          <select id="upNewCategory" name="newCategory"></select>
-        </div>
-        <div class="field">
           <label for="upNewDesc">ひとこと説明（任意）</label>
           <input type="text" id="upNewDesc" name="newDescription" autocomplete="off"
             placeholder="例：清掃後の確認に使います。">
@@ -610,6 +607,8 @@ const T = {
     statusReady: "● PDFあり",
     statusPreparing: "準備中",
     updated: "更新",
+    loading: "加载中…",
+    loading: "読み込み中…",
     download: "ダウンロード",
     replace: "差し替え",
     addTile: "新しいマニュアルを追加",
@@ -636,6 +635,7 @@ const T = {
     statusReady: "● PDF available",
     statusPreparing: "Coming soon",
     updated: "Updated",
+    loading: "Loading…",
     download: "Download",
     replace: "Replace",
     addTile: "Add a new manual",
@@ -662,6 +662,7 @@ const T = {
     statusReady: "● มี PDF",
     statusPreparing: "กำลังเตรียม",
     updated: "อัปเดต",
+    loading: "กำลังโหลด…",
     download: "ดาวน์โหลด",
     replace: "เปลี่ยนไฟล์",
     addTile: "เพิ่มคู่มือใหม่",
@@ -688,6 +689,7 @@ const T = {
     statusReady: "● Có PDF",
     statusPreparing: "Đang chuẩn bị",
     updated: "Cập nhật",
+    loading: "Đang tải…",
     download: "Tải xuống",
     replace: "Thay thế",
     addTile: "Thêm sổ tay mới",
@@ -714,6 +716,7 @@ const T = {
     statusReady: "● PDF छ",
     statusPreparing: "तयारी हुँदैछ",
     updated: "अद्यावधिक",
+    loading: "लोड हुँदैछ…",
     download: "डाउनलोड",
     replace: "बदल्नुहोस्",
     addTile: "नयाँ निर्देशिका थप्नुहोस्",
@@ -766,6 +769,7 @@ const T = {
     statusReady: "● May PDF",
     statusPreparing: "Inihahanda pa",
     updated: "Na-update",
+    loading: "Naglo-load…",
     download: "I-download",
     replace: "Palitan",
     addTile: "Magdagdag ng bagong manwal",
@@ -861,7 +865,7 @@ document.addEventListener("click", (ev) => {
 });
 document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeLangList(); });
 
-const state = { site: null, lang: "ja", admin: false, notice: null, items: BUILTIN.slice() };
+const state = { site: null, lang: "ja", admin: false, notice: null, loaded: false, items: BUILTIN.slice() };
 const NOTICE_DISMISS_KEY = "manualNoticeDismissedV1";
 const chooseEl = document.getElementById("view-choose");
 const mainEl = document.getElementById("view-main");
@@ -933,11 +937,14 @@ function loadApi(){
         ? { title: String(data.notice.title || ""), body: String(data.notice.body || ""),
             updatedAt: String(data.notice.updatedAt || "") }
         : null;
+      state.loaded = true;
       render();
       return true;
     }
+    state.loaded = true; // 読めなければ内蔵の一覧を表示
+    render();
     return false;
-  }).catch(() => false); // 読めなければ内蔵の一覧のまま
+  }).catch(() => { state.loaded = true; render(); return false; }); // 読めなければ内蔵の一覧のまま
 }
 
 /* ---------- 現場選択 ---------- */
@@ -969,6 +976,13 @@ function siteItems(){
   return state.items.filter(m => m.site === state.site || m.site === "both");
 }
 function render(){
+  if (!state.loaded) {
+    gridEl.innerHTML = `<div class="loading">${esc(t().loading)}</div>`;
+    countEl.textContent = "";
+    emptyEl.hidden = true;
+    renderNotice();
+    return;
+  }
   const items = siteItems();
   countEl.textContent = items.length + " " + t().countUnit;
   emptyEl.hidden = items.length > 0;
@@ -1440,7 +1454,6 @@ const upSiteLineEl = document.getElementById("upSiteLine");
 const upTargetEl = document.getElementById("upTarget");
 const upNewFieldsEl = document.getElementById("upNewFields");
 const upNewNameEl = document.getElementById("upNewName");
-const upNewCategoryEl = document.getElementById("upNewCategory");
 const upNewDescEl = document.getElementById("upNewDesc");
 const upBothEl = document.getElementById("upBoth");
 const upFileEl = document.getElementById("upFile");
@@ -1453,9 +1466,6 @@ const upEditFieldsEl = document.getElementById("upEditFields");
 const upEditNameEl = document.getElementById("upEditName");
 const upSaveNameEl = document.getElementById("upSaveName");
 const upDeleteItemEl = document.getElementById("upDeleteItem");
-
-upNewCategoryEl.innerHTML = CATEGORIES.map(c =>
-  `<option value="${esc(c)}">${esc(c)}</option>`).join("");
 
 let pendingToken = null;
 let uploadTimer = 0;
@@ -1597,7 +1607,7 @@ formEl.addEventListener("submit", (ev) => {
         "&passcode=" + encodeURIComponent(upPasscodeEl.value) +
         "&itemId=" + encodeURIComponent(targetItemId) +
         "&newName=" + encodeURIComponent(isNew ? upNewNameEl.value.trim() : "") +
-        "&newCategory=" + encodeURIComponent(isNew ? upNewCategoryEl.value : "") +
+        "&newCategory=" + encodeURIComponent(isNew ? "案内・お知らせ" : "") +
         "&newDescription=" + encodeURIComponent(isNew ? upNewDescEl.value : "") +
         "&site=" + encodeURIComponent(document.getElementById("upSite").value) +
         "&fileName=" + encodeURIComponent(file.name);
